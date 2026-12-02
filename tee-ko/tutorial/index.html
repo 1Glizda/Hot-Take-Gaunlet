@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tee K.O. — 150-Player Animated Tutorial Rundown</title>
+  <link rel="stylesheet" href="./tutorial.css" />
+</head>
+<body>
+  <div class="viewport">
+    <div id="stage" class="stage">
+      <!-- Dynamic Scene Background -->
+      <div id="scene-bg" class="scene-bg"></div>
+
+      <!-- Persistent Optional Top-Right Cloud Room Code Bug (Matches original PP3 tutorial!) -->
+      <div id="cloud-bug" class="cloud-bug" hidden>
+        <svg viewBox="0 0 180 86" class="cloud-bug-svg" aria-hidden="true">
+          <path d="M28 70 C10 70 4 54 16 44 C14 26 36 16 52 24 C64 6 106 4 120 22 C140 16 166 28 162 46 C176 54 170 72 150 72 Z"
+                fill="#5CE6FF" stroke="#0B1220" stroke-width="5" stroke-linejoin="round"/>
+        </svg>
+        <div class="cloud-bug-text">
+          <div class="cloud-bug-code">DOJO</div>
+          <div class="cloud-bug-sub">150-PLAYER</div>
+        </div>
+      </div>
+
+      <!-- Main 1920x1080 Beat Canvas -->
+      <div id="scene-root" class="scene-root"></div>
+
+      <!-- Scene Transition Smoke Wipe & Flash -->
+      <div id="wipe-fx" class="wipe-fx"></div>
+      <div id="flash-fx" class="flash-fx"></div>
+
+      <!-- Start Overlay (Unlocks Web Audio SFX cleanly, 1-click start) -->
+      <div id="start-overlay" class="start-overlay">
+        <div class="start-card">
+          <div class="start-kicker">PRESENTER-READY · ZERO VOICEOVER · SFX ONLY</div>
+          <h1 class="start-title">TEE K.O. TUTORIAL</h1>
+          <p class="start-sub">11 Animated Beats &bull; 1080p 16:9 &bull; Live Pointing Spaces &bull; Auto or Manual Step</p>
+          <div class="start-actions">
+            <button id="btn-start-auto" class="start-btn primary" type="button">▶ PLAY FULL RUNDOWN</button>
+            <button id="btn-start-manual" class="start-btn secondary" type="button">⏭ MANUAL STEP MODE</button>
+          </div>
+          <div class="start-keys">
+            <span><strong>Space</strong> Play/Pause</span>
+            <span><strong>← / →</strong> Step Beat</span>
+            <span><strong>R</strong> Replay Beat</span>
+            <span><strong>M</strong> Mute SFX</span>
+            <span><strong>H</strong> Hide Bar (For Recording)</span>
+            <span><strong>F</strong> Fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Presenter Control Bar (Toggle hidden with H for clean 1080p video recording) -->
+    <div id="presenter-bar" class="presenter-bar">
+      <div class="bar-left">
+        <button id="btn-prev" class="ctrl-btn" title="Previous Beat (←)">◀</button>
+        <button id="btn-play" class="ctrl-btn accent" title="Play / Pause (Space)">▶</button>
+        <button id="btn-next" class="ctrl-btn" title="Next Beat (→)">▶|</button>
+        <button id="btn-replay" class="ctrl-btn" title="Replay Current Beat (R)">↺</button>
+        <button id="btn-mode" class="ctrl-pill" title="Toggle Auto-Advance vs Manual Presenter Step">AUTO</button>
+      </div>
+
+      <div class="bar-center">
+        <div id="beat-dots" class="beat-dots"></div>
+        <div class="beat-meta">
+          <span id="beat-label" class="beat-label">01 / 11 · TITLE CARD</span>
+          <div class="beat-progress-track"><div id="beat-progress-fill" class="beat-progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="bar-right">
+        <button id="btn-mute" class="ctrl-btn" title="Toggle SFX (M)">🔊</button>
+        <button id="btn-hide" class="ctrl-pill" title="Hide Bar for Recording (H)">HIDE (H)</button>
+        <button id="btn-fs" class="ctrl-btn" title="Fullscreen (F)">⛶</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./tutorial.js?v=2"></script>
+</body>
+</html>

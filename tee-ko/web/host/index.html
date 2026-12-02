@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tee K.O. — Host Control Panel</title>
+  <link rel="stylesheet" href="./host/host.css" />
+</head>
+<body>
+  <div class="host-wrap">
+    <header class="host-header">
+      <div>
+        <h1>TEE K.O. — HOST CONTROL</h1>
+        <div id="host-meta" class="meta">Connecting...</div>
+      </div>
+      <div class="actions">
+        <a href="./tutorial/" target="_blank" class="btn blue" style="text-decoration:none;display:inline-flex;align-items:center;">1080p TUTORIAL</a>
+        <button id="btn-start" class="btn green">START GAME</button>
+        <button id="btn-pause" class="btn gold">PAUSE / RESUME</button>
+        <button id="btn-skip" class="btn blue">SKIP PHASE</button>
+        <button id="btn-again" class="btn red">BACK TO LOBBY</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>Game Settings</h2>
+        <div class="settings-list" id="settings-list"></div>
+      </div>
+      <div class="panel">
+        <h2>Battle Moderation</h2>
+        <div style="display:flex;gap:10px;">
+          <button id="btn-censor-l" class="btn red" disabled>CENSOR LEFT SHIRT</button>
+          <button id="btn-censor-r" class="btn red" disabled>CENSOR RIGHT SHIRT</button>
+        </div>
+        <h2 style="margin-top:18px;">Uploaded Selfies (<span id="selfie-cnt">0</span>)</h2>
+        <div id="selfie-grid" class="selfie-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./host/host.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "id": "tee-ko",
+  "name": "Tee K.O.",
+  "tagline": "Draw, pair slogans, and fight to the textile death!",
+  "minPlayers": 3,
+  "maxPlayers": 200,
+  "defaultPort": 3001,
+  "entry": "./server/app.mjs",
+  "routes": {
+    "screen": "/screen",
+    "play": "/play",
+    "host": "/host",
+    "health": "/api/health"
+  }
+}

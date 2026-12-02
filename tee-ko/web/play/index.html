@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tee K.O. — Player Controller</title>
+  <link rel="stylesheet" href="./play/play.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="status-bar" id="status-bar" hidden>
+      <div class="status-left">
+        <div id="header-avatar"></div>
+        <div class="status-meta">
+          <div id="header-name" class="status-name">PLAYER</div>
+          <div id="header-phase" class="status-phase">LOBBY</div>
+        </div>
+      </div>
+      <div class="status-right">
+        <span id="conn-dot" class="conn-dot online" title="Connection"></span>
+        <span id="header-timer" class="status-timer">--</span>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <main id="screen-root" class="screen-root"></main>
+  </div>
+
+  <script type="module" src="./play/play.js"></script>
+</body>
+</html>

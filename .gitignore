@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+assets/
+state-checkpoint.json
+state-checkpoint.json.tmp
+Bracketeering-Windows/
+Bracketeering-Windows.zip
+Bracketeering LAN.app/
+windows/.cache/
+tee-ko/node_modules/
+tee-ko/assets/
+tee-ko/dist-win/
+tee-ko/.win-cache/
+tee-ko/Tee K.O. LAN.app/
+tee-ko/state-checkpoint.json
+tee-ko/state-checkpoint.json.tmp

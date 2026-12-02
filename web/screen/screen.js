@@ -1,0 +1,693 @@
+import { mixer } from './audio.js';
+import { renderBracketTree } from './bracket.js';
+import { triggerBurst } from './backdrop.js';
+
+const tvFrame = document.getElementById('tv-frame');
+const btnAudio = document.getElementById('btn-audio');
+const btnFs = document.getElementById('btn-fs');
+const btnTutorial = document.getElementById('btn-tutorial');
+const tutorialOverlay = document.getElementById('tutorial-overlay');
+const tutorialFrame = document.getElementById('tutorial-frame');
+const btnCloseTutorial = document.getElementById('btn-close-tutorial');
+const pauseVeil = document.getElementById('pause-veil');
+const warpLayer = document.getElementById('warp-layer');
+const seamSpark = document.getElementById('seam-spark');
+const seamBolt = document.getElementById('seam-bolt');
+const scanlineFx = document.getElementById('scanline-fx');
+const starburstFx = document.getElementById('starburst-fx');
+
+let ws = null;
+let state = null;
+let lastPhase = null;
+let lastPlayersCount = 0;
+let lastTickSecond = -1;
+let lastMatchupId = null;
+let lastQrJoinUrl = '';
+let lastLeftPct = 50;
+
+function fitFrame() {
+  const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  tvFrame.style.transform = `scale(${scale.toFixed(4)})`;
+}
+window.addEventListener('resize', fitFrame);
+fitFrame();
+
+// Preload sprite animation sequences once so rapid frame cycling never triggers aborted fetches
+const PRELOAD_FX = [
+  ...Array.from({ length: 14 }, (_, i) => `/assets/sprites/ui/icon_${i}.webp`),
+  ...Array.from({ length: 4 }, (_, i) => `/assets/sprites/ui/warp_${i}.webp`),
+  ...Array.from({ length: 4 }, (_, i) => `/assets/sprites/ui/bolt_${i}.webp`),
+  ...Array.from({ length: 3 }, (_, i) => `/assets/sprites/ui/spark_${i}.webp`),
+];
+let fxReadyCount = 0;
+const preloadedImgs = PRELOAD_FX.map((src) => {
+  const img = new Image();
+  img.onload = img.onerror = () => { fxReadyCount++; };
+  img.src = src;
+  return img;
+});
+
+const PHASE_LABELS = {
+  LOBBY: 'LOBBY',
+  STAGE1_INTRO: 'STAGE 1 · INTRO',
+  STAGE1_WRITING: 'STAGE 1 · WRITING',
+  STAGE1_VOTING: 'STAGE 1 · VOTING',
+  STAGE1_RESULTS: 'STAGE 1 · RESULTS',
+  STAGE2_TRANSITION: 'MAIN BRACKET',
+  STAGE2_WRITING: 'STAGE 2 · WRITING',
+  STAGE2_PREDICT: 'PREDICTION ZONE',
+  STAGE2_TWIST_REVEAL: 'BLIND TWIST!',
+  STAGE2_MATCHUP_INTRO: 'NEXT MATCHUP',
+  STAGE2_MATCHUP_VOTE: 'VOTE NOW!',
+  STAGE2_OVERTIME: 'OVERTIME!!',
+  STAGE2_MATCHUP_RESULT: 'WINNER!',
+  STAGE2_SCOREBOARD: 'SCORES',
+  END_GAME: 'CHAMPION!',
+};
+
+// Lightweight 10-12fps sprite cycling for Spinning Gold Coins, Warp Streaks & Lightning Arcs
+let fxFrame = 0;
+setInterval(() => {
+  if (fxReadyCount < PRELOAD_FX.length) return;
+  fxFrame++;
+  const mood = tvFrame.dataset.mood;
+  if (mood === 'battle' || mood === 'overtime') {
+    warpLayer.src = `/assets/sprites/ui/warp_${fxFrame % 4}.webp`;
+    seamSpark.src = `/assets/sprites/ui/spark_${fxFrame % 3}.webp`;
+    seamBolt.src = `/assets/sprites/ui/bolt_${fxFrame % 4}.webp`;
+  }
+  const coins = document.querySelectorAll('.spin-coin:not(.hidden)');
+  if (coins.length > 0) {
+    const coinSrc = `/assets/sprites/ui/icon_${fxFrame % 14}.webp`;
+    for (const c of coins) c.src = coinSrc;
+  }
+}, 90);
+
+function triggerStarburst() {
+  starburstFx.classList.remove('hidden');
+  starburstFx.style.animation = 'none';
+  void starburstFx.offsetWidth;
+  starburstFx.style.animation = '';
+  mixer.playSfx('sfx_starburst');
+  setTimeout(() => starburstFx.classList.add('hidden'), 680);
+}
+
+async function unlockAudio() {
+  const ok = await mixer.init();
+  if (ok) {
+    btnAudio.textContent = mixer.muted ? 'MUTED' : 'SOUND ON';
+    btnAudio.classList.toggle('on', !mixer.muted);
+    syncMusicForPhase(state?.phase);
+  }
+}
+
+document.addEventListener('pointerdown', () => {
+  if (!mixer.unlocked) unlockAudio();
+}, { once: true });
+
+btnAudio.addEventListener('click', async () => {
+  if (!mixer.unlocked) await unlockAudio();
+  else {
+    mixer.setMuted(!mixer.muted);
+    btnAudio.textContent = mixer.muted ? 'MUTED' : 'SOUND ON';
+    btnAudio.classList.toggle('on', !mixer.muted);
+  }
+});
+
+btnFs.addEventListener('click', () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+
+let wasMutedBeforeTutorial = false;
+function openTutorialOverlay() {
+  if (!tutorialOverlay || !tutorialFrame) return;
+  wasMutedBeforeTutorial = mixer.muted;
+  if (mixer.unlocked && !mixer.muted) mixer.setMuted(true);
+  tutorialFrame.src = '/tutorial/?embedded=1';
+  tutorialOverlay.classList.remove('hidden');
+  tutorialFrame.focus();
+}
+function closeTutorialOverlay() {
+  if (!tutorialOverlay || tutorialOverlay.classList.contains('hidden')) return;
+  tutorialOverlay.classList.add('hidden');
+  tutorialFrame.src = 'about:blank';
+  if (mixer.unlocked && !wasMutedBeforeTutorial) mixer.setMuted(false);
+}
+btnTutorial?.addEventListener('click', openTutorialOverlay);
+btnCloseTutorial?.addEventListener('click', closeTutorialOverlay);
+window.addEventListener('message', (ev) => {
+  if (ev.origin === location.origin && ev.data?.type === 'CLOSE_TUTORIAL') {
+    closeTutorialOverlay();
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && tutorialOverlay && !tutorialOverlay.classList.contains('hidden')) {
+    closeTutorialOverlay();
+    return;
+  }
+  if (tutorialOverlay && !tutorialOverlay.classList.contains('hidden')) return;
+  if (e.key === 'm' || e.key === 'M') btnAudio.click();
+  else if (e.key === 'f' || e.key === 'F') btnFs.click();
+});
+
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function getAvatarSrc({ id, avatarIndex, hasCustomAvatar, avatarVersion }, square = true) {
+  if (hasCustomAvatar && id) {
+    return { src: `/api/avatar/${encodeURIComponent(id)}?v=${avatarVersion || 1}`, isSelfie: true };
+  }
+  const idx = avatarIndex ?? 0;
+  return {
+    src: square ? `/assets/sprites/avatars/avatar_${idx}_sq.webp` : `/assets/sprites/avatars/avatar_${idx}.webp`,
+    isSelfie: false,
+  };
+}
+
+function applyHostingInfo(info) {
+  if (!info) return;
+  const joinUrl = info.joinUrl || '';
+  if (joinUrl && joinUrl !== lastQrJoinUrl) {
+    lastQrJoinUrl = joinUrl;
+    document.getElementById('lobby-qr').src = `/api/qr.svg?t=${Date.now()}`;
+  }
+}
+
+async function loadRoomInfo() {
+  try {
+    const res = await fetch('/api/info');
+    const info = await res.json();
+    applyHostingInfo(info);
+    document.getElementById('lobby-lock-badge')?.classList.toggle('hidden', !info.lobbyLocked);
+  } catch {}
+}
+
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  ws.addEventListener('open', () => {
+    ws.send(JSON.stringify({ t: 'SCREEN_HELLO', v: 1, d: {} }));
+  });
+  ws.addEventListener('message', (ev) => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.t === 'BIGSCREEN_STATE') {
+      state = m.d;
+      render();
+    } else if (m.t === 'HOSTING_UPDATE') {
+      applyHostingInfo(m.d);
+    } else if (m.t === 'VOTE_LIVE_TICK' && state?.stage2?.currentMatchup) {
+      state.stage2.currentMatchup.tally = m.d;
+      updateContentionBar(m.d, true);
+      if (state.phase === 'STAGE2_OVERTIME') {
+        mixer.setOvertimeIntensity(Math.min(1, (m.d.totalVotes || 0) / 80));
+      }
+    } else if (m.t === 'PAUSE_STATE' && state) {
+      state.paused = m.d.paused;
+      state.phaseEndsAt = m.d.phaseEndsAt;
+      pauseVeil.classList.toggle('hidden', !state.paused);
+    } else if (m.t === 'TIMER_SYNC' && state) {
+      state.phaseEndsAt = m.d.phaseEndsAt;
+    }
+  });
+  ws.addEventListener('close', () => setTimeout(connectWs, 1000));
+}
+
+// Countdown clock with <= 5s urgency pulse + tick SFX
+setInterval(() => {
+  const elClock = document.getElementById('top-timer');
+  if (!state || !state.phaseEndsAt || state.phase === 'LOBBY' || state.phase === 'END_GAME' || state.paused) {
+    elClock.classList.add('hidden');
+    elClock.classList.remove('urgent');
+    lastTickSecond = -1;
+    return;
+  }
+  elClock.classList.remove('hidden');
+  const sec = Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000));
+  elClock.textContent = String(sec);
+  const urgent = sec > 0 && sec <= 5;
+  elClock.classList.toggle('urgent', urgent);
+  if (urgent && sec !== lastTickSecond) {
+    lastTickSecond = sec;
+    if (sec === 3) mixer.playSfx('sfx_countdown_321');
+    else mixer.playSfx('sfx_timer_tick');
+  } else if (sec === 0 && lastTickSecond !== 0) {
+    lastTickSecond = 0;
+    mixer.playSfx('sfx_timer_zero');
+  }
+}, 150);
+
+function moodForPhase(ph) {
+  if (!ph || ph === 'LOBBY') return 'lobby';
+  if (ph.startsWith('STAGE1')) return 'stage1';
+  if (ph === 'STAGE2_WRITING' || ph === 'STAGE2_TRANSITION') return 'writing';
+  if (ph === 'STAGE2_PREDICT') return 'predict';
+  if (ph === 'STAGE2_TWIST_REVEAL') return 'twist';
+  if (ph === 'STAGE2_OVERTIME') return 'overtime';
+  if (ph === 'STAGE2_MATCHUP_INTRO' || ph === 'STAGE2_MATCHUP_VOTE') return 'battle';
+  if (ph === 'STAGE2_MATCHUP_RESULT' || ph === 'STAGE2_SCOREBOARD' || ph === 'END_GAME') return 'winner';
+  return 'lobby';
+}
+
+function syncMusicForPhase(ph) {
+  if (!mixer.unlocked || !ph) return;
+  if (ph === 'LOBBY' || ph === 'STAGE1_INTRO') mixer.playMusic('music_lobby');
+  else if (ph === 'STAGE1_WRITING' || ph === 'STAGE2_WRITING' || ph === 'STAGE2_PREDICT') mixer.playMusic('music_writing');
+  else if (ph === 'STAGE1_VOTING' || ph === 'STAGE2_MATCHUP_INTRO' || ph === 'STAGE2_MATCHUP_VOTE') {
+    const isFinal = state?.stage2?.currentMatchup?.isFinal;
+    mixer.playMusic(isFinal ? 'music_final' : 'music_battle');
+  } else if (ph === 'STAGE2_OVERTIME') {
+    mixer.playMusic('music_overtime');
+    mixer.startOvertimeCrowd();
+    mixer.playSfx('sfx_overtime_slam');
+    mixer.playSfx('host_overtime', 'vo');
+  } else if (ph === 'STAGE2_SCOREBOARD' || ph === 'STAGE1_RESULTS') {
+    mixer.playMusic('music_scoreboard');
+  } else if (ph === 'END_GAME') {
+    mixer.playMusic('music_credits');
+  }
+  if (ph !== 'STAGE2_OVERTIME') mixer.stopOvertimeCrowd();
+}
+
+function showView(id) {
+  for (const el of document.querySelectorAll('.view')) {
+    el.classList.toggle('hidden', el.id !== id);
+  }
+}
+
+function updateContentionBar(tally, fromLiveTick = false) {
+  if (!tally) return;
+  const lp = Math.round((tally.leftPct ?? 0.5) * 100);
+  const rp = 100 - lp;
+
+  if (fromLiveTick && Math.abs(lp - lastLeftPct) >= 3) {
+    mixer.playVoteShift();
+  }
+  lastLeftPct = lp;
+
+  document.getElementById('m-votes-left').textContent = `${lp}%`;
+  document.getElementById('m-votes-right').textContent = `${rp}%`;
+  document.getElementById('bar-left').style.width = `${lp}%`;
+  document.getElementById('bar-right').style.width = `${rp}%`;
+
+  // Physically shove opposing beams across the arena (clamped 26%..74% so text stays ultra-legible!)
+  const beamLeft = document.getElementById('beam-left');
+  const beamRight = document.getElementById('beam-right');
+  const clampedL = Math.max(26, Math.min(74, lp));
+  beamLeft.style.flexBasis = `${clampedL}%`;
+  beamRight.style.flexBasis = `${100 - clampedL}%`;
+
+  // Dynamic text scaling inside beams (mirrors BattleEntryTf_leftScaling / RightScaling)
+  const bias = (lp - 50) / 50; // -1..+1
+  const cLeft = beamLeft.querySelector('.beam-content');
+  const cRight = beamRight.querySelector('.beam-content');
+  cLeft.style.transform = `scale(${(1 + bias * 0.12).toFixed(3)})`;
+  cRight.style.transform = `scale(${(1 - bias * 0.12).toFixed(3)})`;
+
+  const sL = document.getElementById('m-split-left');
+  const sR = document.getElementById('m-split-right');
+  const audLbl = document.getElementById('m-aud-label');
+  if (tally.isOvertime) {
+    sL.textContent = `${tally.leftPlayerVotes || 0} TAPS`;
+    sR.textContent = `${tally.rightPlayerVotes || 0} TAPS`;
+    audLbl.textContent = 'OVERTIME MASH LIVE!';
+  } else if ((tally.leftAudienceVotes || 0) + (tally.rightAudienceVotes || 0) > 0) {
+    sL.textContent = `${tally.leftPlayerVotes || 0}P · ${tally.leftAudienceVotes || 0}A`;
+    sR.textContent = `${tally.rightPlayerVotes || 0}P · ${tally.rightAudienceVotes || 0}A`;
+    audLbl.textContent = `AUDIENCE VOTING (${(tally.leftAudienceVotes || 0) + (tally.rightAudienceVotes || 0)})`;
+  } else {
+    sL.textContent = `${tally.leftPlayerVotes || 0} VOTES`;
+    sR.textContent = `${tally.rightPlayerVotes || 0} VOTES`;
+    audLbl.textContent = `${tally.totalVotes || 0} TOTAL VOTES`;
+  }
+
+  // Whole battle rig tilts (±4.6°) + 4-tier tremor shake + lightning seam activation!
+  const rig = document.getElementById('battle-rig');
+  const margin = Math.abs(lp - rp);
+  const tilt = ((rp - lp) / 100) * 4.6;
+  rig.style.transform = `rotate(${tilt.toFixed(2)}deg)`;
+  rig.classList.toggle('electric', Boolean(tally.isOvertime || margin >= 18));
+  rig.classList.remove('shake-1', 'shake-2', 'shake-3', 'shake-4');
+  if (tally.isOvertime) rig.classList.add('shake-4');
+  else if (margin >= 55) rig.classList.add('shake-3');
+  else if (margin >= 25) rig.classList.add('shake-2');
+  else if (margin >= 6) rig.classList.add('shake-1');
+}
+
+function render() {
+  if (!state) return;
+  if (state.hosting) applyHostingInfo(state.hosting);
+  document.getElementById('lobby-lock-badge')?.classList.toggle('hidden', !state.lobbyLocked);
+
+  document.getElementById('top-room').textContent = state.roomCode;
+  document.getElementById('lobby-code').textContent = state.roomCode;
+  document.getElementById('top-phase').textContent = PHASE_LABELS[state.phase] || state.phase.replace(/_/g, ' ');
+  document.getElementById('top-players').textContent = `${state.playerCount} PLAYERS`;
+  pauseVeil.classList.toggle('hidden', !state.paused);
+  tvFrame.dataset.mood = moodForPhase(state.phase);
+  scanlineFx.classList.toggle('hidden', state.phase !== 'STAGE2_TWIST_REVEAL');
+
+  if (state.phase === 'LOBBY' && state.playerCount > lastPlayersCount) {
+    mixer.playSfx('sfx_player_join');
+    triggerBurst(920, 320, ['#00FAFF', '#FFEB00', '#DF4FA7']);
+  }
+  lastPlayersCount = state.playerCount;
+
+  if (state.phase !== lastPhase) {
+    const prevPhase = lastPhase;
+    lastPhase = state.phase;
+    lastTickSecond = -1;
+    syncMusicForPhase(state.phase);
+
+    if (prevPhase === 'STAGE2_PREDICT') mixer.playSfx('sfx_pred_off');
+    if (state.phase === 'STAGE2_TRANSITION') triggerStarburst();
+    if (state.phase === 'STAGE2_WRITING') {
+      const pAudio = state.stage2?.tree?.promptAudio?.prompt;
+      if (pAudio) mixer.playUrl(pAudio, 'vo');
+    }
+    if (state.phase === 'STAGE2_PREDICT') {
+      mixer.playSfx('sfx_pred_on');
+      mixer.playSfx('host_pred_start', 'vo');
+    }
+    if (state.phase === 'STAGE2_TWIST_REVEAL') {
+      mixer.playSfx('sfx_blind_wipe');
+      const tm = state.stage2?.tree?.twistMode;
+      mixer.playSfx(tm === 'TRIPLE_BLIND' ? 'host_triple_blind' : 'host_blind', 'vo');
+      const twistNum = (state.stage2?.tree?.activePrompt?.twistNumber || 1) - 1;
+      const tAudio = state.stage2?.tree?.promptAudio?.twists?.[twistNum];
+      if (tAudio) setTimeout(() => mixer.playUrl(tAudio, 'vo'), 1500);
+    }
+    if (state.phase === 'STAGE2_MATCHUP_INTRO') mixer.playSfx('sfx_matchup_start');
+    if (state.phase === 'STAGE2_MATCHUP_VOTE') mixer.playSfx('sfx_clash');
+    if (state.phase === 'STAGE2_SCOREBOARD') {
+      mixer.playSfx('sfx_scores_slam');
+      mixer.playSfx('sfx_score_inc');
+      mixer.playSfx('host_scoreboard', 'vo');
+    }
+    if (state.phase === 'STAGE2_MATCHUP_RESULT') {
+      const lr = state.stage2?.lastResult;
+      const fin = lr?.isBracketFinal;
+      mixer.playSfx(fin ? 'sfx_win_final' : 'sfx_win_matchup');
+      mixer.playSfx('sfx_coin');
+      if (fin && lr?.predictionWinnersCount > 0) {
+        setTimeout(() => mixer.playSfx('sfx_winning_bets'), 900);
+      }
+      mixer.playSfx(Math.random() < 0.5 ? 'host_winner' : 'host_winner_alt', 'vo');
+      triggerBurst(lr?.winnerSide === 'left' ? 320 : 960, 360, ['#FFEB00', '#FFFFFF', '#DF4FA7']);
+    }
+    if (state.phase === 'END_GAME') {
+      triggerStarburst();
+      triggerBurst(640, 260, ['#FFEB00', '#00FAFF', '#DF4FA7', '#3CFFA0']);
+    }
+  }
+
+  const ph = state.phase;
+
+  if (ph === 'LOBBY') {
+    showView('view-lobby');
+    document.getElementById('lobby-count').textContent = `${state.playerCount} / 150`;
+    const roster = state.rosterPreview || [];
+    document.getElementById('lobby-empty').classList.toggle('hidden', roster.length > 0);
+    const rosterEl = document.getElementById('lobby-roster');
+    rosterEl.innerHTML = roster
+      .map((p) => {
+        const av = getAvatarSrc(p, true);
+        return `
+          <div class="player-tile ${p.isVip ? 'vip' : ''}">
+            <img class="${av.isSelfie ? 'is-selfie' : ''}" src="${av.src}" alt="" />
+            <div class="pname">${esc(p.name)}</div>
+          </div>`;
+      })
+      .join('');
+    return;
+  }
+
+  if (ph.startsWith('STAGE1')) {
+    showView('view-stage1');
+    const s1 = state.stage1 || {};
+    const titleStr = `REGIONAL QUALIFIERS · WAVE ${s1.waveNumber || 1} (${s1.totalGroups || 0} PODS)`;
+    const h1 = document.getElementById('s1-title');
+    h1.textContent = titleStr;
+    h1.dataset.text = titleStr;
+
+    const grid = document.getElementById('s1-grid');
+    const spot = document.getElementById('s1-spotlight');
+    const progPill = document.getElementById('s1-progress-pill');
+
+    if (ph === 'STAGE1_RESULTS' && s1.lastResult) {
+      grid.classList.add('hidden');
+      spot.classList.remove('hidden');
+      progPill.textContent = `${s1.lastResult.survivorsCount} ADVANCE`;
+      document.getElementById('s1-sub').textContent = s1.lastResult.stage2Ready
+        ? `${s1.lastResult.survivorsCount} FINALISTS ADVANCING TO THE BIG-SCREEN MAIN BRACKET!`
+        : `${s1.lastResult.survivorsCount} SURVIVORS ADVANCE TO THE NEXT QUALIFIER WAVE!`;
+      spot.innerHTML = (s1.lastResult.spotlight || [])
+        .map((s) => {
+          const av = getAvatarSrc(
+            {
+              id: s.authorId,
+              avatarIndex: s.authorAvatarIndex,
+              hasCustomAvatar: s.authorHasCustomAvatar,
+              avatarVersion: s.authorAvatarVersion,
+            },
+            true
+          );
+          return `
+            <div class="spot-card">
+              <div class="spot-prompt">${esc(s.prompt)}</div>
+              <div class="spot-win">“${esc(s.winningText)}”</div>
+              ${s.hint ? `<div class="spot-hint"><strong>💡 Răspuns clasic:</strong> ${esc(s.hint)}</div>` : ''}
+              <div class="spot-foot">
+                <img class="spot-av ${av.isSelfie ? 'is-selfie' : ''}" src="${av.src}" alt="" />
+                <div class="spot-by">${esc(s.authorName)} · ${s.votes} VOTES</div>
+                <img class="spot-coin spin-coin" src="/assets/sprites/ui/icon_0.webp" alt="" />
+              </div>
+            </div>`;
+        })
+        .join('');
+    } else {
+      spot.classList.add('hidden');
+      grid.classList.remove('hidden');
+      const groups = s1.groups || [];
+      const totalMembers = groups.reduce((acc, g) => acc + g.memberCount, 0);
+      const totalDone = groups.reduce(
+        (acc, g) => acc + (ph === 'STAGE1_VOTING' ? Math.min(g.memberCount, g.voteCount) : g.submittedCount),
+        0
+      );
+      progPill.textContent = ph === 'STAGE1_VOTING' ? `${totalDone} VOTES IN` : `${totalDone} / ${totalMembers} ANSWERS`;
+      document.getElementById('s1-sub').textContent =
+        ph === 'STAGE1_VOTING'
+          ? 'CROSS-BRACKET VOTING LIVE — EVERY POD JUDGES ANOTHER POD!'
+          : '2–6 PLAYERS PER POD · WRITE YOUR FUNNIEST ANSWER ON YOUR PHONE';
+      grid.innerHTML = groups
+        .map((g) => {
+          const count = ph === 'STAGE1_VOTING' ? g.voteCount : g.submittedCount;
+          const pct = Math.min(100, Math.round((count / Math.max(1, g.memberCount)) * 100));
+          const complete = pct >= 100;
+          return `
+            <div class="pod-card ${complete ? 'complete' : ''}">
+              <div class="pod-top"><span>${esc(g.id)}</span><span>${ph === 'STAGE1_VOTING' ? `${g.voteCount} VOTES` : `${g.submittedCount}/${g.memberCount}`}</span></div>
+              <div class="pod-prompt">${esc(g.prompt)}</div>
+              <div class="pod-bar"><div class="pod-fill" style="width:${pct}%"></div></div>
+            </div>`;
+        })
+        .join('');
+    }
+    return;
+  }
+
+  if (ph === 'STAGE2_TRANSITION') {
+    showView('view-s2-intro');
+    document.getElementById('s2-intro-count').textContent = state.activeCount;
+    return;
+  }
+
+  if (ph === 'STAGE2_WRITING' || ph === 'STAGE2_PREDICT' || ph === 'STAGE2_TWIST_REVEAL') {
+    showView('view-s2-bracket');
+    const tree = state.stage2?.tree;
+    document.getElementById('b-round-badge').textContent = tree?.bracketName || 'BRACKET';
+    document.getElementById('b-prompt').textContent =
+      ph === 'STAGE2_TWIST_REVEAL' ? 'EYES UP FOR THE TWIST!' : tree?.basePrompt || '';
+    renderBracketTree(document.getElementById('b-tree-stage'), tree);
+
+    const ov = document.getElementById('b-overlay');
+    ov.classList.toggle('pred-mode', ph === 'STAGE2_PREDICT');
+    if (ph === 'STAGE2_TWIST_REVEAL') {
+      const kicker = tree?.twistMode === 'TRIPLE_BLIND'
+        ? `TRIPLE BLIND · TWIST #${tree?.activePrompt?.twistNumber || 1}`
+        : 'TIME FOR A BLIND BRACKET TWIST!';
+      ov.classList.remove('hidden');
+      ov.innerHTML = `
+        <div class="twist-kicker title-3layer" data-text="${esc(kicker)}">${esc(kicker)}</div>
+        <h1 class="twist-headline">${esc(tree?.activePrompt?.text)}</h1>
+      `;
+    } else if (ph === 'STAGE2_PREDICT') {
+      ov.classList.remove('hidden');
+      ov.innerHTML = `
+        <div class="pred-hdr-row">
+          <img class="spin-coin pred-coin" src="/assets/sprites/ui/icon_0.webp" alt="" />
+          <div class="chrome-title" style="font-size:52px;letter-spacing:0.06em">PREDICTION ZONE</div>
+          <img class="spin-coin pred-coin" src="/assets/sprites/ui/icon_7.webp" alt="" />
+        </div>
+        <div style="font-size:26px;color:#fff;margin-top:6px">PICK THE BRACKET CHAMPION ON YOUR PHONE FOR BONUS CASH!</div>
+        <img class="pred-table-img" src="/assets/sprites/ui/pred_table.webp" alt="" />
+        <div style="font-family:var(--font-ui);font-size:18px;color:#FFEB00;letter-spacing:0.1em;margin-top:4px">${tree?.predictionCount || 0} BETS ON THE TABLE</div>
+      `;
+    } else {
+      ov.classList.add('hidden');
+    }
+    return;
+  }
+
+  if (
+    ph === 'STAGE2_MATCHUP_INTRO' ||
+    ph === 'STAGE2_MATCHUP_VOTE' ||
+    ph === 'STAGE2_OVERTIME' ||
+    ph === 'STAGE2_MATCHUP_RESULT'
+  ) {
+    showView('view-matchup');
+    const s2 = state.stage2 || {};
+    const m = s2.currentMatchup;
+    const tree = s2.tree;
+    if (!m) return;
+
+    document.getElementById('m-round-tag').textContent = `${tree?.bracketName || 'BRACKET'} · ${m.roundName}`;
+    document.getElementById('m-prompt-text').textContent = tree?.activePrompt?.text || tree?.basePrompt || '';
+
+    const showResult = ph === 'STAGE2_MATCHUP_RESULT' && s2.lastResult;
+    const hintPill = document.getElementById('m-hint-pill');
+    if (hintPill) {
+      if (showResult && tree?.hint) {
+        hintPill.innerHTML = `<strong>💡 RĂSPUNS CLASIC:</strong> ${esc(tree.hint)}`;
+        hintPill.classList.remove('hidden');
+      } else {
+        hintPill.classList.add('hidden');
+      }
+    }
+
+    const avL = getAvatarSrc({ id: m.left?.authorId, avatarIndex: m.left?.avatarIndex ?? 0, hasCustomAvatar: m.left?.hasCustomAvatar, avatarVersion: m.left?.avatarVersion }, false);
+    const avR = getAvatarSrc({ id: m.right?.authorId, avatarIndex: m.right?.avatarIndex ?? 1, hasCustomAvatar: m.right?.hasCustomAvatar, avatarVersion: m.right?.avatarVersion }, false);
+    const elAvL = document.getElementById('m-av-left');
+    const elAvR = document.getElementById('m-av-right');
+    elAvL.src = avL.src;
+    elAvL.classList.toggle('is-selfie', avL.isSelfie);
+    elAvR.src = avR.src;
+    elAvR.classList.toggle('is-selfie', avR.isSelfie);
+
+    document.getElementById('m-txt-left').textContent = m.left?.text || '';
+    document.getElementById('m-txt-right').textContent = m.right?.text || '';
+
+    const bLeft = document.getElementById('beam-left');
+    const bRight = document.getElementById('beam-right');
+    if (m.id !== lastMatchupId) {
+      lastMatchupId = m.id;
+      lastLeftPct = 50;
+      bLeft.classList.remove('slam-left');
+      bRight.classList.remove('slam-right');
+      void bLeft.offsetWidth;
+      bLeft.classList.add('slam-left');
+      bRight.classList.add('slam-right');
+    }
+
+    const elAuthL = document.getElementById('m-author-left');
+    const elAuthR = document.getElementById('m-author-right');
+    elAuthL.textContent = showResult ? (m.left?.authorName || '') : '';
+    elAuthR.textContent = showResult ? (m.right?.authorName || '') : '';
+    elAuthL.classList.toggle('visible', Boolean(showResult));
+    elAuthR.classList.toggle('visible', Boolean(showResult));
+
+    bLeft.classList.toggle('winner', Boolean(showResult && s2.lastResult.winnerSide === 'left'));
+    bRight.classList.toggle('winner', Boolean(showResult && s2.lastResult.winnerSide === 'right'));
+    bLeft.classList.toggle('loser', Boolean(showResult && s2.lastResult.winnerSide === 'right'));
+    bRight.classList.toggle('loser', Boolean(showResult && s2.lastResult.winnerSide === 'left'));
+
+    updateContentionBar(m.tally || { leftPct: 0.5, rightPct: 0.5, isOvertime: ph === 'STAGE2_OVERTIME' }, false);
+
+    const banner = document.getElementById('m-banner');
+    const bannerText = document.getElementById('m-banner-text');
+    const bannerCoin = document.getElementById('m-banner-coin');
+    const winBolt = document.getElementById('m-win-bolt');
+    if (ph === 'STAGE2_OVERTIME') {
+      banner.classList.remove('hidden');
+      bannerCoin.classList.add('hidden');
+      winBolt.classList.remove('hidden');
+      bannerText.textContent = 'OVERTIME!! TAP FAST!';
+    } else if (showResult) {
+      banner.classList.remove('hidden');
+      bannerCoin.classList.remove('hidden');
+      winBolt.classList.remove('hidden');
+      const tags = [];
+      if (s2.lastResult.underdog) tags.push('UPSET!');
+      if (s2.lastResult.unanimous) tags.push('UNANIMOUS!');
+      if (s2.lastResult.isBracketFinal && s2.lastResult.predictionWinnersCount > 0) {
+        tags.push(`${s2.lastResult.predictionWinnersCount} BETS PAID!`);
+      }
+      bannerText.textContent = `${s2.lastResult.winnerName} +$${s2.lastResult.pointsEarned} ${tags.join(' ')}`.trim();
+    } else {
+      banner.classList.add('hidden');
+      winBolt.classList.add('hidden');
+    }
+    return;
+  }
+
+  if (ph === 'STAGE2_SCOREBOARD') {
+    showView('view-scoreboard');
+    const rows = (state.leaderboard || []).slice(0, 9);
+    document.getElementById('sb-rows').innerHTML = rows
+      .map((p) => {
+        const av = getAvatarSrc(p, true);
+        return `
+          <div class="sb-row ${p.rank === 1 ? 'top1' : ''}">
+            <div class="sb-left">
+              <strong style="color:#FFEB00;min-width:38px">#${p.rank}</strong>
+              <img class="sb-av ${av.isSelfie ? 'is-selfie' : ''}" src="${av.src}" alt="" />
+              <span>${esc(p.name)}</span>
+              <span class="sb-role">${p.role}</span>
+            </div>
+            <span class="sb-score">$${p.score}</span>
+          </div>`;
+      })
+      .join('');
+    return;
+  }
+
+  if (ph === 'END_GAME') {
+    showView('view-endgame');
+    const winBox = document.getElementById('end-win-answer-box');
+    if (state.endStats?.championAnswer) {
+      winBox.classList.remove('hidden');
+      document.getElementById('end-win-prompt').textContent = state.endStats.championPrompt
+        ? `WINNING ANSWER · ${state.endStats.championPrompt.toUpperCase()}`
+        : 'CHAMPIONSHIP WINNING ANSWER';
+      document.getElementById('end-win-text').textContent = `“${state.endStats.championAnswer}”`;
+    } else {
+      winBox.classList.add('hidden');
+    }
+
+    const podium = state.endStats?.podium || (state.leaderboard || []).slice(0, 3);
+    const ordered = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
+    const ranks = podium.length === 3 ? [2, 1, 3] : ordered.map((_, i) => i + 1);
+    document.getElementById('end-podium').innerHTML = ordered
+      .filter(Boolean)
+      .map((p, idx) => {
+        const av = getAvatarSrc(p, false);
+        return `
+          <div class="pod-col ${ranks[idx] === 1 ? 'p1' : ''}">
+            <div class="pod-rank">${ranks[idx] === 1 ? 'CHAMPION #1' : `#${ranks[idx]}`}</div>
+            <img class="${av.isSelfie ? 'is-selfie' : ''}" src="${av.src}" alt="" />
+            <div class="pod-name">${esc(p.name)}</div>
+            <div class="pod-pts">$${p.score}</div>
+          </div>`;
+      })
+      .join('');
+  }
+}
+
+loadRoomInfo();
+connectWs();

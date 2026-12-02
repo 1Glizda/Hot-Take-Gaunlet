@@ -1,0 +1,19 @@
+{
+  "name": "bracketeering-lan",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "100% offline LAN self-hosted Bracketeering for ~150 players",
+  "scripts": {
+    "extract": "python3 tools/extract_assets.py",
+    "start": "node server/index.mjs",
+    "start:online": "node server/index.mjs --online",
+    "test": "node tools/test_engine.mjs",
+    "test:internet": "node tools/test_internet_mode.mjs",
+    "loadtest": "node tools/load_test_150.mjs",
+    "build:mac": "bash tools/build_macos_app.sh"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

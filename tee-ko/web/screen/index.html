@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tee K.O. — Big Screen</title>
+  <link rel="stylesheet" href="./screen/screen.css" />
+</head>
+<body>
+  <div id="viewport" class="tv-viewport">
+    <div id="stage" class="tv-stage">
+      <div id="bg-layer" class="bg-layer"></div>
+      <div class="cloud-layer" aria-hidden="true">
+        <div class="cloud c1"></div>
+        <div class="cloud c2"></div>
+        <div class="cloud c3"></div>
+      </div>
+
+      <div id="action-safe" class="action-safe">
+        <div id="title-safe" class="title-safe"></div>
+      </div>
+
+      <div id="room-bug" class="room-bug" hidden>
+        <span class="bug-label">JOIN</span>
+        <span id="bug-url" class="bug-url"></span>
+        <span id="bug-code" class="bug-code"></span>
+      </div>
+
+      <div id="smoke-wipe" class="smoke-wipe"></div>
+      <div id="flash-fx" class="flash-fx"></div>
+
+      <div id="audio-gate" class="audio-gate">
+        <div class="gate-card">
+          <h1 class="hero-display">TEE K.O.</h1>
+          <p class="gate-sub">100% Offline 150-Player LAN Dojo</p>
+          <button id="btn-enter-dojo" class="gate-btn" type="button">ENTER THE DOJO (ENABLE AUDIO)</button>
+          <p class="gate-hints">Shortcuts: [Space] Pause &bull; [M] Mute &bull; [F] Fullscreen</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./screen/screen.js"></script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BRACKETEERING — Big Screen</title>
+  <link rel="stylesheet" href="/screen/screen.css?v=20261201b" />
+</head>
+<body>
+  <div class="viewport-outer">
+    <div id="tv-frame" class="tv-frame" data-mood="lobby">
+      <!-- Layered Phase-Reactive Backdrop -->
+      <img class="bg-layer bg-stars" src="/assets/sprites/ui/bg_main.webp" alt="" />
+      <img class="bg-layer bg-nebula-blue" src="/assets/sprites/ui/nebula_blue.webp" alt="" />
+      <img class="bg-layer bg-nebula-pink" src="/assets/sprites/ui/nebula_pink.webp" alt="" />
+      <img id="warp-layer" class="bg-layer bg-warp" src="/assets/sprites/ui/warp_0.webp" alt="" />
+      <div class="bg-crimson-wash"></div>
+      <canvas id="bg-canvas" width="1280" height="720"></canvas>
+      <img class="horizon-laser laser-a" src="/assets/sprites/ui/laser_1.webp" alt="" />
+      <img class="horizon-laser laser-b" src="/assets/sprites/ui/laser_2.webp" alt="" />
+      <div class="bg-vignette"></div>
+      <img id="scanline-fx" class="fx-scanlines hidden" src="/assets/sprites/ui/scanlines.webp" alt="" />
+      <img id="starburst-fx" class="fx-starburst hidden" src="/assets/sprites/ui/starburst.webp" alt="" />
+
+      <!-- Top Broadcast HUD (inside TV overscan safe zone) -->
+      <header class="tv-topbar">
+        <div class="top-left">
+          <span class="room-tag">ROOM <strong id="top-room">----</strong></span>
+        </div>
+        <div class="top-center">
+          <div id="top-phase" class="phase-pill">LOBBY</div>
+          <div id="top-timer" class="timer-clock hidden">45</div>
+        </div>
+        <div class="top-right">
+          <span id="top-players" class="count-pill">0 PLAYERS</span>
+          <button id="btn-tutorial" class="ctrl-btn tutorial-btn">TUTORIAL</button>
+          <button id="btn-audio" class="ctrl-btn">SOUND OFF</button>
+          <button id="btn-fs" class="ctrl-btn">FULLSCREEN</button>
+        </div>
+      </header>
+
+      <!-- 1. LOBBY -->
+      <section id="view-lobby" class="view">
+        <div class="lobby-left">
+          <div class="title-lockup">
+            <img class="lockup-lines" src="/assets/sprites/ui/logo_main.webp" alt="" />
+            <img class="lockup-wordmark" src="/assets/sprites/ui/vip_banner.webp" alt="BRACKETEERING" />
+            <div class="lockup-sub">THE ULTIMATE TOURNAMENT</div>
+          </div>
+
+          <div class="qr-card">
+            <div class="qr-frame">
+              <img id="lobby-qr" class="qr-img" src="/api/qr.svg" alt="Join QR Code" />
+            </div>
+            <div class="qr-meta">
+              <span id="lobby-lock-badge" class="lock-badge hidden">LOBBY LOCKED</span>
+              <div class="qr-eyebrow title-3layer" data-text="SCAN TO PLAY">SCAN TO PLAY</div>
+              <div class="qr-code-box">CODE <span id="lobby-code">----</span></div>
+              <div class="qr-tip">Pick a bot or snap a selfie!</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lobby-right">
+          <div class="roster-hdr">
+            <span class="roster-title chrome-title">CHALLENGERS IN ARENA</span>
+            <span id="lobby-count" class="roster-counter">0 / 150</span>
+          </div>
+          <div id="lobby-roster" class="lobby-roster"></div>
+          <div id="lobby-empty" class="lobby-empty">
+            <div class="empty-pulse title-3layer" data-text="WAITING FOR PLAYERS…">WAITING FOR PLAYERS…</div>
+            <div class="empty-sub">Point your phone camera at the QR code to join</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. STAGE 1: >32 REGIONAL QUALIFIER PODS -->
+      <section id="view-stage1" class="view hidden">
+        <div class="s1-hdr">
+          <div class="s1-title-row">
+            <h1 id="s1-title" class="title-3layer" data-text="REGIONAL QUALIFIERS">REGIONAL QUALIFIERS</h1>
+            <div id="s1-progress-pill" class="s1-progress-pill">0 / 0 READY</div>
+          </div>
+          <div id="s1-sub" class="s1-sub">2–6 PLAYERS PER POD · CROSS-BRACKET VOTING</div>
+        </div>
+        <div id="s1-grid" class="s1-grid"></div>
+        <div id="s1-spotlight" class="s1-spotlight hidden"></div>
+      </section>
+
+      <!-- 3. STAGE 2 TRANSITION -->
+      <section id="view-s2-intro" class="view hidden">
+        <div class="hero-card">
+          <div class="hero-kicker">STAGE 2 · MAIN STAGE BRACKET</div>
+          <div class="hero-num-wrap">
+            <h1 id="s2-intro-count" class="hero-num">16</h1>
+            <div class="hero-title chrome-title">FINALISTS ENTER THE ARENA</div>
+          </div>
+          <div class="hero-aud-row">
+            <img class="hero-aud-icon" src="/assets/sprites/ui/audience_vip.webp" alt="" />
+            <div id="s2-intro-sub" class="hero-sub">Everyone else powers the Audience Section — your votes sway every battle AND you can win cash in the Prediction Zone!</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. STAGE 2 BRACKET TREE + WRITING / PREDICTION TABLE / BLIND TWIST -->
+      <section id="view-s2-bracket" class="view hidden">
+        <div class="b-hdr">
+          <div id="b-round-badge" class="b-badge">BRACKET 1</div>
+          <h2 id="b-prompt" class="b-prompt">PROMPT LOADING…</h2>
+        </div>
+        <div id="b-tree-viewport" class="b-tree-viewport">
+          <div id="b-tree-stage" class="b-tree-stage"></div>
+        </div>
+        <div id="b-overlay" class="b-overlay hidden"></div>
+      </section>
+
+      <!-- 5. STAGE 2 COLLIDING BATTLE BEAM ARENA -->
+      <section id="view-matchup" class="view hidden">
+        <div class="m-prompt-bar">
+          <span id="m-round-tag" class="m-round-tag">QUARTERFINALS</span>
+          <h2 id="m-prompt-text" class="m-prompt-text">…</h2>
+          <div id="m-hint-pill" class="m-hint-pill hidden"></div>
+        </div>
+
+        <div id="battle-rig" class="battle-rig">
+          <!-- Left Hot-Pink Contender Beam -->
+          <div id="beam-left" class="battle-beam left" style="flex-basis: 50%;">
+            <div class="beam-av-wrap left">
+              <img id="m-av-left" class="beam-av" src="/assets/sprites/avatars/avatar_0.webp" alt="" />
+              <div id="m-author-left" class="beam-author"></div>
+            </div>
+            <div class="beam-content left">
+              <div id="m-txt-left" class="beam-ans">LEFT ANSWER</div>
+              <div class="beam-score-row">
+                <span id="m-votes-left" class="beam-pct">50%</span>
+                <span id="m-split-left" class="beam-split"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Electric Collision Seam -->
+          <div id="clash-seam" class="clash-seam">
+            <img id="seam-bolt" class="seam-bolt" src="/assets/sprites/ui/bolt_0.webp" alt="" />
+            <img id="seam-spark" class="seam-spark" src="/assets/sprites/ui/spark_0.webp" alt="" />
+            <div class="seam-core"></div>
+            <div id="m-vs-badge" class="seam-vs">VS</div>
+          </div>
+
+          <!-- Right Sky-Cyan Contender Beam -->
+          <div id="beam-right" class="battle-beam right" style="flex-basis: 50%;">
+            <div class="beam-content right">
+              <div id="m-txt-right" class="beam-ans">RIGHT ANSWER</div>
+              <div class="beam-score-row">
+                <span id="m-votes-right" class="beam-pct">50%</span>
+                <span id="m-split-right" class="beam-split"></span>
+              </div>
+            </div>
+            <div class="beam-av-wrap right">
+              <img id="m-av-right" class="beam-av" src="/assets/sprites/avatars/avatar_1.webp" alt="" />
+              <div id="m-author-right" class="beam-author"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Broadcast Telemetry Strip -->
+        <div class="m-footer-strip">
+          <div class="m-meter-mini">
+            <div id="bar-left" class="mini-seg left" style="width: 50%;"></div>
+            <div id="bar-right" class="mini-seg right" style="width: 50%;"></div>
+          </div>
+          <div class="m-aud-pill">
+            <img src="/assets/sprites/ui/audience_vip.webp" alt="" />
+            <span id="m-aud-label">LIVE VOTE TALLY</span>
+          </div>
+        </div>
+
+        <!-- Winner / Overtime Impact Overlay -->
+        <div id="m-banner" class="m-banner hidden">
+          <img id="m-win-bolt" class="m-win-bolt hidden" src="/assets/sprites/ui/bolt_2.webp" alt="" />
+          <img id="m-banner-coin" class="spin-coin hidden" src="/assets/sprites/ui/icon_0.webp" alt="" />
+          <div id="m-banner-text" class="m-banner-text">OVERTIME!!</div>
+        </div>
+      </section>
+
+      <!-- 6. SCOREBOARD -->
+      <section id="view-scoreboard" class="view hidden">
+        <div class="sb-frame">
+          <img class="sb-bg" src="/assets/sprites/ui/scoreboard_bg.webp" alt="" />
+          <div class="sb-wrap">
+            <div class="sb-header-row">
+              <img class="spin-coin sb-coin" src="/assets/sprites/ui/icon_0.webp" alt="" />
+              <h1 class="sb-title chrome-title">SCORES</h1>
+              <img class="spin-coin sb-coin" src="/assets/sprites/ui/icon_7.webp" alt="" />
+            </div>
+            <div id="sb-rows" class="sb-rows"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. CHAMPIONSHIP / WINNER SCREEN -->
+      <section id="view-endgame" class="view hidden">
+        <div class="end-lockup">
+          <img class="end-lines" src="/assets/sprites/ui/logo_end.webp" alt="" />
+          <img class="end-wordmark" src="/assets/sprites/ui/vip_banner.webp" alt="BRACKETEERING" />
+        </div>
+
+        <div id="end-win-answer-box" class="end-win-answer hidden">
+          <img class="spin-coin end-coin" src="/assets/sprites/ui/icon_0.webp" alt="" />
+          <div class="end-win-copy">
+            <div id="end-win-prompt" class="end-win-prompt">CHAMPIONSHIP WINNING ANSWER</div>
+            <div id="end-win-text" class="end-win-text"></div>
+          </div>
+          <img class="spin-coin end-coin" src="/assets/sprites/ui/icon_7.webp" alt="" />
+        </div>
+
+        <div id="end-podium" class="end-podium"></div>
+        <div id="end-footer" class="end-footer">CHAMPION CROWNED · Use Host Panel to launch a new tournament</div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <div id="pause-veil" class="pause-veil hidden">
+        <div class="pause-box title-3layer" data-text="GAME PAUSED">GAME PAUSED</div>
+      </div>
+    </div>
+
+    <!-- FULLSCREEN IN-APP TUTORIAL OVERLAY -->
+    <div id="tutorial-overlay" class="tutorial-overlay hidden" role="dialog" aria-label="How to Play Tutorial">
+      <iframe id="tutorial-frame" class="tutorial-frame" title="Bracketeering Animated Tutorial"></iframe>
+      <button id="btn-close-tutorial" class="tut-close-btn" type="button">✕ BACK TO GAME</button>
+    </div>
+  </div>
+
+  <script type="module" src="/screen/backdrop.js?v=20261201b"></script>
+  <script type="module" src="/screen/audio.js?v=20261201b"></script>
+  <script type="module" src="/screen/bracket.js?v=20261201b"></script>
+  <script type="module" src="/screen/screen.js?v=20261201b"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "tee-ko-lan",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "100% offline LAN self-hosted Tee K.O. for ~150 players (standalone & Party Pack mountable)",
+  "scripts": {
+    "extract": "python3 tools/extract_assets.py",
+    "start": "node server/index.mjs",
+    "start:online": "node server/index.mjs --online",
+    "test": "node tools/test_engine.mjs",
+    "loadtest": "node tools/load_test_150.mjs",
+    "build:mac": "bash tools/build_macos_app.sh",
+    "build:win": "bash tools/build_windows_app.sh"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}
