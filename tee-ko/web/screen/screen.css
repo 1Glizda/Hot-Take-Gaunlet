@@ -790,18 +790,50 @@ html, body {
   position: absolute;
   top: 12px;
   right: 20px;
-  background: rgba(11, 18, 32, 0.88);
+  background: rgba(11, 18, 32, 0.9);
   border: 2px solid var(--round1-cyan);
-  border-radius: 999px;
-  padding: 5px 14px;
-  font-size: 13.5px;
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-size: 13px;
   font-weight: 800;
   display: flex;
+  align-items: center;
   gap: 8px;
   z-index: 20;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
-.bug-code { color: var(--sunburst-gold); letter-spacing: 0.08em; }
+.bug-qr {
+  width: 46px;
+  height: 46px;
+  background: #ffffff;
+  border-radius: 7px;
+  padding: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.bug-qr svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bug-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  gap: 2px;
+}
+.bug-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+.bug-code {
+  color: var(--sunburst-gold);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
 
 .smoke-wipe {
   position: absolute;
@@ -867,8 +899,118 @@ html, body {
 }
 .gate-hints { font-size: 14px; color: var(--ink-muted); margin-top: 18px; }
 
+/* New Challenger Toast */
+.challenger-toast {
+  position: absolute;
+  left: 36px;
+  bottom: 24px;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, 0.94);
+  border: 3px solid var(--round2-lime);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  animation: popIn 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.challenger-kicker {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--round2-lime);
+}
+.challenger-name {
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+/* Floating Crowd Hype Reactions */
+.reaction-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 26;
+}
+.float-react {
+  position: absolute;
+  bottom: 26px;
+  font-size: 38px;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+  animation: floatUp 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes floatUp {
+  0% { transform: translateY(0) scale(0.5); opacity: 0; }
+  15% { transform: translateY(-48px) scale(1.15); opacity: 1; }
+  100% { transform: translateY(-460px) scale(0.95); opacity: 0; }
+}
+
+/* Hurry Up Pill + Mini Credits + Round Leaderboard */
+.hurry-banner {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ko-crimson);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+  animation: pulseTimer 0.45s infinite alternate;
+}
+.mini-credit-strip {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+.mini-credit-tag {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, 0.85);
+  border: 1.5px solid rgba(255, 210, 63, 0.45);
+  color: var(--dojo-paper);
+}
+.round-lb-strip {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+.round-lb-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, 0.88);
+  border: 2px solid rgba(143, 248, 255, 0.35);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* In-Screen Tutorial Overlay */
+.tutorial-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  background: #04070e;
+}
+.tutorial-overlay iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .tv-stage.shake, .battle-shirt-wrap, .vs-crest, .crowd-tile, .sunburst-halo, .lightning-svg, .ko-stamp, .katana-slash {
+  .cloud, .tv-stage.shake, .battle-shirt-wrap, .vs-crest, .crowd-tile, .sunburst-halo, .lightning-svg, .ko-stamp, .katana-slash, .float-react {
     animation: none !important;
     transition: opacity 0.15s ease !important;
   }

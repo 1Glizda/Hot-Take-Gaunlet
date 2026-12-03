@@ -9,12 +9,16 @@ const stageEl = document.getElementById("stage");
 const bgLayer = document.getElementById("bg-layer");
 const titleSafe = document.getElementById("title-safe");
 const roomBug = document.getElementById("room-bug");
-const bugUrl = document.getElementById("bug-url");
+const bugQr = document.getElementById("bug-qr");
 const bugCode = document.getElementById("bug-code");
 const smokeWipe = document.getElementById("smoke-wipe");
 const flashFx = document.getElementById("flash-fx");
 const audioGate = document.getElementById("audio-gate");
 const btnEnterDojo = document.getElementById("btn-enter-dojo");
+const reactionLayer = document.getElementById("reaction-layer");
+const challengerToast = document.getElementById("challenger-toast");
+const tutorialOverlay = document.getElementById("tutorial-overlay");
+const tutorialFrame = document.getElementById("tutorial-frame");
 
 const audio = new DojoAudio("./assets/audio/audio-manifest.json");
 
@@ -23,7 +27,13 @@ let screenState = null;
 let lastPhaseId = -1;
 let timerInterval = null;
 let crowdCycleInterval = null;
+let s1RotateInterval = null;
+let s1SpotPage = 0;
 let crowdPage = 0;
+let lastTickSec = -1;
+let lastChallengerAt = 0;
+let challengerHideTimer = null;
+let tutorialOpen = false;
 
 function fitStage() {
   const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
@@ -88,18 +98,60 @@ function connectWs() {
   ws.addEventListener("close", () => setTimeout(connectWs, 1200));
 }
 
+function spawnFloatingReaction(emoji) {
+  if (!reactionLayer) return;
+  if (reactionLayer.children.length >= 16) {
+    reactionLayer.firstElementChild?.remove();
+  }
+  const el = document.createElement("div");
+  el.className = "float-react";
+  el.textContent = emoji;
+  const onLeft = Math.random() < 0.5;
+  const pct = onLeft ? 4 + Math.random() * 14 : 82 + Math.random() * 14;
+  el.style.left = `${pct}%`;
+  reactionLayer.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
+function showChallengerToast(player) {
+  if (!challengerToast || !player || screenState?.phase !== "Lobby") return;
+  const now = performance.now();
+  if (now - lastChallengerAt < 2000) return;
+  lastChallengerAt = now;
+  challengerToast.innerHTML = "";
+  challengerToast.appendChild(renderAvatarMedallion(player, { assetBase: "./assets", size: 42, apiBase: "." }));
+  const txt = document.createElement("div");
+  txt.innerHTML = `<div class="challenger-kicker">NEW CHALLENGER!</div><div class="challenger-name">${player.name}</div>`;
+  challengerToast.appendChild(txt);
+  challengerToast.hidden = false;
+  clearTimeout(challengerHideTimer);
+  challengerHideTimer = setTimeout(() => {
+    challengerToast.hidden = true;
+  }, 2400);
+}
+
 function handleCues(cues) {
   if (!Array.isArray(cues) || cues.length === 0) return;
   // Deduplicate high-frequency crowd cues per broadcast tick to prevent stacked clipping
   const seen = new Set();
   for (const c of cues) {
     if (!c || !c.type) continue;
+    if (c.type === "reaction") {
+      spawnFloatingReaction(c.emoji);
+      continue;
+    }
+    if (c.type === "hurryUp") {
+      audio.playSfx("timerWarn", { cooldownMs: 800, gain: 0.9 });
+      continue;
+    }
     if (c.type === "joinPop" || c.type === "taskDone" || c.type === "votePop") {
       if (seen.has(c.type)) continue;
       seen.add(c.type);
     }
-    if (c.type === "joinPop") audio.playSfx("joinPop", { cooldownMs: 180, gain: 0.75 });
-    else if (c.type === "taskDone") audio.playSfx("taskDone", { cooldownMs: 220, gain: 0.7 });
+    if (c.type === "joinPop") {
+      audio.playSfx("joinPop", { cooldownMs: 180, gain: 0.75 });
+      if (c.player) showChallengerToast(c.player);
+    } else if (c.type === "taskDone") audio.playSfx("taskDone", { cooldownMs: 220, gain: 0.7 });
     else if (c.type === "votePop") audio.playSfx("votePop", { cooldownMs: 160, gain: 0.65 });
     else if (c.type === "battleIntro") audio.playSfx("shirtFlyIn", { cooldownMs: 300, gain: 0.85 });
     else if (c.type === "battleVote") {
@@ -169,6 +221,7 @@ function setBackgroundForPhase(st) {
 
 function mountTimerBadge(elId = "screen-timer") {
   clearInterval(timerInterval);
+  lastTickSec = -1;
   const tick = () => {
     const el = document.getElementById(elId);
     if (!el || !screenState) return;
@@ -178,8 +231,12 @@ function mountTimerBadge(elId = "screen-timer") {
       return;
     }
     const rem = Math.max(0, Math.ceil((screenState.endsAtMs - Date.now()) / 1000));
-    el.textContent = `${rem}s`;
-    el.classList.toggle("urgent", rem <= 5);
+    el.textContent = screenState.hurryUp ? `${rem}s!` : `${rem}s`;
+    el.classList.toggle("urgent", rem <= 5 || Boolean(screenState.hurryUp));
+    if (rem >= 1 && rem <= 5 && rem !== lastTickSec) {
+      lastTickSec = rem;
+      audio.playSfx("timerTick", { cooldownMs: 650, gain: 0.72 });
+    }
   };
   tick();
   timerInterval = setInterval(tick, 200);
@@ -190,16 +247,36 @@ function renderState(st) {
   const phaseChanged = st.phaseId !== lastPhaseId;
   screenState = st;
 
+  // Toggle In-Screen 1080p Tutorial Overlay cleanly from Host Control
+  const wantTut = Boolean(st.tutorialOverlay);
+  if (wantTut !== tutorialOpen) {
+    tutorialOpen = wantTut;
+    tutorialOverlay.hidden = !wantTut;
+    if (wantTut) {
+      audio.stopMusic();
+      tutorialFrame.src = "./tutorial/";
+    } else {
+      tutorialFrame.src = "about:blank";
+      syncMusicForPhase(st);
+    }
+  }
+
   if (phaseChanged) {
     lastPhaseId = st.phaseId;
     clearInterval(crowdCycleInterval);
+    clearInterval(s1RotateInterval);
+    s1SpotPage = 0;
+    if (st.phase !== "Lobby" && challengerToast) challengerToast.hidden = true;
     triggerWipe();
     setBackgroundForPhase(st);
-    syncMusicForPhase(st);
+    if (!tutorialOpen) syncMusicForPhase(st);
   }
 
   roomBug.hidden = st.phase === "Lobby";
-  bugUrl.textContent = st.joinUrl || "";
+  if (bugQr && bugQr.dataset.qr !== (st.qrSvg || "")) {
+    bugQr.dataset.qr = st.qrSvg || "";
+    bugQr.innerHTML = st.qrSvg || "";
+  }
   bugCode.textContent = st.roomCode || "";
 
   if (st.phase === "Lobby") return renderLobby(st, phaseChanged);
@@ -234,8 +311,7 @@ function renderLobby(st, phaseChanged) {
           <div class="qr-card">
             <div class="qr-white">${st.qrSvg || ""}</div>
             <div class="qr-info">
-              <div style="font-size:13px;font-weight:800;letter-spacing:0.06em;color:var(--ink-muted);">SCAN OR VISIT</div>
-              <div class="join-url-pill" id="lobby-join-url">${st.joinUrl || ""}</div>
+              <div style="font-size:13px;font-weight:800;letter-spacing:0.06em;color:var(--ink-muted);">SCAN TO JOIN</div>
               <div style="font-size:13px;font-weight:800;letter-spacing:0.06em;color:var(--ink-muted);margin-top:10px;">ROOM CODE</div>
               <div class="room-code-big">${st.roomCode}</div>
             </div>
@@ -345,16 +421,36 @@ function renderStage1(st, phaseChanged) {
     }
 
     const spot = document.getElementById("s1-spotlight");
-    if (spot) {
-      while (spot.children.length < 4 && spot.children.length < (s1.spotlightShirts || []).length) {
-        const sh = s1.spotlightShirts[spot.children.length];
+    const list = s1.spotlightShirts || [];
+    function drawSpotlightBatch() {
+      const sp = document.getElementById("s1-spotlight");
+      const curList = screenState?.stage1?.spotlightShirts || [];
+      if (!sp || curList.length === 0) return;
+      const pageCount = Math.max(1, Math.ceil(curList.length / 4));
+      const start = (s1SpotPage % pageCount) * 4;
+      const slice = curList.slice(start, start + 4);
+      sp.innerHTML = "";
+      for (const sh of slice) {
         const card = document.createElement("div");
         card.className = "spotlight-card";
         const mount = document.createElement("div");
         card.appendChild(mount);
-        spot.appendChild(card);
+        sp.appendChild(card);
         renderShirt(mount, sh, { assetBase: "./assets" });
       }
+    }
+    if (spot && (spot.children.length === 0 || (spot.children.length < 4 && list.length > spot.children.length))) {
+      drawSpotlightBatch();
+    }
+    if (phaseChanged) {
+      clearInterval(s1RotateInterval);
+      s1RotateInterval = setInterval(() => {
+        const curList = screenState?.stage1?.spotlightShirts || [];
+        if (curList.length > 4) {
+          s1SpotPage++;
+          drawSpotlightBatch();
+        }
+      }, 6000);
     }
     return;
   }
@@ -567,6 +663,10 @@ function renderBattleResult(st, phaseChanged) {
       <div>
         <h2 class="section-heading">${res.isTie ? "TIE! DEFENDER WINS!" : `${res.winDesigner.name} WINS!`}</h2>
         <div class="hud-subtitle">${res.isShirtality ? "UNANIMOUS SWEEP — SHIRTALITY!" : `${res.winDesigner.name} stays on stage!`}</div>
+        <div class="mini-credit-strip">
+          <span class="mini-credit-tag">ART: ${res.winArtist?.name || "Dojo"}</span>
+          <span class="mini-credit-tag">SLOGAN: ${res.winAuthor?.name || "Dojo"}</span>
+        </div>
       </div>
       <div class="hud-right-group">
         <div class="timer-badge" style="font-size:26px;padding:8px 18px;">${res.streak}x STREAK</div>
@@ -616,21 +716,32 @@ function renderBattleResult(st, phaseChanged) {
 
 function renderRoundEnding(st) {
   const rs = st.stage2.roundSummary;
+  const top5 = (st.stage2?.leaderboard || []).slice(0, 5);
   titleSafe.innerHTML = `
-    <h2 class="section-heading" style="text-align:center;margin-bottom:14px;">GAUNTLET ${rs.round + 1} CHAMPIONS!</h2>
+    <h2 class="section-heading" style="text-align:center;margin-bottom:10px;">GAUNTLET ${rs.round + 1} CHAMPIONS!</h2>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;flex:1;">
       <div class="fighter-col">
-        <div class="sunburst-halo" style="width:360px;height:360px;margin-left:-180px;margin-top:-180px;"></div>
-        <div style="font-size:22px;font-weight:900;color:var(--sunburst-gold);z-index:2;text-shadow:0 2px 4px #000;">GAUNTLET WINNER</div>
-        <div id="re-gw" style="width:320px;position:relative;z-index:2;"></div>
+        <div class="sunburst-halo" style="width:340px;height:340px;margin-left:-170px;margin-top:-170px;"></div>
+        <div style="font-size:20px;font-weight:900;color:var(--sunburst-gold);z-index:2;text-shadow:0 2px 4px #000;">GAUNTLET WINNER</div>
+        <div id="re-gw" style="width:295px;position:relative;z-index:2;"></div>
         <div class="fighter-plate left" style="z-index:2;"><span class="fighter-plate-name">${rs.gauntletWinner?.designer?.name || ""}</span></div>
       </div>
       <div class="fighter-col">
-        <div style="font-size:22px;font-weight:900;color:var(--round1-cyan);z-index:2;text-shadow:0 2px 4px #000;">LONGEST STREAK (${rs.longestStreak}x)</div>
-        <div id="re-sw" style="width:320px;position:relative;z-index:2;"></div>
+        <div style="font-size:20px;font-weight:900;color:var(--round1-cyan);z-index:2;text-shadow:0 2px 4px #000;">LONGEST STREAK (${rs.longestStreak}x)</div>
+        <div id="re-sw" style="width:295px;position:relative;z-index:2;"></div>
         <div class="fighter-plate right" style="z-index:2;"><span class="fighter-plate-name">${rs.streakWinner?.designer?.name || ""}</span></div>
       </div>
     </div>
+    ${
+      top5.length
+        ? `<div class="round-lb-strip">${top5
+            .map(
+              (p, i) =>
+                `<div class="round-lb-pill"><span style="color:var(--sunburst-gold);">#${i + 1}</span><span>${p.name}</span><span style="color:var(--round2-lime);font-variant-numeric:tabular-nums;">${p.points}</span></div>`
+            )
+            .join("")}</div>`
+        : ""
+    }
   `;
   if (rs.gauntletWinner) renderShirt(document.getElementById("re-gw"), rs.gauntletWinner, { assetBase: "./assets" });
   if (rs.streakWinner) renderShirt(document.getElementById("re-sw"), rs.streakWinner, { assetBase: "./assets" });

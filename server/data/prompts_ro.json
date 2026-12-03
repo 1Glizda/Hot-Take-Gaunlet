@@ -10,7 +10,11 @@
       "Ce categorie de permis îți trebuie ca să conduci o discuție… în fața poliției?",
       "Ce categorie de permis îți trebuie ca să conduci o discuție… la masa de Crăciun?"
     ],
-    "decoys": ["Categoria D, de la dialog.", "Permis de vorbit fără oprire", "Categoria X, de la scandal"],
+    "decoys": [
+      "Categoria D, de la dialog.",
+      "Permis de vorbit fără oprire",
+      "Categoria X, de la scandal"
+    ],
     "audio": {}
   },
   {
@@ -24,7 +28,11 @@
       "Cum se numește un bumerang care nu se mai întoarce… vândut cu 500 de lei?",
       "Cum se numește un bumerang care nu se mai întoarce… în Australia?"
     ],
-    "decoys": ["Un băț.", "Un fost prieten", "O investiție proastă"],
+    "decoys": [
+      "Un băț.",
+      "Un fost prieten",
+      "O investiție proastă"
+    ],
     "audio": {}
   },
   {
@@ -38,7 +46,11 @@
       "Cum se numește un urs fără dinți… într-un documentar serios?",
       "Cum se numește un urs fără dinți… ajuns președinte de asociație?"
     ],
-    "decoys": ["Un ursuleț gumat.", "Ursul Supă-Cremă", "Moș Martin pe piure"],
+    "decoys": [
+      "Un ursuleț gumat.",
+      "Ursul Supă-Cremă",
+      "Moș Martin pe piure"
+    ],
     "audio": {}
   },
   {
@@ -52,7 +64,11 @@
       "Ce îi spune un perete altui perete… la o ședință de bloc?",
       "Ce îi spune un perete altui perete… într-un film romantic?"
     ],
-    "decoys": ["„Ne vedem la colț!”", "„Stai drept, vine zugravul!”", "„Nu mă mai sprijini!”"],
+    "decoys": [
+      "„Ne vedem la colț!”",
+      "„Stai drept, vine zugravul!”",
+      "„Nu mă mai sprijini!”"
+    ],
     "audio": {}
   },
   {
@@ -66,7 +82,11 @@
       "De ce nu au voie peștii să joace tenis… în acvariul de acasă?",
       "De ce nu au voie peștii să joace tenis… conform regulamentului oficial?"
     ],
-    "decoys": ["Pentru că le e frică de plasă.", "Pentru că alunecă racheta", "Pentru că nu au adidași"],
+    "decoys": [
+      "Pentru că le e frică de plasă.",
+      "Pentru că alunecă racheta",
+      "Pentru că nu au adidași"
+    ],
     "audio": {}
   },
   {
@@ -80,7 +100,11 @@
       "Ce se întâmplă dacă arunci o piatră roșie în Marea Neagră… într-un manual de fizică?",
       "Ce se întâmplă dacă arunci o piatră roșie în Marea Neagră… la știrile de la ora 5?"
     ],
-    "decoys": ["Se udă.", "Își ia amendă", "Devine suvenir scump"],
+    "decoys": [
+      "Se udă.",
+      "Își ia amendă",
+      "Devine suvenir scump"
+    ],
     "audio": {}
   },
   {
@@ -94,7 +118,11 @@
       "Ce face o roșie la sală… cu antrenor personal?",
       "Ce face o roșie la sală… în fiecare luni dimineață?"
     ],
-    "decoys": ["Suc.", "Cardio până se înroșește", "Poze în oglindă"],
+    "decoys": [
+      "Suc.",
+      "Cardio până se înroșește",
+      "Poze în oglindă"
+    ],
     "audio": {}
   },
   {
@@ -108,7 +136,11 @@
       "De ce poartă caii potcoave… când merg la mall?",
       "De ce poartă caii potcoave… dacă ar avea cont de Instagram?"
     ],
-    "decoys": ["Ca să nu le intre pietre în adidași.", "Pentru că șlapții cad la galop", "Pentru noroc la pariuri"],
+    "decoys": [
+      "Ca să nu le intre pietre în adidași.",
+      "Pentru că șlapții cad la galop",
+      "Pentru noroc la pariuri"
+    ],
     "audio": {}
   },
   {
@@ -122,7 +154,11 @@
       "Ce se întâmplă dacă arunci un ceas pe fereastră… într-o zi de luni?",
       "Ce se întâmplă dacă arunci un ceas pe fereastră… chiar când trece șeful?"
     ],
-    "decoys": ["Vezi cum zboară timpul.", "Întârzii la muncă", "Vine vecinul de jos"],
+    "decoys": [
+      "Vezi cum zboară timpul.",
+      "Întârzii la muncă",
+      "Vine vecinul de jos"
+    ],
     "audio": {}
   },
   {
@@ -136,7 +172,11 @@
       "Ce categorie de permis îți trebuie ca să conduci un proces… pentru un fursec dispărut?",
       "Ce categorie de permis îți trebuie ca să conduci un proces… pe repede înainte?"
     ],
-    "decoys": ["Categoria P, de la procuror.", "Categoria O, de la obiecție", "Permis de ciocan"],
+    "decoys": [
+      "Categoria P, de la procuror.",
+      "Categoria O, de la obiecție",
+      "Permis de ciocan"
+    ],
     "audio": {}
   },
   {
@@ -150,7 +190,11 @@
       "De ce stă barza într-un picior… explicat științific?",
       "De ce stă barza într-un picior… când bate vântul tare?"
     ],
-    "decoys": ["Pentru că dacă l-ar ridica și pe celălalt, ar cădea.", "Ca să economisească șosete", "Face pauză la celălalt"],
+    "decoys": [
+      "Pentru că dacă l-ar ridica și pe celălalt, ar cădea.",
+      "Ca să economisească șosete",
+      "Face pauză la celălalt"
+    ],
     "audio": {}
   },
   {
@@ -164,7 +208,11 @@
       "Cum bagi o girafă în frigider… fără să afle mama?",
       "Cum bagi o girafă în frigider… în 10 secunde?"
     ],
-    "decoys": ["Deschizi ușa, bagi girafa, închizi ușa.", "Scoți mai întâi oala cu sarmale", "Îi promiți înghețată"],
+    "decoys": [
+      "Deschizi ușa, bagi girafa, închizi ușa.",
+      "Scoți mai întâi oala cu sarmale",
+      "Îi promiți înghețată"
+    ],
     "audio": {}
   },
   {
@@ -178,7 +226,11 @@
       "Cum bagi un elefant în frigider în patru pași… fără să strici rafturile?",
       "Cum bagi un elefant în frigider în patru pași… dacă girafa nu vrea să iasă?"
     ],
-    "decoys": ["Deschizi ușa, scoți girafa, bagi elefantul, închizi ușa.", "Îi ceri voie politicos", "Cumperi un frigider XXL"],
+    "decoys": [
+      "Deschizi ușa, scoți girafa, bagi elefantul, închizi ușa.",
+      "Îi ceri voie politicos",
+      "Cumperi un frigider XXL"
+    ],
     "audio": {}
   },
   {
@@ -192,7 +244,11 @@
       "Leul își face ziua de naștere și invită toate animalele. Cine lipsește… pentru că a uitat cadoul?",
       "Leul își face ziua de naștere și invită toate animalele. Cine lipsește… din motive de buget?"
     ],
-    "decoys": ["Elefantul, pentru că e încă în frigider.", "Melcul, încă e pe drum", "Zebra, n-avea cu ce să se îmbrace"],
+    "decoys": [
+      "Elefantul, pentru că e încă în frigider.",
+      "Melcul, încă e pe drum",
+      "Zebra, n-avea cu ce să se îmbrace"
+    ],
     "audio": {}
   },
   {
@@ -206,7 +262,11 @@
       "Ce îi spune un pantof altui pantof… în holul plin de papuci?",
       "Ce îi spune un pantof altui pantof… când afară plouă torențial?"
     ],
-    "decoys": ["„Mergem la o plimbare?”", "„Ține pasul cu mine!”", "„Iar am călcat într-o baltă!”"],
+    "decoys": [
+      "„Mergem la o plimbare?”",
+      "„Ține pasul cu mine!”",
+      "„Iar am călcat într-o baltă!”"
+    ],
     "audio": {}
   },
   {
@@ -220,7 +280,11 @@
       "De ce nu plouă niciodată două zile la rând… exact când ai spălat mașina?",
       "De ce nu plouă niciodată două zile la rând… în vacanța de vară?"
     ],
-    "decoys": ["Pentru că între ele este o noapte.", "Pentru că norii își iau pauză", "Pentru că se termină umbrelele"],
+    "decoys": [
+      "Pentru că între ele este o noapte.",
+      "Pentru că norii își iau pauză",
+      "Pentru că se termină umbrelele"
+    ],
     "audio": {}
   },
   {
@@ -234,7 +298,11 @@
       "De ce poartă oamenii ochelari… când vor să pară genii?",
       "De ce poartă oamenii ochelari… pe ploaie?"
     ],
-    "decoys": ["Ca să vadă mai bine.", "Ca să pară intelectuali", "Ca să-și ascundă cearcănele"],
+    "decoys": [
+      "Ca să vadă mai bine.",
+      "Ca să pară intelectuali",
+      "Ca să-și ascundă cearcănele"
+    ],
     "audio": {}
   },
   {
@@ -248,7 +316,11 @@
       "Cum se numește un porc care face karate… într-un film de la Hollywood?",
       "Cum se numește un porc care face karate… la grătarul de 1 Mai?"
     ],
-    "decoys": ["Cotlet.", "Bruce Guiț", "Sensei Șorici"],
+    "decoys": [
+      "Cotlet.",
+      "Bruce Guiț",
+      "Sensei Șorici"
+    ],
     "audio": {}
   },
   {
@@ -262,7 +334,11 @@
       "Cum se numește o vacă ce stă la plajă… fără cremă cu SPF?",
       "Cum se numește o vacă ce stă la plajă… cu ochelari de soare?"
     ],
-    "decoys": ["Lapte condensat.", "Muu-tă la soare", "Ia-urt de vacanță"],
+    "decoys": [
+      "Lapte condensat.",
+      "Muu-tă la soare",
+      "Ia-urt de vacanță"
+    ],
     "audio": {}
   },
   {
@@ -276,7 +352,11 @@
       "Ce face o găină când trece strada… pe trecerea de pietoni?",
       "Ce face o găină când trece strada… într-un roman filosofic?"
     ],
-    "decoys": ["Ajunge pe partea cealaltă.", "Caută Wi-Fi mai bun", "Se ferește de KFC"],
+    "decoys": [
+      "Ajunge pe partea cealaltă.",
+      "Caută Wi-Fi mai bun",
+      "Se ferește de KFC"
+    ],
     "audio": {}
   },
   {
@@ -290,7 +370,11 @@
       "Ce este albastru și miroase a vopsea roșie… după o renovare eșuată?",
       "Ce este albastru și miroase a vopsea roșie… la ora de chimie?"
     ],
-    "decoys": ["Vopseaua albastră.", "Un ștrumf zugrav", "O iluzie olfactivă"],
+    "decoys": [
+      "Vopseaua albastră.",
+      "Un ștrumf zugrav",
+      "O iluzie olfactivă"
+    ],
     "audio": {}
   },
   {
@@ -304,7 +388,11 @@
       "Cum oprești un câine să latre pe bancheta din spate… dacă el e navigatorul?",
       "Cum oprești un câine să latre pe bancheta din spate… într-un Uber?"
     ],
-    "decoys": ["Îl pui pe bancheta din față.", "Îi dai volanul", "Pui muzică tare"],
+    "decoys": [
+      "Îl pui pe bancheta din față.",
+      "Îi dai volanul",
+      "Pui muzică tare"
+    ],
     "audio": {}
   },
   {
@@ -318,7 +406,11 @@
       "Cum se numește o vacă ce are un cutremur… pe scara Richter?",
       "Cum se numește o vacă ce are un cutremur… cu aromă de căpșuni?"
     ],
-    "decoys": ["Milkshake.", "Frappe de pășune", "Bovina Turbo"],
+    "decoys": [
+      "Milkshake.",
+      "Frappe de pășune",
+      "Bovina Turbo"
+    ],
     "audio": {}
   },
   {
@@ -332,7 +424,11 @@
       "Cum se numește un aligator care poartă vestă… reflectorizantă pe șantier?",
       "Cum se numește un aligator care poartă vestă… la o nuntă elegantă?"
     ],
-    "decoys": ["Investigator.", "Șeful de șantier din mlaștină", "Agentul 00-Dinți"],
+    "decoys": [
+      "Investigator.",
+      "Șeful de șantier din mlaștină",
+      "Agentul 00-Dinți"
+    ],
     "audio": {}
   },
   {
@@ -346,7 +442,11 @@
       "Cum se numește un cal care stă lângă tine… în avion la clasa economy?",
       "Cum se numește un cal care stă lângă tine… și dă cu bormașina duminica?"
     ],
-    "decoys": ["Vecinul.", "Colegul de bancă", "Băiatul cu potcoave"],
+    "decoys": [
+      "Vecinul.",
+      "Colegul de bancă",
+      "Băiatul cu potcoave"
+    ],
     "audio": {}
   },
   {
@@ -360,7 +460,11 @@
       "Ce e alb, are patru picioare și dacă cade din copac te omoară… într-o reclamă la electrocasnice?",
       "Ce e alb, are patru picioare și dacă cade din copac te omoară… într-un film horror?"
     ],
-    "decoys": ["Un frigider.", "O mașină de spălat curajoasă", "O masă de bucătărie ninja"],
+    "decoys": [
+      "Un frigider.",
+      "O mașină de spălat curajoasă",
+      "O masă de bucătărie ninja"
+    ],
     "audio": {}
   },
   {
@@ -374,7 +478,11 @@
       "Cu ce seamănă o jumătate de portocală… la micul dejun?",
       "Cu ce seamănă o jumătate de portocală… la un examen de geometrie?"
     ],
-    "decoys": ["Cu cealaltă jumătate.", "Cu un apus de soare mic", "Cu vitamina C la reducere"],
+    "decoys": [
+      "Cu cealaltă jumătate.",
+      "Cu un apus de soare mic",
+      "Cu vitamina C la reducere"
+    ],
     "audio": {}
   },
   {
@@ -388,7 +496,11 @@
       "Cât a trăit Mihai Eminescu… răspuns sincer când n-ai învățat?",
       "Cât a trăit Mihai Eminescu… exprimat în versuri?"
     ],
-    "decoys": ["Până la moarte.", "Toată viața lui", "Destul cât să intre la BAC"],
+    "decoys": [
+      "Până la moarte.",
+      "Toată viața lui",
+      "Destul cât să intre la BAC"
+    ],
     "audio": {}
   },
   {
@@ -402,7 +514,11 @@
       "Cum se numește un cal care stă în apă… cu mască de snorkeling?",
       "Cum se numește un cal care stă în apă… în cada de acasă?"
     ],
-    "decoys": ["SubMarin.", "Căluț de piscină", "Armăsarul Poseidon"],
+    "decoys": [
+      "SubMarin.",
+      "Căluț de piscină",
+      "Armăsarul Poseidon"
+    ],
     "audio": {}
   },
   {
@@ -416,7 +532,11 @@
       "Ce faci dacă ești înconjurat de lei… la grădina zoologică?",
       "Ce faci dacă ești înconjurat de lei… și vine nota de plată?"
     ],
-    "decoys": ["Îi bagi în buzunar.", "Îi schimbi în euro", "Îți cumperi o shaorma"],
+    "decoys": [
+      "Îi bagi în buzunar.",
+      "Îi schimbi în euro",
+      "Îți cumperi o shaorma"
+    ],
     "audio": {}
   },
   {
@@ -430,7 +550,11 @@
       "Care cer nu are niciodată stele… la controlul stomatologic?",
       "Care cer nu are niciodată stele… într-o poezie romantică?"
     ],
-    "decoys": ["Cerul gurii.", "Cerul când e înnorat", "Cerul fără recenzii"],
+    "decoys": [
+      "Cerul gurii.",
+      "Cerul când e înnorat",
+      "Cerul fără recenzii"
+    ],
     "audio": {}
   },
   {
@@ -444,7 +568,11 @@
       "Ce trece peste apă și nu face valuri… cu zero consum de combustibil?",
       "Ce trece peste apă și nu face valuri… într-un film SF?"
     ],
-    "decoys": ["Luna.", "Podul", "Umbra unui pescăruș discret"],
+    "decoys": [
+      "Luna.",
+      "Podul",
+      "Umbra unui pescăruș discret"
+    ],
     "audio": {}
   },
   {
@@ -458,7 +586,551 @@
       "Două bomboane stau pe acoperiș. Care sare prima… dacă bate vântul?",
       "Două bomboane stau pe acoperiș. Care sare prima… cu parașuta?"
     ],
-    "decoys": ["Aia de mentă.", "Cea cu caramel lipicios", "Niciuna, se topesc la soare"],
+    "decoys": [
+      "Aia de mentă.",
+      "Cea cu caramel lipicios",
+      "Niciuna, se topesc la soare"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1034,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce are dinți dar nu mușcă?",
+    "hint": "Pieptenele.",
+    "twists": [
+      "Ce are dinți dar nu mușcă… în baie?",
+      "Ce are dinți dar nu mușcă… dimineața la 7?",
+      "Ce are dinți dar nu mușcă… după o nuntă?"
+    ],
+    "decoys": [
+      "Pieptenele.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1035,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce cade mereu dar nu se lovește niciodată?",
+    "hint": "Ploaia.",
+    "twists": [
+      "Ce cade mereu dar nu se lovește niciodată… când ești fără umbrelă?",
+      "Ce cade mereu dar nu se lovește niciodată… peste mașina abia spălată?",
+      "Ce cade mereu dar nu se lovește niciodată… în concediu?"
+    ],
+    "decoys": [
+      "Ploaia.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1036,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce se udă cu cât usucă mai mult?",
+    "hint": "Prosopul.",
+    "twists": [
+      "Ce se udă cu cât usucă mai mult… la sală?",
+      "Ce se udă cu cât usucă mai mult… după duș?",
+      "Ce se udă cu cât usucă mai mult… la mare?"
+    ],
+    "decoys": [
+      "Prosopul.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1037,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce are gât, dar nu are cap?",
+    "hint": "Sticla.",
+    "twists": [
+      "Ce are gât, dar nu are cap… de vineri seara?",
+      "Ce are gât, dar nu are cap… la petrecere?",
+      "Ce are gât, dar nu are cap… în frigider?"
+    ],
+    "decoys": [
+      "Sticla.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1038,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce are patru roți și muște?",
+    "hint": "Mașina de gunoi.",
+    "twists": [
+      "Ce are patru roți și muște… în trafic?",
+      "Ce are patru roți și muște… vara la 40 de grade?",
+      "Ce are patru roți și muște… în fața blocului?"
+    ],
+    "decoys": [
+      "Mașina de gunoi.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1039,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce merge toată ziua și nu obosește?",
+    "hint": "Ceasul.",
+    "twists": [
+      "Ce merge toată ziua și nu obosește… luni dimineața?",
+      "Ce merge toată ziua și nu obosește… în timpul ședinței?",
+      "Ce merge toată ziua și nu obosește… înainte de salariu?"
+    ],
+    "decoys": [
+      "Ceasul.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1040,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce poți prinde, dar nu poți arunca?",
+    "hint": "Răceala.",
+    "twists": [
+      "Ce poți prinde, dar nu poți arunca… în metrou?",
+      "Ce poți prinde, dar nu poți arunca… iarna?",
+      "Ce poți prinde, dar nu poți arunca… de la colegul de birou?"
+    ],
+    "decoys": [
+      "Răceala.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1041,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce are multe ace, dar nu coase?",
+    "hint": "Ariciul.",
+    "twists": [
+      "Ce are multe ace, dar nu coase… supărat?",
+      "Ce are multe ace, dar nu coase… noaptea în grădină?",
+      "Ce are multe ace, dar nu coase… într-o poveste?"
+    ],
+    "decoys": [
+      "Ariciul.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1042,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce intră pe o ureche și iese pe cealaltă?",
+    "hint": "Sfatul.",
+    "twists": [
+      "Ce intră pe o ureche și iese pe cealaltă… de la mama?",
+      "Ce intră pe o ureche și iese pe cealaltă… la școală?",
+      "Ce intră pe o ureche și iese pe cealaltă… de la șef?"
+    ],
+    "decoys": [
+      "Sfatul.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1043,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce crește cu cât îi iei mai mult?",
+    "hint": "Groapa.",
+    "twists": [
+      "Ce crește cu cât îi iei mai mult… în curte?",
+      "Ce crește cu cât îi iei mai mult… pe șantier?",
+      "Ce crește cu cât îi iei mai mult… pe drumul județean?"
+    ],
+    "decoys": [
+      "Groapa.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1044,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce are un singur ochi și nu vede?",
+    "hint": "Acul.",
+    "twists": [
+      "Ce are un singur ochi și nu vede… în carul cu fân?",
+      "Ce are un singur ochi și nu vede… la croitorie?",
+      "Ce are un singur ochi și nu vede… când te grăbești?"
+    ],
+    "decoys": [
+      "Acul.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1045,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce are chei, dar nu deschide nicio ușă?",
+    "hint": "Pianul.",
+    "twists": [
+      "Ce are chei, dar nu deschide nicio ușă… la concert?",
+      "Ce are chei, dar nu deschide nicio ușă… în sufragerie?",
+      "Ce are chei, dar nu deschide nicio ușă… la examen?"
+    ],
+    "decoys": [
+      "Pianul.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1046,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce aleargă fără picioare?",
+    "hint": "Râul.",
+    "twists": [
+      "Ce aleargă fără picioare… la munte?",
+      "Ce aleargă fără picioare… primăvara?",
+      "Ce aleargă fără picioare… după ploaie?"
+    ],
+    "decoys": [
+      "Râul.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1047,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce nu are mâini, dar bate la ușă?",
+    "hint": "Vântul.",
+    "twists": [
+      "Ce nu are mâini, dar bate la ușă… toamna târziu?",
+      "Ce nu are mâini, dar bate la ușă… noaptea?",
+      "Ce nu are mâini, dar bate la ușă… la etajul 10?"
+    ],
+    "decoys": [
+      "Vântul.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1048,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce e ușor ca o pană, dar nici cel mai puternic om nu-l poate ține mult?",
+    "hint": "Respirația.",
+    "twists": [
+      "Ce e ușor ca o pană, dar nici cel mai puternic om nu-l poate ține mult… sub apă?",
+      "Ce e ușor ca o pană, dar nici cel mai puternic om nu-l poate ține mult… când râzi?",
+      "Ce e ușor ca o pană, dar nici cel mai puternic om nu-l poate ține mult… la doctor?"
+    ],
+    "decoys": [
+      "Respirația.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1049,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce se sparge imediat ce îi spui numele?",
+    "hint": "Liniștea.",
+    "twists": [
+      "Ce se sparge imediat ce îi spui numele… la bibliotecă?",
+      "Ce se sparge imediat ce îi spui numele… la cinema?",
+      "Ce se sparge imediat ce îi spui numele… în timpul examenului?"
+    ],
+    "decoys": [
+      "Liniștea.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1050,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce are orașe fără case, munți fără copaci și apă fără pești?",
+    "hint": "Harta.",
+    "twists": [
+      "Ce are orașe fără case, munți fără copaci și apă fără pești… în vacanță?",
+      "Ce are orașe fără case, munți fără copaci și apă fără pești… fără semnal?",
+      "Ce are orașe fără case, munți fără copaci și apă fără pești… la geografie?"
+    ],
+    "decoys": [
+      "Harta.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1051,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce poți ține fără să-l atingi cu mâinile?",
+    "hint": "Promisiunea.",
+    "twists": [
+      "Ce poți ține fără să-l atingi cu mâinile… de Anul Nou?",
+      "Ce poți ține fără să-l atingi cu mâinile… față de prieteni?",
+      "Ce poți ține fără să-l atingi cu mâinile… de luni?"
+    ],
+    "decoys": [
+      "Promisiunea.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1052,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce are picioare, dar nu merge niciodată?",
+    "hint": "Masa.",
+    "twists": [
+      "Ce are picioare, dar nu merge niciodată… de Crăciun?",
+      "Ce are picioare, dar nu merge niciodată… din bucătărie?",
+      "Ce are picioare, dar nu merge niciodată… la restaurant?"
+    ],
+    "decoys": [
+      "Masa.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1053,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce devine mai scurt cu cât trăiește mai mult?",
+    "hint": "Lumânarea.",
+    "twists": [
+      "Ce devine mai scurt cu cât trăiește mai mult… de ziua ta?",
+      "Ce devine mai scurt cu cât trăiește mai mult… când se ia curentul?",
+      "Ce devine mai scurt cu cât trăiește mai mult… la cină?"
+    ],
+    "decoys": [
+      "Lumânarea.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1054,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Cum se numește un tren care strănută?",
+    "hint": "Ciu-ciu-strănut!",
+    "twists": [
+      "Cum se numește un tren care strănută… în gară?",
+      "Cum se numește un tren care strănută… cu întârziere?",
+      "Cum se numește un tren care strănută… la clasa a II-a?"
+    ],
+    "decoys": [
+      "Ciu-ciu-strănut!",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1055,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce îi spune luna soarelui?",
+    "hint": "„Tu luminezi ziua, eu fac tura de noapte!”",
+    "twists": [
+      "Ce îi spune luna soarelui… la eclipsă?",
+      "Ce îi spune luna soarelui… la răsărit?",
+      "Ce îi spune luna soarelui… pe Instagram?"
+    ],
+    "decoys": [
+      "„Tu luminezi ziua, eu fac tura de noapte!”",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1056,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "De ce nu se joacă cărțile în junglă?",
+    "hint": "Pentru că sunt prea mulți gheparzi!",
+    "twists": [
+      "De ce nu se joacă cărțile în junglă… în vacanță?",
+      "De ce nu se joacă cărțile în junglă… cu leii?",
+      "De ce nu se joacă cărțile în junglă… pe bani?"
+    ],
+    "decoys": [
+      "Pentru că sunt prea mulți gheparzi!",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1057,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Cum se numește un pește fără ochi?",
+    "hint": "Pște.",
+    "twists": [
+      "Cum se numește un pește fără ochi… în acvariu?",
+      "Cum se numește un pește fără ochi… la pescar?",
+      "Cum se numește un pește fără ochi… în supă?"
+    ],
+    "decoys": [
+      "Pște.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1058,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce face un calculator când îi e foame?",
+    "hint": "Mănâncă un byte!",
+    "twists": [
+      "Ce face un calculator când îi e foame… la birou?",
+      "Ce face un calculator când îi e foame… noaptea?",
+      "Ce face un calculator când îi e foame… cu Wi-Fi slab?"
+    ],
+    "decoys": [
+      "Mănâncă un byte!",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1059,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "De ce a fost arestată banana?",
+    "hint": "Pentru că a alunecat din coajă!",
+    "twists": [
+      "De ce a fost arestată banana… în supermarket?",
+      "De ce a fost arestată banana… pe trotuar?",
+      "De ce a fost arestată banana… într-un desen animat?"
+    ],
+    "decoys": [
+      "Pentru că a alunecat din coajă!",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1060,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Cum se numește o oaie care face sport?",
+    "hint": "Oaie-robică.",
+    "twists": [
+      "Cum se numește o oaie care face sport… la stână?",
+      "Cum se numește o oaie care face sport… în sala de fitness?",
+      "Cum se numește o oaie care face sport… primăvara?"
+    ],
+    "decoys": [
+      "Oaie-robică.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1061,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce face o albină la telefon?",
+    "hint": "Bâzâie.",
+    "twists": [
+      "Ce face o albină la telefon… cu șeful?",
+      "Ce face o albină la telefon… la serviciul clienți?",
+      "Ce face o albină la telefon… în roaming?"
+    ],
+    "decoys": [
+      "Bâzâie.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1062,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "De ce poartă fantomele cearșafuri?",
+    "hint": "Ca să nu răcească prin pereți.",
+    "twists": [
+      "De ce poartă fantomele cearșafuri… de Halloween?",
+      "De ce poartă fantomele cearșafuri… în castel?",
+      "De ce poartă fantomele cearșafuri… la miezul nopții?"
+    ],
+    "decoys": [
+      "Ca să nu răcească prin pereți.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
+    "audio": {}
+  },
+  {
+    "id": 1063,
+    "category": "GLUME",
+    "x": false,
+    "prompt": "Ce se află la mijlocul Bucureștiului?",
+    "hint": "Litera R.",
+    "twists": [
+      "Ce se află la mijlocul Bucureștiului… pe hartă?",
+      "Ce se află la mijlocul Bucureștiului… la semafor?",
+      "Ce se află la mijlocul Bucureștiului… în ghicitoare?"
+    ],
+    "decoys": [
+      "Litera R.",
+      "Nimic bun!",
+      "Întreabă-l pe Google"
+    ],
     "audio": {}
   }
 ]

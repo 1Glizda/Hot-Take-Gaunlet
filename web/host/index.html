@@ -71,6 +71,7 @@
           </div>
           <div class="btn-row">
             <button id="btn-start" class="btn go">START GAME</button>
+            <button id="btn-play-again" class="btn primary">PLAY AGAIN (KEEP PLAYERS)</button>
             <button id="btn-pause" class="btn warn">PAUSE</button>
             <button id="btn-extend" class="btn">+15s TIMER</button>
             <button id="btn-skip" class="btn danger">SKIP PHASE</button>
@@ -110,8 +111,17 @@
                 <option value="classic">Classic 1:1 (Raw sum)</option>
               </select>
             </label>
+            <label>UI Language
+              <select id="s-lang">
+                <option value="ro" selected>Română (RO)</option>
+                <option value="en">English (EN)</option>
+              </select>
+            </label>
             <label>Max Connections Cap
               <input id="s-max-conn" type="number" min="10" max="500" value="200" />
+            </label>
+            <label class="chk">
+              <input id="s-sfx-only" type="checkbox" checked /> SFX Only (Mute English Host VO)
             </label>
             <label class="chk">
               <input id="s-family" type="checkbox" checked /> Family-Friendly Prompts Only
@@ -120,6 +130,27 @@
           <button id="btn-save-settings" class="btn primary">APPLY SETTINGS</button>
         </section>
       </div>
+
+      <section class="card">
+        <div class="hosting-hdr">
+          <div>
+            <h2>Solo Test Mode (Bots)</h2>
+            <div class="hint">Add simulated bots to test Lobby, Stage 1 (&gt;32), Stage 2 (&le;32), and Voting solo.</div>
+          </div>
+          <div id="bot-count-pill" class="cap-pill">BOTS: 0</div>
+        </div>
+        <div class="hosting-controls" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <label style="display:flex;align-items:center;gap:8px;">Bots
+            <input id="bot-count-inp" type="number" min="1" max="149" value="15" style="width:84px;" />
+          </label>
+          <button type="button" class="btn" data-bot-preset="7">7 (8p Stage 2)</button>
+          <button type="button" class="btn" data-bot-preset="15">15 (16p Stage 2)</button>
+          <button type="button" class="btn" data-bot-preset="39">39 (40p Stage 1→2)</button>
+          <button type="button" class="btn" data-bot-preset="149">149 (150p Full)</button>
+          <button id="btn-spawn-bots" type="button" class="btn go">SPAWN BOTS</button>
+          <button id="btn-clear-bots" type="button" class="btn danger">CLEAR BOTS</button>
+        </div>
+      </section>
 
       <section class="card">
         <h2>Live Entries / Moderation</h2>

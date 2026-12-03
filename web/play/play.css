@@ -483,6 +483,101 @@ input.text-input:focus {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 235, 0, 0.5) transparent;
 }
+.vote-list.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.vote-list.two-col .choice-btn {
+  min-height: 52px;
+  padding: 10px 11px;
+  font-size: 0.94rem;
+  gap: 6px;
+}
+.vote-list.two-col .choice-btn .check {
+  width: 22px;
+  height: 22px;
+  font-size: 0.78rem;
+}
+.pred-hint {
+  font-size: 0.88rem;
+  color: var(--gold);
+  margin: -6px 0 10px;
+}
+.result-pill {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(60, 255, 160, 0.16);
+  border: 2px solid var(--mint);
+  color: var(--mint);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.result-pill.pred {
+  background: rgba(255, 235, 0, 0.16);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.hype-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.hype-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 2px solid rgba(0, 250, 255, 0.45);
+  background: rgba(0, 250, 255, 0.12);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s;
+}
+.hype-btn:active {
+  transform: scale(0.94);
+  background: rgba(255, 235, 0, 0.28);
+  border-color: var(--gold);
+}
+.own-tag {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 235, 0, 0.22);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.lockin-banner {
+  margin: 0 0 10px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(255, 235, 0, 0.18);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-size: 0.94rem;
+  font-weight: 700;
+  text-align: center;
+}
+.stage-cue {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 250, 255, 0.14);
+  border: 1.5px solid rgba(0, 250, 255, 0.48);
+  color: var(--cyan-neon);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
 .vote-list::-webkit-scrollbar { width: 5px; }
 .vote-list::-webkit-scrollbar-track { background: transparent; }
 .vote-list::-webkit-scrollbar-thumb { background: rgba(255, 235, 0, 0.45); border-radius: 99px; }

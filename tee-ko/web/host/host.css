@@ -1,8 +1,17 @@
+@font-face {
+  font-family: "ChineseRocks";
+  src: url("../assets/fonts/ChineseRocks-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #0b1220;
   --panel: #162033;
   --text: #ffffff;
   --muted: #b8c5db;
+  --font-display: "ChineseRocks", Impact, "Arial Black", sans-serif;
 }
 * { box-sizing: border-box; }
 body {
@@ -12,7 +21,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
 }
 .host-wrap {
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 20px;
 }
@@ -32,10 +41,11 @@ h2 { margin: 0 0 12px; font-size: 16px; color: #8ff8ff; text-transform: uppercas
 .meta { font-size: 14px; color: var(--muted); font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .btn {
-  padding: 10px 16px;
+  padding: 10px 14px;
   border-radius: 10px;
   border: none;
   font-weight: 800;
+  font-size: 13px;
   cursor: pointer;
   color: #0b1220;
 }
@@ -44,10 +54,17 @@ h2 { margin: 0 0 12px; font-size: 16px; color: #8ff8ff; text-transform: uppercas
 .btn.gold { background: #ffd23f; }
 .btn.blue { background: #8ff8ff; }
 .btn.red { background: #f32938; color: #fff; }
+.btn.secondary { background: #22304c; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+.btn.active-tut { background: #ffd23f; color: #0b1220; box-shadow: 0 0 0 2px #fff; }
+.btn.sm { padding: 5px 9px; font-size: 11px; border-radius: 7px; }
+
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
+}
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
 }
 .panel {
   background: var(--panel);
@@ -67,6 +84,117 @@ h2 { margin: 0 0 12px; font-size: 16px; color: #8ff8ff; text-transform: uppercas
   background: rgba(11, 18, 32, 0.55);
   border-radius: 10px;
 }
+
+/* Live Battle Shirt Previews */
+.censor-preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.censor-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  background: rgba(11, 18, 32, 0.65);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 12px;
+}
+.censor-who {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffd23f;
+  text-transform: uppercase;
+  text-align: center;
+}
+.censor-shirt-box {
+  width: 100%;
+  max-width: 195px;
+  min-height: 150px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.censor-empty {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* Shared 5-layer shirt preview styles inside Host Panel */
+.teeko-shirt-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 418 / 390;
+  container-type: inline-size;
+}
+.teeko-shirt-layer { position: absolute; inset: 0; pointer-events: none; }
+.teeko-shirt-layer svg { width: 100%; height: 100%; display: block; }
+.teeko-shirt-outlines { mix-blend-mode: multiply; opacity: 0.94; }
+.teeko-shirt-outlines.on-very-dark { mix-blend-mode: normal; opacity: 0.96; filter: drop-shadow(0 0 1px rgba(255,255,255,0.28)); }
+.teeko-shirt-chest { position: absolute; left: 24%; top: 19%; width: 48%; height: 46%; }
+.teeko-shirt-chest canvas { width: 100%; height: 100%; display: block; }
+.teeko-shirt-slogan {
+  position: absolute; left: 19%; right: 23%; top: 66%; height: 21%;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-family: var(--font-display); font-size: clamp(9px, var(--slogan-cqw, 7cqw), 26px);
+  line-height: 1.02; text-transform: uppercase; word-break: break-word; overflow: hidden;
+}
+.teeko-shirt-slogan.on-dark { color: #fff; -webkit-text-stroke: 0.14em #0b1220; paint-order: stroke fill; }
+.teeko-shirt-slogan.on-light { color: #111318; }
+
+/* Player Moderation List */
+.search-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(143, 248, 255, 0.25);
+  background: rgba(11, 18, 32, 0.85);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  outline: none;
+}
+.player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.6);
+  font-size: 13px;
+  font-weight: 700;
+}
+.player-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pill-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #0b1220;
+}
+.pill-tag.aud {
+  background: #334568;
+  color: #b8c5db;
+}
+
 .selfie-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));

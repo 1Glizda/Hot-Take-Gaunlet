@@ -34,6 +34,22 @@ let otFlushTimer = null;
 let localSelfiePreview = null;
 let inlineErrorMsg = '';
 let hintOpen = false;
+let lastWriteKey = '';
+let defaultLang = 'ro';
+
+function isRo() {
+  return (viewState?.language || defaultLang) === 'ro';
+}
+
+fetch('/api/info')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((info) => {
+    if (info?.language === 'en' || info?.language === 'ro') {
+      defaultLang = info.language;
+      if (!viewState) render();
+    }
+  })
+  .catch(() => {});
 
 function loadSession() {
   try {
@@ -178,6 +194,11 @@ function connectWs(onOpenAction) {
       if (viewState) {
         viewState.phaseEndsAt = msg.d.phaseEndsAt;
         if (typeof msg.d.paused === 'boolean') viewState.paused = msg.d.paused;
+        if (typeof msg.d.lockIn === 'boolean' && viewState.stage2) {
+          viewState.stage2.lockIn = msg.d.lockIn;
+          if (msg.d.lockIn) navigator.vibrate?.([15, 30, 15]);
+          render();
+        }
       }
     } else if (msg.t === 'ANSWER_ACK') {
       inlineErrorMsg = '';
@@ -301,6 +322,7 @@ function renderHud() {
 }
 
 function renderJoin() {
+  const ro = isRo();
   const params = new URLSearchParams(location.search);
   const preRoom = (params.get('room') || '').toUpperCase().slice(0, 4);
   elStage.innerHTML = `
@@ -309,19 +331,19 @@ function renderJoin() {
       <img class="logo-wordmark" src="/assets/sprites/ui/vip_banner.webp" alt="BRACKETEERING" />
     </div>
     <form id="join-form" class="card">
-      <div class="eyebrow">ENTER THE TOURNAMENT</div>
-      <label class="field-label" for="inp-room">Room Code</label>
+      <div class="eyebrow">${ro ? 'INTRĂ ÎN TURNEU' : 'ENTER THE TOURNAMENT'}</div>
+      <label class="field-label" for="inp-room">${ro ? 'Cod Cameră' : 'Room Code'}</label>
       <input id="inp-room" class="text-input room-input" maxlength="4" autocomplete="off" value="${escapeHtml(preRoom)}" placeholder="ABCD" required />
-      <label class="field-label" for="inp-name">Your Name</label>
-      <input id="inp-name" class="text-input" maxlength="14" autocomplete="off" placeholder="MAX 14 CHARS" required />
-      <button type="submit" class="btn">JOIN ARENA</button>
+      <label class="field-label" for="inp-name">${ro ? 'Numele tău' : 'Your Name'}</label>
+      <input id="inp-name" class="text-input" maxlength="14" autocomplete="off" placeholder="${ro ? 'MAX 14 CARACTERE' : 'MAX 14 CHARS'}" required />
+      <button type="submit" class="btn">${ro ? 'INTRĂ ÎN ARENĂ' : 'JOIN ARENA'}</button>
     </form>
   `;
   document.getElementById('join-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const roomCode = document.getElementById('inp-room').value.trim().toUpperCase();
     const name = document.getElementById('inp-name').value.trim().toUpperCase();
-    if (roomCode.length !== 4 || !name) return showToast('Enter a 4-letter room code and name.');
+    if (roomCode.length !== 4 || !name) return showToast(ro ? 'Introdu codul de 4 litere și numele.' : 'Enter a 4-letter room code and name.');
     const joinNow = () => sendMsg('JOIN', { roomCode, name });
     if (ws && ws.readyState === WebSocket.OPEN) joinNow();
     else connectWs(joinNow);
@@ -340,8 +362,9 @@ function render() {
   const av = playerAvatarInfo(p);
 
   if (ph === 'LOBBY') {
+    const ro = isRo();
     const curIdx = p.avatarIndex ?? 0;
-    const caption = av.isSelfie ? 'CUSTOM SELFIE AVATAR' : `BOT #${String(curIdx + 1).padStart(2, '0')} · ${BOT_NAMES[curIdx] || 'CHALLENGER'}`;
+    const caption = av.isSelfie ? (ro ? 'SELFIE PERSONALIZAT' : 'CUSTOM SELFIE AVATAR') : `BOT #${String(curIdx + 1).padStart(2, '0')} · ${BOT_NAMES[curIdx] || 'CHALLENGER'}`;
     const stripHtml = Array.from({ length: 16 }, (_, i) => `
       <button type="button" class="av-chip ${!av.isSelfie && curIdx === i ? 'active' : ''}" data-idx="${i}" aria-label="Character ${i + 1}">
         <img src="/assets/sprites/avatars/avatar_${i}_sq.webp" alt="" />
@@ -350,7 +373,7 @@ function render() {
 
     elStage.innerHTML = `
       <div class="card avatar-studio">
-        <div class="eyebrow">LOBBY · CUSTOMIZE YOUR AVATAR</div>
+        <div class="eyebrow">${ro ? 'LOBBY · ALEGE-ȚI AVATARUL' : 'LOBBY · CUSTOMIZE YOUR AVATAR'}</div>
         <div class="avatar-stage-row">
           <button type="button" id="btn-prev-av" class="nav-arrow" aria-label="Previous character">◀</button>
           <div class="avatar-preview-ring ${av.isSelfie ? 'selfie-mode' : ''}">
@@ -363,13 +386,13 @@ function render() {
         <div class="avatar-strip">${stripHtml}</div>
 
         <div class="selfie-actions ${av.isSelfie ? 'two-col' : ''}">
-          <button type="button" id="btn-selfie" class="btn cyan">${av.isSelfie ? '📷 RETAKE SELFIE' : '📷 TAKE A SELFIE'}</button>
-          ${av.isSelfie ? '<button type="button" id="btn-use-bot" class="btn ghost">USE BOT CHARACTER</button>' : ''}
+          <button type="button" id="btn-selfie" class="btn cyan">${av.isSelfie ? (ro ? '📷 REFĂ SELFIE' : '📷 RETAKE SELFIE') : (ro ? '📷 FĂ UN SELFIE' : '📷 TAKE A SELFIE')}</button>
+          ${av.isSelfie ? `<button type="button" id="btn-use-bot" class="btn ghost">${ro ? 'FOLOSEȘTE ROBOT' : 'USE BOT CHARACTER'}</button>` : ''}
         </div>
 
         ${p.isVip
-          ? '<button type="button" id="btn-vip-start" class="btn gold">EVERYBODY\'S IN — START GAME</button>'
-          : '<p style="margin:12px 0 0;color:var(--muted);font-size:0.96rem">Watch the Big Screen — waiting for Host or VIP to start!</p>'
+          ? `<button type="button" id="btn-vip-start" class="btn gold">${ro ? 'TOATĂ LUMEA E AICI — START JOC' : "EVERYBODY'S IN — START GAME"}</button>`
+          : `<p style="margin:12px 0 0;color:var(--muted);font-size:0.96rem">${ro ? 'Privește ecranul mare — așteptăm gazda să înceapă!' : 'Watch the Big Screen — waiting for Host or VIP to start!'}</p>`
         }
       </div>
     `;
@@ -394,24 +417,60 @@ function render() {
   }
 
   if (ph === 'STAGE1_INTRO') {
+    const ro = isRo();
     elStage.innerHTML = `
       <div class="card big-status">
-        <div class="eyebrow">STAGE 1 · REGIONAL QUALIFIER</div>
-        <h2>GET READY!</h2>
-        <p>You're joining a 2–6 player pod. Your best answer wins votes from another pod!</p>
+        <div class="eyebrow">${ro ? 'ETAPA 1 · CALIFICĂRI' : 'STAGE 1 · REGIONAL QUALIFIER'}</div>
+        <h2>${ro ? 'PREGĂTEȘTE-TE!' : 'GET READY!'}</h2>
+        <p>${ro ? 'Intri într-o grupă de 2–6 jucători. Cel mai amuzant răspuns câștigă voturi!' : "You're joining a 2–6 player pod. Your best answer wins votes from another pod!"}</p>
       </div>
     `;
     return;
   }
 
   if (ph === 'STAGE1_WRITING') {
+    const ro = isRo();
     const s1 = viewState.stage1 || {};
+    const wKey = `S1:${s1.groupId || ''}`;
+    if (wKey !== lastWriteKey) {
+      lastWriteKey = wKey;
+      hintOpen = false;
+    }
     if (s1.isBonusJudge) {
+      const ch = s1.audienceChallenge;
+      if (ch) {
+        const picked = ch.picked;
+        elStage.innerHTML = `
+          <div class="card">
+            <div class="eyebrow gold">${ro ? 'BONUS JUDGE · MINI-QUIZ (+$250)' : 'BONUS JUDGE · MINI-QUIZ (+$250)'}</div>
+            <h2 class="prompt-title">${escapeHtml(ch.prompt)}</h2>
+            <p class="pred-hint">${picked
+              ? (ch.correct ? (ro ? '✓ Corect! +$250 bonus!' : '✓ Correct! +$250 bonus!') : `${ro ? 'Răspuns clasic:' : 'Classic answer:'} ${escapeHtml(ch.answer || '')}`)
+              : (ro ? 'Ghicește răspunsul clasic cât timp scriu jucătorii:' : 'Guess the classic answer while pods write:')}</p>
+            <div class="vote-list">
+              ${ch.options.map((opt) => `
+                <button type="button" class="choice-btn aud-quiz-btn ${picked === opt ? 'selected' : ''}" data-opt="${escapeHtml(opt)}" ${picked ? 'disabled' : ''}>
+                  <span>${escapeHtml(opt)}</span>
+                  <span class="check">${picked === opt ? '✓' : ''}</span>
+                </button>`).join('')}
+            </div>
+          </div>
+        `;
+        if (!picked) {
+          for (const btn of elStage.querySelectorAll('.aud-quiz-btn')) {
+            btn.addEventListener('click', () => {
+              navigator.vibrate?.(10);
+              sendMsg('AUDIENCE_GUESS', { choice: btn.dataset.opt });
+            });
+          }
+        }
+        return;
+      }
       elStage.innerHTML = `
         <div class="card big-status">
-          <div class="eyebrow gold">BONUS JUDGE</div>
-          <h2>PODS ARE WRITING</h2>
-          <p>Stand by — you'll vote on live pods in just a moment!</p>
+          <div class="eyebrow gold">${ro ? 'ARBITRU BONUS' : 'BONUS JUDGE'}</div>
+          <h2>${ro ? 'GRUPELE SCRIU' : 'PODS ARE WRITING'}</h2>
+          <p>${ro ? 'Așteaptă un moment — vei vota răspunsurile imediat!' : "Stand by — you'll vote on live pods in just a moment!"}</p>
         </div>
       `;
       return;
@@ -419,27 +478,41 @@ function render() {
     if (s1.submitted) {
       elStage.innerHTML = `
         <div class="card big-status">
-          <div class="eyebrow" style="color:var(--mint)">ANSWER LOCKED IN ✓</div>
-          <h2>GREAT SHOT!</h2>
-          <p>Waiting for your podmates (${escapeHtml(s1.groupId)}) to finish typing…</p>
+          <div class="eyebrow" style="color:var(--mint)">${ro ? 'RĂSPUNS TRIMIS ✓' : 'ANSWER LOCKED IN ✓'}</div>
+          <h2>${ro ? 'BUNĂ LOVITURĂ!' : 'GREAT SHOT!'}</h2>
+          <p>${ro
+            ? `Grupa ${escapeHtml(s1.groupId)}: <strong>${s1.submittedCount || 1} / ${s1.groupSize || 5}</strong> gata…`
+            : `Pod ${escapeHtml(s1.groupId)}: <strong>${s1.submittedCount || 1} / ${s1.groupSize || 5}</strong> ready…`}</p>
+          <div class="hype-row">
+            <button type="button" class="hype-btn" data-hype="fire">🔥 HYPE</button>
+            <button type="button" class="hype-btn" data-hype="zap">⚡ BOOST</button>
+            <button type="button" class="hype-btn" data-hype="laugh">😂 HAHA</button>
+          </div>
         </div>
       `;
+      for (const hb of elStage.querySelectorAll('.hype-btn')) {
+        hb.addEventListener('click', () => {
+          navigator.vibrate?.(10);
+          sendMsg('HYPE_PULSE', { kind: hb.dataset.hype });
+        });
+      }
       return;
     }
     elStage.innerHTML = `
       <form id="s1-write-form" class="card">
-        <div class="eyebrow">WAVE ${s1.waveNumber || 1} · POD ${escapeHtml(s1.groupId)}</div>
+        <div class="eyebrow">${ro ? `RUNDA ${s1.waveNumber || 1} · GRUPA ${escapeHtml(s1.groupId)}` : `WAVE ${s1.waveNumber || 1} · POD ${escapeHtml(s1.groupId)}`}</div>
         <h2 class="prompt-title">${escapeHtml(s1.prompt)}</h2>
         ${renderHintMarkup(s1.hint)}
-        <input id="s1-ans" class="text-input" maxlength="64" autocomplete="off" placeholder="Write your funniest answer…" required />
-        <div class="char-row"><span>Original answers only</span><span id="s1-cnt">0/64</span></div>
+        <input id="s1-ans" class="text-input" maxlength="64" autocomplete="off" placeholder="${ro ? 'Scrie cel mai amuzant răspuns…' : 'Write your funniest answer…'}" required />
+        <div class="char-row"><span>${ro ? 'Doar răspunsuri originale' : 'Original answers only'}</span><span id="s1-cnt">0/64</span></div>
         <div id="inline-err" class="inline-err ${inlineErrorMsg ? '' : 'hidden'}">${escapeHtml(inlineErrorMsg)}</div>
-        <button type="submit" class="btn">SUBMIT ANSWER</button>
+        <button type="submit" class="btn">${ro ? 'TRIMITE RĂSPUNSUL' : 'SUBMIT ANSWER'}</button>
       </form>
     `;
     bindHintToggle();
     const inp = document.getElementById('s1-ans');
     const cnt = document.getElementById('s1-cnt');
+    inp.focus({ preventScroll: true });
     inp.addEventListener('input', () => {
       cnt.textContent = `${inp.value.length}/64`;
       document.getElementById('inline-err')?.classList.add('hidden');
@@ -452,14 +525,15 @@ function render() {
   }
 
   if (ph === 'STAGE1_VOTING') {
+    const ro = isRo();
     const b = viewState.stage1?.ballot;
     if (!b) {
-      elStage.innerHTML = `<div class="card big-status"><h2>VOTING LIVE</h2><p>Waiting on active pods…</p></div>`;
+      elStage.innerHTML = `<div class="card big-status"><h2>${ro ? 'VOTARE LIVE' : 'VOTING LIVE'}</h2><p>${ro ? 'Așteptăm grupele active…' : 'Waiting on active pods…'}</p></div>`;
       return;
     }
     elStage.innerHTML = `
       <div class="card">
-        <div class="eyebrow pink">${b.isBonusJudge ? 'BONUS JUDGE BALLOT' : `CROSS-POD VOTE · ${escapeHtml(b.groupId)}`}</div>
+        <div class="eyebrow pink">${b.isBonusJudge ? (ro ? 'VOT ARBITRU BONUS' : 'BONUS JUDGE BALLOT') : (ro ? `VOTEAZĂ GRUPA ${escapeHtml(b.groupId)}` : `CROSS-POD VOTE · ${escapeHtml(b.groupId)}`)}</div>
         <h2 class="prompt-title">${escapeHtml(b.prompt)}</h2>
         <div class="vote-list">
           ${b.options
@@ -484,40 +558,103 @@ function render() {
   }
 
   if (ph === 'STAGE1_RESULTS') {
+    const ro = isRo();
     const r = viewState.stage1 || {};
     elStage.innerHTML = `
       <div class="card big-status">
-        <div class="eyebrow ${r.advanced ? '' : 'pink'}">WAVE ${r.waveNumber || 1} RESULTS</div>
-        <h2>${r.advanced ? 'YOU ADVANCED!' : 'AUDIENCE VIP!'}</h2>
+        <span class="stage-cue">📺 ${ro ? 'OCHII PE ECRAN' : 'EYES ON TV'}</span>
+        <div class="eyebrow ${r.advanced ? '' : 'pink'}">${ro ? `REZULTATE RUNDA ${r.waveNumber || 1}` : `WAVE ${r.waveNumber || 1} RESULTS`}</div>
+        <h2>${r.advanced ? (ro ? 'TE-AI CALIFICAT!' : 'YOU ADVANCED!') : (ro ? 'PROMOVAT PUBLIC VIP!' : 'AUDIENCE VIP!')}</h2>
         <p>${r.advanced
-          ? `+$${r.delta || 0}! ${r.stage2Ready ? 'Welcome to the Big-Screen Main Bracket!' : 'Get ready for the next qualifier wave!'}`
-          : 'You are now a VIP Audience Judge with weighted votes AND Prediction Zone cash bets!'}</p>
+          ? `+$${r.delta || 0}! ${r.stage2Ready ? (ro ? 'Bine ai venit în Finala Mare!' : 'Welcome to the Big-Screen Main Bracket!') : (ro ? 'Pregătește-te pentru runda următoare!' : 'Get ready for the next qualifier wave!')}`
+          : (ro ? 'Votul tău decide duelurile din Finală ȘI pariezi pe bani bonus!' : 'You are now a VIP Audience Judge with weighted votes AND Prediction Zone cash bets!')}</p>
       </div>
     `;
     return;
   }
 
   if (ph === 'STAGE2_TRANSITION') {
+    const ro = isRo();
     elStage.innerHTML = `
       <div class="card big-status">
-        <div class="eyebrow gold">STAGE 2 · MAIN BRACKET</div>
-        <h2>${p.role === 'FINALIST' ? 'YOU MADE FINALS!' : 'AUDIENCE POWER!'}</h2>
-        <p>${p.role === 'FINALIST' ? 'Eyes on the Big Screen — main bracket begins!' : 'Your votes steer matchups AND Prediction Zone wins real cash!'}</p>
+        <span class="stage-cue">📺 ${ro ? 'OCHII PE ECRAN' : 'EYES ON TV'}</span>
+        <div class="eyebrow gold">${ro ? 'ETAPA 2 · FINALA MARE' : 'STAGE 2 · MAIN BRACKET'}</div>
+        <h2>${p.role === 'FINALIST' ? (ro ? 'EȘTI ÎN FINALĂ!' : 'YOU MADE FINALS!') : (ro ? 'PUTEREA PUBLICULUI!' : 'AUDIENCE POWER!')}</h2>
+        <p>${p.role === 'FINALIST'
+          ? (ro ? 'Ochii pe ecranul mare — începe turneul!' : 'Eyes on the Big Screen — main bracket begins!')
+          : (ro ? 'Voturile tale pot răsturna duelurile + câștigi bani la Pariuri!' : 'Your votes sway matchups AND Prediction Zone wins real cash!')}</p>
       </div>
     `;
     return;
   }
 
   if (ph === 'STAGE2_WRITING') {
+    const ro = isRo();
     const s2 = viewState.stage2 || {};
+    const wKey2 = `S2:${s2.bracketName || ''}:${s2.pendingSlots || 0}`;
+    if (wKey2 !== lastWriteKey) {
+      lastWriteKey = wKey2;
+      hintOpen = false;
+    }
     if (!s2.isContestant || s2.pendingSlots === 0) {
+      const ch = s2.audienceChallenge;
+      if (!s2.isContestant && ch) {
+        const picked = ch.picked;
+        elStage.innerHTML = `
+          <div class="card">
+            <div class="eyebrow gold">VIP WARM-UP · +$250</div>
+            <h2 class="prompt-title">${escapeHtml(ch.prompt)}</h2>
+            <p class="pred-hint">${picked
+              ? (ch.correct ? (ro ? '✓ Corect! +$250 bonus!' : '✓ Correct! +$250 bonus!') : `${ro ? 'Răspuns clasic:' : 'Classic answer:'} ${escapeHtml(ch.answer || '')}`)
+              : (ro ? 'Ghicește răspunsul clasic cât timp scriu finaliștii:' : 'Guess the classic answer while finalists write:')}</p>
+            <div class="vote-list">
+              ${ch.options.map((opt) => `
+                <button type="button" class="choice-btn aud-quiz-btn ${picked === opt ? 'selected' : ''}" data-opt="${escapeHtml(opt)}" ${picked ? 'disabled' : ''}>
+                  <span>${escapeHtml(opt)}</span>
+                  <span class="check">${picked === opt ? '✓' : ''}</span>
+                </button>`).join('')}
+            </div>
+            <div class="hype-row">
+              <button type="button" class="hype-btn" data-hype="fire">🔥 HYPE</button>
+              <button type="button" class="hype-btn" data-hype="zap">⚡ BOOST</button>
+              <button type="button" class="hype-btn" data-hype="laugh">😂 HAHA</button>
+            </div>
+          </div>
+        `;
+        if (!picked) {
+          for (const btn of elStage.querySelectorAll('.aud-quiz-btn')) {
+            btn.addEventListener('click', () => {
+              navigator.vibrate?.(10);
+              sendMsg('AUDIENCE_GUESS', { choice: btn.dataset.opt });
+            });
+          }
+        }
+        for (const hb of elStage.querySelectorAll('.hype-btn')) {
+          hb.addEventListener('click', () => {
+            navigator.vibrate?.(10);
+            sendMsg('HYPE_PULSE', { kind: hb.dataset.hype });
+          });
+        }
+        return;
+      }
       elStage.innerHTML = `
         <div class="card big-status">
           <div class="eyebrow">${escapeHtml(s2.bracketName || 'BRACKET')}</div>
-          <h2>${s2.isContestant ? 'ENTRY LOCKED ✓' : 'AUDIENCE STANDBY'}</h2>
-          <p>${s2.isContestant ? 'Waiting for the remaining finalists…' : 'Finalists are writing their entries. Get ready to bet in the Prediction Zone!'}</p>
+          <h2>${s2.isContestant ? (ro ? 'RĂSPUNS BLOCAT ✓' : 'ENTRY LOCKED ✓') : (ro ? 'PUBLIC VIP' : 'AUDIENCE STANDBY')}</h2>
+          <p>${s2.isContestant ? (ro ? 'Așteptăm ceilalți finaliști…' : 'Waiting for the remaining finalists…') : (ro ? 'Finaliștii scriu răspunsurile. Pregătește-te pentru Zona de Pariuri!' : 'Finalists are writing their entries. Get ready to bet in the Prediction Zone!')}</p>
+          <div class="hype-row">
+            <button type="button" class="hype-btn" data-hype="fire">🔥 HYPE</button>
+            <button type="button" class="hype-btn" data-hype="zap">⚡ BOOST</button>
+            <button type="button" class="hype-btn" data-hype="laugh">😂 HAHA</button>
+          </div>
         </div>
       `;
+      for (const hb of elStage.querySelectorAll('.hype-btn')) {
+        hb.addEventListener('click', () => {
+          navigator.vibrate?.(10);
+          sendMsg('HYPE_PULSE', { kind: hb.dataset.hype });
+        });
+      }
       return;
     }
     elStage.innerHTML = `
@@ -525,15 +662,16 @@ function render() {
         <div class="eyebrow gold">${escapeHtml(s2.bracketName)} · FINALIST</div>
         <h2 class="prompt-title">${escapeHtml(s2.prompt)}</h2>
         ${renderHintMarkup(s2.hint)}
-        <input id="s2-ans" class="text-input" maxlength="64" autocomplete="off" placeholder="Write a champion-worthy answer…" required />
-        <div class="char-row"><span>${s2.pendingSlots} entry remaining</span><span id="s2-cnt">0/64</span></div>
+        <input id="s2-ans" class="text-input" maxlength="64" autocomplete="off" placeholder="${ro ? 'Scrie un răspuns de campion…' : 'Write a champion-worthy answer…'}" required />
+        <div class="char-row"><span>${s2.pendingSlots} ${ro ? 'răspuns rămas' : 'entry remaining'}</span><span id="s2-cnt">0/64</span></div>
         <div id="inline-err" class="inline-err ${inlineErrorMsg ? '' : 'hidden'}">${escapeHtml(inlineErrorMsg)}</div>
-        <button type="submit" class="btn gold">LOCK IN ENTRY</button>
+        <button type="submit" class="btn gold">${ro ? 'BLOCHEAZĂ RĂSPUNSUL' : 'LOCK IN ENTRY'}</button>
       </form>
     `;
     bindHintToggle();
     const inp = document.getElementById('s2-ans');
     const cnt = document.getElementById('s2-cnt');
+    inp.focus({ preventScroll: true });
     inp.addEventListener('input', () => {
       cnt.textContent = `${inp.value.length}/64`;
       document.getElementById('inline-err')?.classList.add('hidden');
@@ -546,17 +684,22 @@ function render() {
   }
 
   if (ph === 'STAGE2_PREDICT') {
+    const ro = isRo();
     const s2 = viewState.stage2 || {};
+    const contenders = s2.contenders || [];
+    const twoCol = contenders.length > 8;
     elStage.innerHTML = `
       <div class="card pred-card">
-        <div class="eyebrow gold"><img class="eyebrow-coin" src="/assets/sprites/ui/icon_1.webp" alt="" /> PREDICTION ZONE · BET TO WIN</div>
-        <h2 class="prompt-title">Pick who wins ${escapeHtml(s2.bracketName)}:</h2>
-        <div class="vote-list">
-          ${(s2.contenders || [])
+        <div class="eyebrow gold"><img class="eyebrow-coin" src="/assets/sprites/ui/icon_1.webp" alt="" /> ${ro ? 'ZONA DE PARIURI · PARIAZĂ ȘI CÂȘTIGĂ' : 'PREDICTION ZONE · BET TO WIN'}</div>
+        <h2 class="prompt-title">${ro ? `Alege cine câștigă ${escapeHtml(s2.bracketName)}:` : `Pick who wins ${escapeHtml(s2.bracketName)}:`}</h2>
+        ${twoCol ? `<div class="pred-hint">${contenders.length} ${ro ? 'concurenți — alege favoritul' : 'contenders — tap your pick'}</div>` : ''}
+        <div class="vote-list ${twoCol ? 'two-col' : ''}">
+          ${contenders
             .map(
               (c) => `
               <button type="button" class="choice-btn ${s2.pickedEntryId === c.id ? 'selected' : ''}" data-eid="${escapeHtml(c.id)}">
                 <span>${escapeHtml(c.text)}</span>
+                ${c.isOwn ? `<span class="own-tag">${ro ? 'AL TĂU' : 'YOURS'}</span>` : ''}
                 <span class="check">${s2.pickedEntryId === c.id ? '✓' : ''}</span>
               </button>`
             )
@@ -574,45 +717,48 @@ function render() {
   }
 
   if (ph === 'STAGE2_TWIST_REVEAL' || ph === 'STAGE2_MATCHUP_INTRO') {
+    const ro = isRo();
     elStage.innerHTML = `
       <div class="card big-status">
-        <div class="eyebrow gold">EYES ON THE BIG SCREEN!</div>
-        <h2>${ph === 'STAGE2_TWIST_REVEAL' ? 'BLIND TWIST REVEAL!' : 'NEXT MATCHUP'}</h2>
-        <p>Check the main display before voting opens…</p>
+        <span class="stage-cue">📺 ${ro ? 'OCHII PE ECRAN!' : 'EYES ON THE BIG SCREEN!'}</span>
+        <h2>${ph === 'STAGE2_TWIST_REVEAL' ? (ro ? 'SURPRIZĂ ÎN BRACKET!' : 'BLIND TWIST REVEAL!') : (ro ? 'URMĂTORUL DUEL' : 'NEXT MATCHUP')}</h2>
+        <p>${ro ? 'Urmărește ecranul mare înainte să înceapă votul…' : 'Check the main display before voting opens…'}</p>
       </div>
     `;
     return;
   }
 
   if (ph === 'STAGE2_MATCHUP_VOTE' || ph === 'STAGE2_OVERTIME') {
+    const ro = isRo();
     const s2 = viewState.stage2 || {};
     const isOt = ph === 'STAGE2_OVERTIME';
     if (!s2.canVote) {
       elStage.innerHTML = `
         <div class="card big-status">
           <div class="eyebrow pink">${escapeHtml(s2.roundName)}</div>
-          <h2>YOUR ANSWER IS BATTLING!</h2>
-          <p>Sit tight — you can't vote on your own matchup!</p>
+          <h2>${ro ? 'RĂSPUNSUL TĂU SE DUELEAZĂ!' : 'YOUR ANSWER IS BATTLING!'}</h2>
+          <p>${ro ? 'Răbdare — nu poți vota în propriul tău duel!' : "Sit tight — you can't vote on your own matchup!"}</p>
         </div>
       `;
       return;
     }
     elStage.innerHTML = `
       <div class="card">
-        <div class="eyebrow ${isOt ? 'pink' : ''}">${isOt ? 'OVERTIME TIEBREAKER!!' : `${escapeHtml(s2.roundName)} · ${s2.isAudience ? 'AUDIENCE VOTE' : 'PLAYER VOTE'}`}</div>
+        <div class="eyebrow ${isOt ? 'pink' : ''}">${isOt ? (ro ? 'PRELUNGIRI!!' : 'OVERTIME TIEBREAKER!!') : `${escapeHtml(s2.roundName)} · ${s2.isAudience ? (ro ? 'VOT PUBLIC VIP' : 'AUDIENCE VOTE') : (ro ? 'VOT FINALIST' : 'PLAYER VOTE')}`}</div>
         <h2 class="prompt-title">${escapeHtml(s2.prompt)}</h2>
-        ${isOt ? `<div id="ot-hint" class="ot-tap-hint">${otTotalTaps > 0 ? `+${otTotalTaps} TAPS SENT! KEEP MASHING!` : 'TAP RAPIDLY FOR YOUR PICK!'}</div>` : ''}
+        ${!isOt && s2.lockIn ? `<div class="lockin-banner">🔒 ${ro ? 'TOȚI AU VOTAT — SE BLOCHEAZĂ ÎN 3s!' : 'ALL VOTED — LOCKING IN 3s!'}</div>` : ''}
+        ${isOt ? `<div id="ot-hint" class="ot-tap-hint">${otTotalTaps > 0 ? `+${otTotalTaps} ${ro ? 'APĂSĂRI! CONTINUĂ!' : 'TAPS SENT! KEEP MASHING!'}` : (ro ? 'APASĂ RAPID PENTRU FAVORIT!' : 'TAP RAPIDLY FOR YOUR PICK!')}</div>` : ''}
         <div class="vs-grid">
           <button type="button" id="btn-vote-left" class="vs-btn left ${!isOt && s2.votedSide === 'left' ? 'selected' : ''}">
-            <span class="vs-side-tag">PINK SIDE</span>
+            <span class="vs-side-tag">${ro ? 'PARTEA ROZ' : 'PINK SIDE'}</span>
             <div>${escapeHtml(s2.left?.text)}</div>
-            ${!isOt && s2.votedSide === 'left' ? '<span class="vs-voted-pill">LOCKED IN ✓</span>' : ''}
+            ${!isOt && s2.votedSide === 'left' ? `<span class="vs-voted-pill">${ro ? 'VOTAT ✓' : 'LOCKED IN ✓'}</span>` : ''}
           </button>
           <div class="vs-divider">VS</div>
           <button type="button" id="btn-vote-right" class="vs-btn right ${!isOt && s2.votedSide === 'right' ? 'selected' : ''}">
-            <span class="vs-side-tag">CYAN SIDE</span>
+            <span class="vs-side-tag">${ro ? 'PARTEA CYAN' : 'CYAN SIDE'}</span>
             <div>${escapeHtml(s2.right?.text)}</div>
-            ${!isOt && s2.votedSide === 'right' ? '<span class="vs-voted-pill">LOCKED IN ✓</span>' : ''}
+            ${!isOt && s2.votedSide === 'right' ? `<span class="vs-voted-pill">${ro ? 'VOTAT ✓' : 'LOCKED IN ✓'}</span>` : ''}
           </button>
         </div>
       </div>
@@ -645,25 +791,42 @@ function render() {
   }
 
   if (ph === 'STAGE2_MATCHUP_RESULT' || ph === 'STAGE2_SCOREBOARD') {
+    const ro = isRo();
+    const lr = viewState.stage2?.lastResult;
+    const pills = [];
+    if (lr?.wonMatchup) {
+      pills.push(`<div class="result-pill">🏆 ${ro ? 'AI CÂȘTIGAT DUELUL!' : 'YOU WON THE MATCHUP!'} +$${lr.pointsEarned}</div>`);
+    } else if (lr?.lostMatchup) {
+      pills.push(`<div class="eyebrow pink" style="margin-top:8px">${ro ? 'ELIMINAT ÎN ACEST DUEL' : 'KNOCKED OUT THIS ROUND'}</div>`);
+    }
+    if (lr?.predictionHit) {
+      pills.push(`<div class="result-pill pred">💰 ${ro ? 'PARIU CÂȘTIGAT!' : 'PREDICTION HIT!'} +$${lr.predictionBonus}</div>`);
+    }
     elStage.innerHTML = `
       <div class="card big-status">
-        <div class="eyebrow gold">${ph === 'STAGE2_SCOREBOARD' ? 'STANDINGS' : 'WINNER CROWNED'}</div>
-        <h2>EYES UP!</h2>
-        <p>Your Score: <strong style="color:#FFEB00;font-size:1.45rem">$${p.score}</strong></p>
+        <div class="eyebrow gold">${ph === 'STAGE2_SCOREBOARD' ? (ro ? 'CLASAMENT' : 'STANDINGS') : (ro ? 'CÂȘTIGĂTOR DECIS' : 'WINNER CROWNED')}</div>
+        <h2>${lr?.wonMatchup ? (ro ? 'BRAVO!' : 'VICTORY!') : (ro ? 'OCHII PE ECRAN!' : 'EYES UP!')}</h2>
+        ${pills.join('')}
+        <p style="margin-top:12px">${ro ? 'Scorul tău:' : 'Your Score:'} <strong style="color:#FFEB00;font-size:1.45rem">$${p.score}</strong></p>
       </div>
     `;
     return;
   }
 
   if (ph === 'END_GAME') {
+    const ro = isRo();
     elStage.innerHTML = `
       <div class="card big-status">
         <img class="status-av ${av.isSelfie ? 'is-selfie' : ''}" src="${av.src}" alt="" />
-        <div class="eyebrow gold">TOURNAMENT COMPLETE</div>
-        <h2>GREAT GAME, ${escapeHtml(p.name)}!</h2>
-        <p>Final Score: <strong style="color:#FFEB00;font-size:1.55rem">$${p.score}</strong></p>
+        <div class="eyebrow gold">${ro ? 'TURNEU ÎNCHEIAT' : 'TOURNAMENT COMPLETE'}</div>
+        <h2>${ro ? `FELICITĂRI, ${escapeHtml(p.name)}!` : `GREAT GAME, ${escapeHtml(p.name)}!`}</h2>
+        <p>${ro ? 'Scor Final:' : 'Final Score:'} <strong style="color:#FFEB00;font-size:1.55rem">$${p.score}</strong></p>
+        ${p.isVip ? `<button type="button" id="btn-vip-play-again" class="btn gold" style="margin-top:16px">${ro ? '🔄 JOACĂ DIN NOU (ACEIAȘI JUCĂTORI)' : '🔄 PLAY AGAIN (SAME PLAYERS)'}</button>` : ''}
       </div>
     `;
+    document.getElementById('btn-vip-play-again')?.addEventListener('click', () => {
+      sendMsg('HOST_COMMAND', { cmd: 'PLAY_AGAIN' });
+    });
   }
 }
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BRACKETEERING — Big Screen</title>
-  <link rel="stylesheet" href="/screen/screen.css?v=20261201b" />
+  <link rel="stylesheet" href="/screen/screen.css?v=20261203" />
 </head>
 <body>
   <div class="viewport-outer">
@@ -34,7 +34,7 @@
         <div class="top-right">
           <span id="top-players" class="count-pill">0 PLAYERS</span>
           <button id="btn-tutorial" class="ctrl-btn tutorial-btn">TUTORIAL</button>
-          <button id="btn-audio" class="ctrl-btn">SOUND OFF</button>
+          <button id="btn-audio" class="ctrl-btn unlock-pulse">🔊 CLICK FOR SOUND</button>
           <button id="btn-fs" class="ctrl-btn">FULLSCREEN</button>
         </div>
       </header>
@@ -105,7 +105,10 @@
       <!-- 4. STAGE 2 BRACKET TREE + WRITING / PREDICTION TABLE / BLIND TWIST -->
       <section id="view-s2-bracket" class="view hidden">
         <div class="b-hdr">
-          <div id="b-round-badge" class="b-badge">BRACKET 1</div>
+          <div class="b-hdr-top">
+            <div id="b-round-badge" class="b-badge">BRACKET 1</div>
+            <div id="b-crowd-pill" class="b-crowd-pill hidden">🔥 0 SPECTATORI</div>
+          </div>
           <h2 id="b-prompt" class="b-prompt">PROMPT LOADING…</h2>
         </div>
         <div id="b-tree-viewport" class="b-tree-viewport">
@@ -117,7 +120,10 @@
       <!-- 5. STAGE 2 COLLIDING BATTLE BEAM ARENA -->
       <section id="view-matchup" class="view hidden">
         <div class="m-prompt-bar">
-          <span id="m-round-tag" class="m-round-tag">QUARTERFINALS</span>
+          <div class="m-bar-pills">
+            <span id="m-round-tag" class="m-round-tag">QUARTERFINALS</span>
+            <span id="m-lockin-pill" class="m-lockin-pill hidden">🔒 SE BLOCHEAZĂ ÎN 3s</span>
+          </div>
           <h2 id="m-prompt-text" class="m-prompt-text">…</h2>
           <div id="m-hint-pill" class="m-hint-pill hidden"></div>
         </div>
@@ -230,9 +236,9 @@
     </div>
   </div>
 
-  <script type="module" src="/screen/backdrop.js?v=20261201b"></script>
-  <script type="module" src="/screen/audio.js?v=20261201b"></script>
-  <script type="module" src="/screen/bracket.js?v=20261201b"></script>
-  <script type="module" src="/screen/screen.js?v=20261201b"></script>
+  <script type="module" src="/screen/backdrop.js?v=20261203"></script>
+  <script type="module" src="/screen/audio.js?v=20261203"></script>
+  <script type="module" src="/screen/bracket.js?v=20261203"></script>
+  <script type="module" src="/screen/screen.js?v=20261203"></script>
 </body>
 </html>

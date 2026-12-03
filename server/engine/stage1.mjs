@@ -87,8 +87,10 @@ export class Stage1Wave {
     this.phase = 'WRITING'; // 'WRITING' | 'VOTING' | 'RESULTS'
 
     const chunks = partitionGroups(activePlayerIds, targetGroupSize, rng);
+    const wavePromptCount = chunks.length > 1 ? 2 : 1;
+    const wavePrompts = Array.from({ length: wavePromptCount }, () => promptsDeck.draw());
     chunks.forEach((memberIds, idx) => {
-      const prompt = promptsDeck.draw();
+      const prompt = wavePrompts[idx % wavePrompts.length];
       const groupId = `W${waveNumber}G${idx + 1}`;
       const group = {
         id: groupId,
@@ -110,6 +112,52 @@ export class Stage1Wave {
         this.audienceTargets.set(pid, this.groups[idx % this.groups.length].id);
       }
     });
+
+    // Optional mini-quiz for eliminated Bonus Judges during STAGE1_WRITING
+    this.audienceGuesses = new Map(); // playerId -> { choice, correct }
+    const quizPrompt = promptsDeck.draw();
+    const rawOpts = Array.from(new Set([
+      ...(quizPrompt?.hint ? [quizPrompt.hint] : []),
+      ...(Array.isArray(quizPrompt?.decoys) ? quizPrompt.decoys : []),
+    ])).slice(0, 4);
+    this.audienceChallenge = quizPrompt?.hint && rawOpts.length >= 2
+      ? {
+          prompt: quizPrompt.prompt,
+          answer: quizPrompt.hint,
+          options: shuffleInPlace(rawOpts, rng),
+        }
+      : null;
+  }
+
+  submitAudienceGuess(playerId, choice) {
+    if (this.phase !== 'WRITING' || !this.audienceChallenge) {
+      return { ok: false, code: 'WRONG_PHASE', message: 'Mini-quiz is closed.' };
+    }
+    if (this.playerToGroupId.has(playerId)) {
+      return { ok: false, code: 'NOT_AUDIENCE', message: 'Only Bonus Judges can play the mini-quiz.' };
+    }
+    if (this.audienceGuesses.has(playerId)) {
+      return { ok: false, code: 'ALREADY_GUESSED', message: 'You already locked in your guess.' };
+    }
+    const clean = String(choice || '').trim();
+    if (!this.audienceChallenge.options.includes(clean)) {
+      return { ok: false, code: 'INVALID_CHOICE', message: 'Invalid option.' };
+    }
+    const correct = clean === this.audienceChallenge.answer;
+    this.audienceGuesses.set(playerId, { choice: clean, correct });
+    return { ok: true, correct, bonus: correct ? 250 : 0 };
+  }
+
+  getAudienceChallengeFor(playerId) {
+    if (!this.audienceChallenge) return null;
+    const prev = this.audienceGuesses.get(playerId) || null;
+    return {
+      prompt: this.audienceChallenge.prompt,
+      options: this.audienceChallenge.options,
+      picked: prev?.choice || null,
+      correct: prev ? prev.correct : null,
+      answer: prev ? this.audienceChallenge.answer : null,
+    };
   }
 
   getGroupById(groupId) {

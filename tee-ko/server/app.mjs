@@ -151,7 +151,16 @@ export function createTeeKoServer(options = {}) {
 
   function flushBroadcast() {
     screenTimer = null;
-    const cues = pendingCues.splice(0, pendingCues.length);
+    const rawCues = pendingCues.splice(0, pendingCues.length);
+    // Cap reaction cues per 100ms tick so 150 concurrent players cannot flood Big Screen DOM
+    let reactCount = 0;
+    const cues = rawCues.filter((c) => {
+      if (c?.type === "reaction") {
+        reactCount++;
+        return reactCount <= 6;
+      }
+      return true;
+    });
 
     if ((screenDirty || cues.length > 0) && screenClients.size > 0) {
       screenDirty = false;
@@ -493,6 +502,21 @@ export function createTeeKoServer(options = {}) {
     else if (msg.type === "skip_phase") res = engine.skipPhase();
     else if (msg.type === "play_again") res = engine.playAgain();
     else if (msg.type === "censor_shirt") res = engine.censorActiveShirt(msg.side);
+    else if (msg.type === "toggle_tutorial") res = engine.setTutorialOverlay(!engine.tutorialOverlay);
+    else if (msg.type === "kick_player") {
+      res = engine.kickPlayer(msg.playerId);
+      if (res.ok) {
+        for (const [pws, pid] of playerClients.entries()) {
+          if (pid === msg.playerId) {
+            playerClients.delete(pws);
+            if (pws.readyState === 1) {
+              pws.send(JSON.stringify({ type: "session_expired", error: "Removed by Host" }));
+            }
+          }
+        }
+      }
+    } else if (msg.type === "transfer_vip") res = engine.transferVip(msg.playerId);
+    else if (msg.type === "rename_player") res = engine.renamePlayer(msg.playerId, msg.name);
     else if (msg.type === "reset_avatar") {
       const randChar = characters[Math.floor(Math.random() * Math.max(1, characters.length))];
       res = engine.setPlayerAvatar({ playerId: msg.playerId, avatarId: randChar?.id || "cat" });
@@ -597,6 +621,9 @@ export function createTeeKoServer(options = {}) {
         break;
       case "stage2_battle_vote":
         res = engine.submitBattleVote(pid, msg.side);
+        break;
+      case "reaction":
+        res = engine.sendReaction(pid, msg.emoji);
         break;
       default:
         break;

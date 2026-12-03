@@ -14,11 +14,12 @@
         <div id="host-meta" class="meta">Connecting...</div>
       </div>
       <div class="actions">
-        <a href="./tutorial/" target="_blank" class="btn blue" style="text-decoration:none;display:inline-flex;align-items:center;">1080p TUTORIAL</a>
-        <button id="btn-start" class="btn green">START GAME</button>
-        <button id="btn-pause" class="btn gold">PAUSE / RESUME</button>
-        <button id="btn-skip" class="btn blue">SKIP PHASE</button>
-        <button id="btn-again" class="btn red">BACK TO LOBBY</button>
+        <button id="btn-tut-overlay" class="btn blue" type="button">SHOW TUTORIAL ON TV</button>
+        <a href="./tutorial/" target="_blank" class="btn secondary" style="text-decoration:none;display:inline-flex;align-items:center;">OPEN TUTORIAL TAB</a>
+        <button id="btn-start" class="btn green" type="button">START GAME</button>
+        <button id="btn-pause" class="btn gold" type="button">PAUSE / RESUME</button>
+        <button id="btn-skip" class="btn blue" type="button">SKIP PHASE</button>
+        <button id="btn-again" class="btn red" type="button">BACK TO LOBBY</button>
       </div>
     </header>
 
@@ -26,14 +27,32 @@
       <div class="panel">
         <h2>Game Settings</h2>
         <div class="settings-list" id="settings-list"></div>
+
+        <h2 style="margin-top:20px;">Players &amp; VIP Control (<span id="player-cnt">0</span>)</h2>
+        <input id="player-search" class="search-input" placeholder="Search player name..." />
+        <div id="player-list" class="player-list"></div>
       </div>
+
       <div class="panel">
-        <h2>Battle Moderation</h2>
-        <div style="display:flex;gap:10px;">
-          <button id="btn-censor-l" class="btn red" disabled>CENSOR LEFT SHIRT</button>
-          <button id="btn-censor-r" class="btn red" disabled>CENSOR RIGHT SHIRT</button>
+        <h2>Battle Moderation &amp; Live Preview</h2>
+        <div class="censor-preview-grid">
+          <div class="censor-card">
+            <div class="censor-who" id="censor-l-name">LEFT CONTENDER</div>
+            <div id="censor-l-shirt" class="censor-shirt-box">
+              <div class="censor-empty">No active battle</div>
+            </div>
+            <button id="btn-censor-l" class="btn red" type="button" disabled>CENSOR LEFT SHIRT</button>
+          </div>
+          <div class="censor-card">
+            <div class="censor-who" id="censor-r-name">RIGHT CONTENDER</div>
+            <div id="censor-r-shirt" class="censor-shirt-box">
+              <div class="censor-empty">No active battle</div>
+            </div>
+            <button id="btn-censor-r" class="btn red" type="button" disabled>CENSOR RIGHT SHIRT</button>
+          </div>
         </div>
-        <h2 style="margin-top:18px;">Uploaded Selfies (<span id="selfie-cnt">0</span>)</h2>
+
+        <h2 style="margin-top:20px;">Uploaded Selfies (<span id="selfie-cnt">0</span>)</h2>
         <div id="selfie-grid" class="selfie-grid"></div>
       </div>
     </section>

@@ -107,6 +107,29 @@ export function encodeDrawingPayload({ bg = "#626060", baseId = null, strokes = 
 }
 
 /**
+ * Shared quadratic midpoint curve tracer for smooth hand-drawn lines (used by both
+ * live mobile drawing in play.js and shirt rendering in stroke-codec.mjs).
+ */
+export function traceSmoothPointPairs(ctx, points, sx = 1, sy = 1) {
+  if (points.length === 0) return;
+  ctx.moveTo(points[0][0] * sx, points[0][1] * sy);
+  if (points.length === 1) return;
+  if (points.length === 2) {
+    ctx.lineTo(points[1][0] * sx, points[1][1] * sy);
+    return;
+  }
+  for (let i = 1; i < points.length - 1; i++) {
+    const cx = points[i][0] * sx;
+    const cy = points[i][1] * sy;
+    const mx = ((points[i][0] + points[i + 1][0]) / 2) * sx;
+    const my = ((points[i][1] + points[i + 1][1]) / 2) * sy;
+    ctx.quadraticCurveTo(cx, cy, mx, my);
+  }
+  const last = points[points.length - 1];
+  ctx.lineTo(last[0] * sx, last[1] * sy);
+}
+
+/**
  * Draw compact flat-int strokes onto a Canvas2D context with Euclidean arc-length
  * progressive reveal (`progress` in [0, 1]), mirroring AwShirt.swf DrawingCanvas._drawLines.
  */
@@ -132,9 +155,19 @@ export function drawStrokesToCanvas(ctx, strokes, width, height, progress = 1.0)
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.beginPath();
-        ctx.moveTo(st[2] * sx, st[3] * sy);
-        for (let i = 4; i < st.length; i += 2) {
-          ctx.lineTo(st[i] * sx, st[i + 1] * sy);
+        if (st.length === 6) {
+          ctx.moveTo(st[2] * sx, st[3] * sy);
+          ctx.lineTo(st[4] * sx, st[5] * sy);
+        } else {
+          ctx.moveTo(st[2] * sx, st[3] * sy);
+          for (let i = 4; i < st.length - 2; i += 2) {
+            const cx = st[i] * sx;
+            const cy = st[i + 1] * sy;
+            const mx = ((st[i] + st[i + 2]) / 2) * sx;
+            const my = ((st[i + 1] + st[i + 3]) / 2) * sy;
+            ctx.quadraticCurveTo(cx, cy, mx, my);
+          }
+          ctx.lineTo(st[st.length - 2] * sx, st[st.length - 1] * sy);
         }
         ctx.stroke();
       }

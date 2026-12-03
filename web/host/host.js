@@ -171,6 +171,8 @@ function renderDash() {
   document.getElementById('k-conn').textContent = state.connectedCount;
   document.getElementById('k-active').textContent = state.activeCount;
   document.getElementById('btn-pause').textContent = state.paused ? 'RESUME' : 'PAUSE';
+  const botPill = document.getElementById('bot-count-pill');
+  if (botPill) botPill.textContent = `BOTS: ${state.botCount ?? 0}`;
 
   renderHosting();
 
@@ -180,6 +182,8 @@ function renderDash() {
     document.getElementById('s-thresh').value = String(state.settings.stage2Threshold ?? 32);
     document.getElementById('s-brackets').value = String(state.settings.stage2Brackets ?? 3);
     document.getElementById('s-aud').value = String(state.settings.audienceWeight ?? 0.3);
+    document.getElementById('s-lang').value = state.settings.language || 'ro';
+    document.getElementById('s-sfx-only').checked = state.settings.sfxOnly !== false;
     document.getElementById('s-family').checked = Boolean(state.settings.familyFriendly);
     if (state.hosting?.maxConnections) {
       document.getElementById('s-max-conn').value = String(state.hosting.maxConnections);
@@ -256,6 +260,19 @@ elBtnCopyJoin.addEventListener('click', async () => {
 });
 
 document.getElementById('btn-start').addEventListener('click', () => send('HOST_COMMAND', { cmd: 'START_GAME' }));
+document.getElementById('btn-play-again')?.addEventListener('click', () => send('HOST_COMMAND', { cmd: 'PLAY_AGAIN' }));
+for (const presetBtn of document.querySelectorAll('[data-bot-preset]')) {
+  presetBtn.addEventListener('click', () => {
+    document.getElementById('bot-count-inp').value = presetBtn.dataset.botPreset;
+  });
+}
+document.getElementById('btn-spawn-bots')?.addEventListener('click', () => {
+  const count = Number(document.getElementById('bot-count-inp').value || 15);
+  send('HOST_COMMAND', { cmd: 'SPAWN_BOTS', count });
+});
+document.getElementById('btn-clear-bots')?.addEventListener('click', () => {
+  send('HOST_COMMAND', { cmd: 'CLEAR_BOTS' });
+});
 document.getElementById('btn-pause').addEventListener('click', () => {
   send('HOST_COMMAND', { cmd: state?.paused ? 'RESUME' : 'PAUSE' });
 });
@@ -270,6 +287,8 @@ document.getElementById('btn-save-settings').addEventListener('click', () => {
       stage2Threshold: Number(document.getElementById('s-thresh').value),
       stage2Brackets: Number(document.getElementById('s-brackets').value),
       audienceWeight: audRaw === 'classic' ? 'classic' : Number(audRaw),
+      language: document.getElementById('s-lang').value,
+      sfxOnly: document.getElementById('s-sfx-only').checked,
       maxConnections: Number(document.getElementById('s-max-conn').value),
       familyFriendly: document.getElementById('s-family').checked,
     },

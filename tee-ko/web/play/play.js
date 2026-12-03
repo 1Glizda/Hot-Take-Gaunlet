@@ -7,7 +7,9 @@ import {
   drawStrokesToCanvas,
   encodeDrawingPayload,
   INK_PALETTE,
+  isLightHex,
   SHIRT_COLORS,
+  traceSmoothPointPairs,
 } from "../shared/stroke-codec.mjs";
 
 const SESSION_KEY = "teeko_session_v1";
@@ -26,6 +28,43 @@ let reconnectTimer = null;
 let backoffMs = 500;
 let timerInterval = null;
 let assets = null;
+let drawWakeLock = null;
+let shouldKeepAwake = false;
+
+async function syncDrawWakeLock(active) {
+  shouldKeepAwake = Boolean(active);
+  if (shouldKeepAwake) {
+    if (!drawWakeLock && typeof navigator !== "undefined" && navigator.wakeLock?.request) {
+      try {
+        const sentinel = await navigator.wakeLock.request("screen");
+        if (!shouldKeepAwake) {
+          sentinel.release?.().catch(() => {});
+          return;
+        }
+        drawWakeLock = sentinel;
+        sentinel.addEventListener("release", () => {
+          if (drawWakeLock === sentinel) drawWakeLock = null;
+        });
+      } catch {
+        // Ignore when browser denies or lacks Wake Lock support
+      }
+    }
+  } else if (drawWakeLock) {
+    const sentinel = drawWakeLock;
+    drawWakeLock = null;
+    try {
+      await sentinel.release();
+    } catch {
+      // Ignore release errors
+    }
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && shouldKeepAwake) {
+    syncDrawWakeLock(true);
+  }
+});
 
 const appState = {
   session: loadSession(),
@@ -66,6 +105,14 @@ function saveSession(s) {
 }
 
 let toastTimer = null;
+function vibrate(ms = 12) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    // ignore
+  }
+}
+
 function showToast(msg, bg = "#f32938") {
   toastEl.textContent = msg;
   toastEl.style.background = bg;
@@ -76,6 +123,14 @@ function showToast(msg, bg = "#f32938") {
   }, 2600);
 }
 
+// Keyboard-safe mobile viewport resizing (keeps Submit CTA visible on iOS/Android)
+if (window.visualViewport) {
+  const appEl = document.getElementById("app");
+  const syncViewport = () => {
+    if (appEl) appEl.style.height = `${window.visualViewport.height}px`;
+  };
+  window.visualViewport.addEventListener("resize", syncViewport);
+}
 function getBasePathPrefix() {
   const p = window.location.pathname;
   const idx = p.indexOf("/play");
@@ -196,7 +251,9 @@ function updateHeader(st) {
     S2_GameEnding: "CHAMPION!",
     PostGame: "POST GAME",
   };
-  headerPhase.textContent = st.paused ? "PAUSED" : labels[st.phase] || st.phase;
+  headerPhase.innerHTML = st.paused
+    ? "PAUSED"
+    : `${labels[st.phase] || st.phase}${st.hurryUp ? `<span class="hurry-pill">HURRY UP!</span>` : ""}`;
   headerAvatar.innerHTML = "";
   headerAvatar.appendChild(renderAvatarMedallion(st.player, { assetBase: "./assets", size: 36, apiBase: "." }));
 
@@ -252,6 +309,11 @@ function renderJoinScreen(defaultCode = "") {
 // Phase Router
 // ---------------------------------------------------------------------------
 function renderActivePhase(st, phaseChanged) {
+  const isDrawing =
+    (st.phase === "Stage1_CreateShirt" && !st.spectating && !st.submitted && appState.stage1Step === "draw") ||
+    (st.phase === "S2_Draw" && st.player?.role === "active" && (st.drawDone || 0) < (st.drawTarget || 2));
+  syncDrawWakeLock(isDrawing);
+
   if (st.phase === "Lobby") return renderLobby(st);
   if (st.phase === "Stage1_CreateShirt") {
     if (st.spectating) return renderWaitCard("Spectating Stage 1", "Watch the Big Screen! You'll vote next.");
@@ -280,12 +342,13 @@ function renderActivePhase(st, phaseChanged) {
     return renderStage2Slogans(st);
   }
   if (st.phase === "S2_Assemble") {
-    if (st.player.role !== "active") return renderWaitCard("Finalists Building Shirts", "Look up at the Big Screen!");
-    if (st.assembled) return renderWaitCard("Shirt Locked In!", "Brace yourself for the Gauntlet!");
+    if (st.player.role !== "active") return renderWaitCard("Finalists Building Shirts", "Look up at the Big Screen!", true);
+    if (st.assembled) return renderWaitCard("Shirt Locked In!", "Brace yourself for the Gauntlet!", true);
     return renderStage2Assemble(st);
   }
   if (st.phase === "S2_CrowdCut") return renderCrowdCut(st);
   if (st.phase === "S2_BattleVote") return renderStage2BattleVote(st);
+  if (st.phase === "PostGame") return renderPostGame(st);
 
   const waitMap = {
     Stage1_Intro: ["Stage 1 Begins!", "Groups are forming. Look at the Big Screen!"],
@@ -299,16 +362,115 @@ function renderActivePhase(st, phaseChanged) {
     PostGame: ["Game Over!", "Check out the shirt gallery or wait for the next match!"],
   };
   const [title, sub] = waitMap[st.phase] || [st.phase, "Watch the Big Screen!"];
-  return renderWaitCard(title, sub);
+  const allowReact = st.phase !== "Stage1_Intro" && st.phase !== "Lobby";
+  return renderWaitCard(title, sub, allowReact);
 }
 
-function renderWaitCard(title, msg) {
+function attachReactionBar(container) {
+  const bar = document.createElement("div");
+  bar.className = "reaction-bar";
+  for (const emoji of ["🔥", "😂", "💀", "👏"]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "react-btn";
+    b.textContent = emoji;
+    b.onclick = () => {
+      vibrate(10);
+      send({ type: "reaction", emoji });
+    };
+    bar.appendChild(b);
+  }
+  container.appendChild(bar);
+}
+
+function renderWaitCard(title, msg, withReactions = false) {
   rootEl.innerHTML = `
-    <div class="card" style="margin:auto 0;text-align:center;padding:24px 16px;">
+    <div id="wait-card" class="card" style="margin:auto 0;text-align:center;padding:24px 16px;">
       <h2 class="display-title">${title}</h2>
       <p class="subtitle" style="margin-bottom:0;">${msg}</p>
     </div>
   `;
+  if (withReactions) {
+    const card = document.getElementById("wait-card");
+    const lbl = document.createElement("div");
+    lbl.className = "field-label";
+    lbl.style.cssText = "margin-top:16px;margin-bottom:4px;";
+    lbl.textContent = "Hype the Big Screen";
+    card.appendChild(lbl);
+    attachReactionBar(card);
+  }
+}
+
+async function exportShirtPng(shirt) {
+  const out = document.createElement("canvas");
+  out.width = 640;
+  out.height = 640;
+  const ctx = out.getContext("2d");
+  const bg = shirt?.bg || "#626060";
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 640, 640);
+
+  const tpl =
+    shirt?.baseId !== null && shirt?.baseId !== undefined
+      ? assets.templatesById.get(Number(shirt.baseId))
+      : null;
+
+  const art = document.createElement("canvas");
+  art.width = 460;
+  art.height = 460;
+  const actx = art.getContext("2d");
+  if (tpl?.s) drawStrokesToCanvas(actx, tpl.s, 460, 460, 1.0);
+  if (shirt?.s) drawStrokesToCanvas(actx, shirt.s, 460, 460, 1.0);
+  ctx.drawImage(art, 90, 40);
+
+  if (shirt?.sloganText) {
+    const light = isLightHex(bg);
+    ctx.font = '700 42px "ChineseRocks", Impact, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const text = String(shirt.sloganText).toUpperCase();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = light ? "#ffffff" : "#0b1220";
+    ctx.fillStyle = light ? "#111318" : "#ffffff";
+    ctx.strokeText(text, 320, 560, 580);
+    ctx.fillText(text, 320, 560, 580);
+  }
+
+  out.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "teeko-shirt.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast("Saved teeko-shirt.png!", "#44d582");
+  }, "image/png");
+}
+
+function renderPostGame(st) {
+  const sh = st.favoriteShirt;
+  rootEl.innerHTML = `
+    <div id="pg-card" class="card" style="margin:auto 0;text-align:center;padding:20px 16px;">
+      <h2 class="display-title">GAME OVER!</h2>
+      <p class="subtitle">Check out the Big Screen Hall of Shirts!</p>
+      ${
+        sh
+          ? `
+            <div class="keepsake-box">
+              <div id="pg-my-shirt" class="keepsake-shirt"></div>
+              <button type="button" id="btn-save-shirt" class="btn btn-primary">SAVE MY SHIRT (PNG)</button>
+            </div>
+          `
+          : ""
+      }
+    </div>
+  `;
+  if (sh) {
+    renderShirt(document.getElementById("pg-my-shirt"), sh, { assetBase: "./assets" });
+    document.getElementById("btn-save-shirt").onclick = () => exportShirtPng(sh);
+  }
+  attachReactionBar(document.getElementById("pg-card"));
 }
 
 // ---------------------------------------------------------------------------
@@ -513,8 +675,7 @@ function mountDrawingCanvas({
         dCtx.lineCap = "round";
         dCtx.lineJoin = "round";
         dCtx.beginPath();
-        dCtx.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) dCtx.lineTo(pts[i][0], pts[i][1]);
+        traceSmoothPointPairs(dCtx, pts, 1, 1);
         dCtx.stroke();
       }
     }
@@ -528,8 +689,14 @@ function mountDrawingCanvas({
     return [x, y];
   }
 
+  stageEl.addEventListener("selectstart", (ev) => ev.preventDefault());
+  stageEl.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  drawCanvas.addEventListener("selectstart", (ev) => ev.preventDefault());
+  drawCanvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+
   drawCanvas.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
+    if (shouldKeepAwake && !drawWakeLock) syncDrawWakeLock(true);
     drawCanvas.setPointerCapture(ev.pointerId);
     const pt = toLocal(ev);
     activeStroke = {
@@ -613,6 +780,11 @@ function renderPaletteControls(container, { onRedraw }) {
   container.querySelectorAll("[data-sbg]").forEach((b) => {
     b.addEventListener("click", () => {
       appState.shirtBg = b.dataset.sbg;
+      // Smart ink contrast: avoid drawing black-on-black or white-on-white on fresh canvas
+      if (appState.strokes.length === 0) {
+        if (!isLightHex(appState.shirtBg) && appState.colorIdx === 0) appState.colorIdx = 1;
+        else if (isLightHex(appState.shirtBg) && appState.colorIdx === 1) appState.colorIdx = 0;
+      }
       renderPaletteControls(container, { onRedraw });
       onRedraw();
     });
@@ -689,6 +861,7 @@ function renderStage1Creator(st) {
     };
     const goNext = () => {
       appState.stage1Step = "slogan";
+      syncDrawWakeLock(false);
       renderStage1Creator(appState.serverState);
     };
     document.getElementById("btn-s1-next").onclick = goNext;
@@ -740,6 +913,7 @@ function renderStage1Creator(st) {
 
     rootEl.querySelector('[data-s1="draw"]').onclick = () => {
       appState.stage1Step = "draw";
+      syncDrawWakeLock(true);
       renderStage1Creator(appState.serverState);
     };
     document.getElementById("btn-s1-submit").onclick = () => {
@@ -800,6 +974,7 @@ function renderStage1Ballot(st, isRunoff) {
       card.appendChild(badge);
     }
     card.addEventListener("click", () => {
+      vibrate(14);
       send({ type: isRunoff ? "stage1_runoff_vote" : "stage1_vote", shirtId: entry.id });
     });
     grid.appendChild(card);
@@ -1146,7 +1321,10 @@ function renderStage2BattleVote(st) {
     meta.appendChild(badge);
     card.appendChild(mount);
     card.appendChild(meta);
-    card.onclick = () => send({ type: "stage2_battle_vote", side });
+    card.onclick = () => {
+      vibrate(14);
+      send({ type: "stage2_battle_vote", side });
+    };
     grid.appendChild(card);
     renderShirt(mount, sh, { assetBase: "./assets", showShadow: false });
   }

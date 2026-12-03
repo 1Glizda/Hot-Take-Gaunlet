@@ -189,11 +189,43 @@ export class Stage2Bracket {
   }
 
   fillMissingWithDecoys() {
-    const decoys = shuffleInPlace([...(this.basePrompt.decoys || [])], this.rng);
+    const fallbackPool = [
+      'Un pui de somn urgent',
+      'Cafeaua de dimineață',
+      'Pisica pe tastatură',
+      'Semaforul pe roșu',
+      'Wi-Fi-ul de la metrou',
+      'Șaorma cu de toate',
+      'Laptopul fără baterie',
+      'Vecinul cu bormașina',
+      'Ploaia de luni',
+      'Frigiderul gol',
+      'Un flamingo în șlapi',
+      'Bateria la 1%',
+      'Controlorul din autobuz',
+      'Cartoful prăjit suprem',
+      'Sarmalele de sărbători',
+      'Tastatura cu fir',
+      'Un avocado nedumerit',
+      'Luni dimineața la 7',
+      'Bunică-mea pe trotinetă',
+      'O rață cu ochelari',
+      'Maimuța cu permis',
+      'Pauza de masă',
+      'Încărcătorul uitat acasă',
+      'Alarma de la 6:30',
+    ];
+    const used = new Set(this.slots.filter((s) => s.text).map((s) => s.text.toLowerCase()));
+    const candidates = shuffleInPlace(
+      [...(this.basePrompt.decoys || []), ...fallbackPool],
+      this.rng
+    ).filter((txt) => !used.has(txt.toLowerCase()));
     let d = 0;
     for (const entry of this.slots) {
       if (!entry.text) {
-        entry.text = decoys[d % Math.max(1, decoys.length)] || 'I PLEAD THE FIFTH';
+        const pick = candidates[d] || `Varianta ${d + 1}`;
+        used.add(pick.toLowerCase());
+        entry.text = pick;
         entry.isDecoy = true;
         entry.authorId = null;
         entry.submittedAt = Number.MAX_SAFE_INTEGER;
@@ -271,6 +303,19 @@ export class Stage2Bracket {
     }
     matchup.votes.set(playerId, { side, isAudience: perm.isAudience });
     return { ok: true, side, isAudience: perm.isAudience };
+  }
+
+  allVoted(connectedSet) {
+    const m = this.getCurrentMatchup();
+    if (!m) return false;
+    let eligible = 0;
+    for (const pid of connectedSet) {
+      const perm = this.playerCanVoteOnMatchup(pid, m);
+      if (!perm.canVote) continue;
+      eligible++;
+      if (!m.votes.has(pid)) return false;
+    }
+    return eligible > 0;
   }
 
   addOvertimeTaps(playerId, side, count = 1, matchup = this.getCurrentMatchup()) {
@@ -377,6 +422,15 @@ export class Stage2Bracket {
       loserEntry &&
       winnerEntry.seedRank > loserEntry.seedRank
     );
+    const finalistMargin = tally.leftPlayerVotes - tally.rightPlayerVotes;
+    const audienceMargin = tally.leftAudienceVotes - tally.rightAudienceVotes;
+    const crowdSwing = Boolean(
+      !isOvertime &&
+      tally.leftAudienceVotes + tally.rightAudienceVotes > 0 &&
+      ((finalistMargin > 0 && winnerSide === 'right') ||
+        (finalistMargin < 0 && winnerSide === 'left') ||
+        (finalistMargin === 0 && audienceMargin !== 0))
+    );
 
     const roundMult = this.bracketIndex + 1; // 1000, 2000, 3000
     let points = roundMult * 1000;
@@ -418,6 +472,7 @@ export class Stage2Bracket {
       pointsEarned: points,
       unanimous,
       underdog,
+      crowdSwing,
       isBracketFinal: m.isFinal,
       scoreDeltas,
       predictionPayouts,

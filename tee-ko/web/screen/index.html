@@ -21,9 +21,18 @@
       </div>
 
       <div id="room-bug" class="room-bug" hidden>
-        <span class="bug-label">JOIN</span>
-        <span id="bug-url" class="bug-url"></span>
-        <span id="bug-code" class="bug-code"></span>
+        <span id="bug-qr" class="bug-qr" aria-label="Scan QR to join"></span>
+        <div class="bug-meta">
+          <span class="bug-label">SCAN TO JOIN</span>
+          <span id="bug-code" class="bug-code"></span>
+        </div>
+      </div>
+
+      <div id="reaction-layer" class="reaction-layer" aria-hidden="true"></div>
+      <div id="challenger-toast" class="challenger-toast" hidden></div>
+
+      <div id="tutorial-overlay" class="tutorial-overlay" hidden>
+        <iframe id="tutorial-frame" title="Tee K.O. 1080p Tutorial"></iframe>
       </div>
 
       <div id="smoke-wipe" class="smoke-wipe"></div>

@@ -104,9 +104,12 @@ export class TeeKoEngine {
     this.phaseId = 1;
     this.endsAtMs = null;
     this.paused = false;
+    this.hurryUp = false;
+    this.tutorialOverlay = false;
     this.pauseRemainingMs = 0;
     this._timerHandle = null;
     this._earlyTimerHandle = null;
+    this._lastReactionAt = new Map();
 
     this.settings = {
       stage1GroupSize: 5,
@@ -160,6 +163,7 @@ export class TeeKoEngine {
     this.phase = phase;
     this.phaseId += 1;
     this.paused = false;
+    this.hurryUp = false;
     this.pauseRemainingMs = 0;
     if (durationMs !== null && onTimeout) {
       this._scheduleNext(durationMs, onTimeout);
@@ -168,6 +172,26 @@ export class TeeKoEngine {
     }
     if (cue) this.onCue(cue);
     this.onChange({ checkpoint: true });
+  }
+
+  _maybeTrimAfkTimer(doneCount, expectedCount, onTimeout) {
+    if (
+      this.hurryUp ||
+      this.paused ||
+      this.settings.fastTimers ||
+      !this.endsAtMs ||
+      expectedCount < 5
+    ) {
+      return;
+    }
+    const ratio = doneCount / expectedCount;
+    const remMs = this.endsAtMs - Date.now();
+    if (ratio >= 0.92 && doneCount < expectedCount && remMs > 5500) {
+      this.hurryUp = true;
+      this._scheduleNext(5000, onTimeout);
+      this.onCue({ type: "hurryUp" });
+      this.onChange({ checkpoint: false });
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -203,7 +227,7 @@ export class TeeKoEngine {
 
     this.players.set(playerId, player);
     this.playerOrder.push(playerId);
-    this.onCue({ type: "joinPop", playerId });
+    this.onCue({ type: "joinPop", playerId, player: this._playerBadge(playerId) });
     this.onChange({ checkpoint: false });
 
     return {
@@ -268,6 +292,7 @@ export class TeeKoEngine {
       p.role = "active";
       p.points = 0;
     }
+    this.tutorialOverlay = false;
     this.stage1 = null;
     this.stage2 = null;
 
@@ -312,6 +337,59 @@ export class TeeKoEngine {
     if (this.phase === "Lobby" || this.phase === "PostGame") return { ok: false };
     this.paused = false;
     this._advanceOnTimeout();
+    return { ok: true };
+  }
+
+  setTutorialOverlay(enabled) {
+    this.tutorialOverlay = Boolean(enabled);
+    this.onChange({ checkpoint: false });
+    return { ok: true, tutorialOverlay: this.tutorialOverlay };
+  }
+
+  kickPlayer(playerId) {
+    const p = this.players.get(playerId);
+    if (!p) return { ok: false, error: "Player not found" };
+    this.players.delete(playerId);
+    this.playerOrder = this.playerOrder.filter((id) => id !== playerId);
+    if (this.vipPlayerId === playerId) {
+      const nextVip = this.playerOrder.find((id) => this.players.has(id)) || null;
+      this.vipPlayerId = nextVip;
+      if (nextVip) this.players.get(nextVip).isVIP = true;
+    }
+    this.onChange({ checkpoint: true });
+    return { ok: true };
+  }
+
+  transferVip(playerId) {
+    const p = this.players.get(playerId);
+    if (!p) return { ok: false, error: "Player not found" };
+    for (const pl of this.players.values()) pl.isVIP = false;
+    p.isVIP = true;
+    this.vipPlayerId = playerId;
+    this.onChange({ checkpoint: true });
+    return { ok: true };
+  }
+
+  renamePlayer(playerId, newName) {
+    const p = this.players.get(playerId);
+    if (!p) return { ok: false, error: "Player not found" };
+    const clean = sanitizeText(newName, MAX_NAME_LEN, false);
+    if (!clean) return { ok: false, error: "Invalid name" };
+    p.name = clean;
+    this.onChange({ checkpoint: true });
+    return { ok: true };
+  }
+
+  sendReaction(playerId, emoji) {
+    const ALLOWED = ["🔥", "😂", "💀", "👏"];
+    if (!ALLOWED.includes(emoji)) return { ok: false, error: "Invalid reaction" };
+    const p = this.players.get(playerId);
+    if (!p) return { ok: false, error: "Not joined" };
+    const now = Date.now();
+    const last = this._lastReactionAt.get(playerId) || 0;
+    if (now - last < 750) return { ok: false, error: "Slow down" };
+    this._lastReactionAt.set(playerId, now);
+    this.onCue({ type: "reaction", emoji, senderName: p.name });
     return { ok: true };
   }
 
@@ -450,6 +528,8 @@ export class TeeKoEngine {
 
     if (this.stage1.shirts.size >= this._activePlayers().length) {
       this._finishStage1Create();
+    } else {
+      this._maybeTrimAfkTimer(this.stage1.shirts.size, this._activePlayers().length, () => this._finishStage1Create());
     }
     return { ok: true };
   }
@@ -542,6 +622,8 @@ export class TeeKoEngine {
     }).length;
     if (expectedVoters.length > 0 && votedCount >= expectedVoters.length) {
       this._finishStage1Voting();
+    } else {
+      this._maybeTrimAfkTimer(votedCount, expectedVoters.length, () => this._finishStage1Voting());
     }
     return { ok: true };
   }
@@ -743,9 +825,12 @@ export class TeeKoEngine {
     this.onCue({ type: "taskDone" });
     this.onChange({ checkpoint: false });
 
-    const allDone = this._activePlayers().every((pl) => (s2.drawProgress.get(pl.id) || 0) >= s2.drawTarget);
-    if (allDone) {
+    const active = this._activePlayers();
+    const donePlayers = active.filter((pl) => (s2.drawProgress.get(pl.id) || 0) >= s2.drawTarget).length;
+    if (donePlayers >= active.length) {
       this._finishStage2Draw();
+    } else {
+      this._maybeTrimAfkTimer(donePlayers, active.length, () => this._finishStage2Draw());
     }
     return { ok: true, completed: done + 1, target: s2.drawTarget };
   }
@@ -814,9 +899,12 @@ export class TeeKoEngine {
     this.onCue({ type: "taskDone" });
     this.onChange({ checkpoint: false });
 
-    const allDone = this._activePlayers().every((pl) => (s2.sloganProgress.get(pl.id) || 0) >= s2.sloganTarget);
-    if (allDone) {
+    const active = this._activePlayers();
+    const donePlayers = active.filter((pl) => (s2.sloganProgress.get(pl.id) || 0) >= s2.sloganTarget).length;
+    if (donePlayers >= active.length) {
       this._finishStage2Slogans();
+    } else {
+      this._maybeTrimAfkTimer(donePlayers, active.length, () => this._finishStage2Slogans());
     }
     return { ok: true, completed: done + 1, target: s2.sloganTarget };
   }
@@ -908,6 +996,8 @@ export class TeeKoEngine {
 
     if (s2.assembledShirts.size >= this._activePlayers().length) {
       this._finishStage2Assemble();
+    } else {
+      this._maybeTrimAfkTimer(s2.assembledShirts.size, this._activePlayers().length, () => this._finishStage2Assemble());
     }
     return { ok: true };
   }
@@ -1380,6 +1470,8 @@ export class TeeKoEngine {
       phaseId: this.phaseId,
       endsAtMs: this.endsAtMs,
       paused: this.paused,
+      hurryUp: this.hurryUp,
+      tutorialOverlay: this.tutorialOverlay,
       totalPlayers: this.players.size,
       activeCount: active.length,
       audienceCount,
@@ -1407,7 +1499,7 @@ export class TeeKoEngine {
         votableCount,
         votesIn,
         runoffCount: s1.runoffBallots.size,
-        spotlightShirts: s1.spotlightShirts.slice(0, 12),
+        spotlightShirts: s1.spotlightShirts.slice(0, 24),
         waveWinners: s1.waveWinners.slice(0, 32),
       };
       return base;
@@ -1456,6 +1548,8 @@ export class TeeKoEngine {
             ? {
                 ...g.lastResult,
                 winDesigner: this._playerBadge(g.lastResult.winShirt.designerId),
+                winArtist: this._playerBadge(g.lastResult.winShirt.artistId),
+                winAuthor: this._playerBadge(g.lastResult.winShirt.authorId),
               }
             : null,
         };
@@ -1486,6 +1580,9 @@ export class TeeKoEngine {
           author: this._playerBadge(s2.champion.authorId),
         };
       }
+      if (this.phase === "S2_RoundEnding") {
+        base.stage2.leaderboard = this.leaderboard;
+      }
       if (this.phase === "PostGame") {
         base.stage2.gallery = s2.allGameShirts
           .slice()
@@ -1508,6 +1605,7 @@ export class TeeKoEngine {
       phaseId: this.phaseId,
       endsAtMs: this.endsAtMs,
       paused: this.paused,
+      hurryUp: this.hurryUp,
       player: this._playerBadge(playerId),
       activeCount,
       totalPlayers: this.players.size,
@@ -1622,6 +1720,11 @@ export class TeeKoEngine {
             ? g.votesFinalists.get(playerId) || null
             : g.votesAudience.get(playerId) || null,
         };
+      } else if (this.phase === "PostGame") {
+        const own = s2.allGameShirts
+          .filter((sh) => sh.designerId === playerId || sh.artistId === playerId || sh.authorId === playerId)
+          .sort((a, b) => b.wins - a.wins);
+        view.favoriteShirt = own[0] || s2.champion || s2.allGameShirts[0] || null;
       }
     }
     return view;
@@ -1629,27 +1732,40 @@ export class TeeKoEngine {
 
   getHostView() {
     const selfies = [];
-    for (const p of this.players.values()) {
+    const players = [];
+    for (const id of this.playerOrder) {
+      const p = this.players.get(id);
+      if (!p) continue;
+      players.push(this._playerBadge(id));
       if (p.avatarHash) {
         selfies.push({ playerId: p.id, name: p.name, avatarHash: p.avatarHash, avatarId: p.avatarId });
       }
     }
+    const f = this.stage2?.gauntlet?.fighters || null;
     return {
       roomCode: this.roomCode,
       phase: this.phase,
       phaseId: this.phaseId,
       paused: this.paused,
+      hurryUp: this.hurryUp,
+      tutorialOverlay: this.tutorialOverlay,
       endsAtMs: this.endsAtMs,
       totalPlayers: this.players.size,
       activeCount: this._activePlayers().length,
       settings: this.settings,
       selfies,
+      players,
       canCensor: Boolean(
-        (this.phase === "S2_BattleIntro" || this.phase === "S2_BattleVote" || this.phase === "S2_BattleResult") &&
-          this.stage2?.gauntlet?.fighters
+        (this.phase === "S2_BattleIntro" || this.phase === "S2_BattleVote" || this.phase === "S2_BattleResult") && f
       ),
-      leftCensored: Boolean(this.stage2?.gauntlet?.fighters?.left?.censored),
-      rightCensored: Boolean(this.stage2?.gauntlet?.fighters?.right?.censored),
+      battleFighters: f
+        ? {
+            left: { ...f.left, designerName: this.players.get(f.left.designerId)?.name || "Dojo" },
+            right: { ...f.right, designerName: this.players.get(f.right.designerId)?.name || "Dojo" },
+          }
+        : null,
+      leftCensored: Boolean(f?.left?.censored),
+      rightCensored: Boolean(f?.right?.censored),
     };
   }
 

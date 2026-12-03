@@ -7,7 +7,7 @@ function esc(s) {
   return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function renderBracketTree(stageEl, tree) {
+export function renderBracketTree(stageEl, tree, { hideAnswers = false } = {}) {
   if (!tree) return;
   const W = 1208;
   const H = 522;
@@ -45,10 +45,16 @@ export function renderBracketTree(stageEl, tree) {
       const rightWon = match.winnerEntryId && match.winnerEntryId === match.rightEntryId;
 
       const fontSize = boxH < 28 ? 10 : boxH < 40 ? 12 : 14;
+      const lineH = boxH < 30 ? '1.04' : '1.18';
+      const padBox = boxH < 30 ? '1px 8px' : '3px 10px';
+      const leftLabel = hideAnswers ? (le?.text ? '✓ ÎNSCRIS' : 'SCRIE…') : (le ? le.text : 'TBD');
+      const rightLabel = hideAnswers ? (re?.text ? '✓ ÎNSCRIS' : 'SCRIE…') : (re ? re.text : 'TBD');
+      const leftCol = hideAnswers ? (le?.text ? '#3CFFA0' : 'rgba(255,255,255,0.42)') : (leftWon ? '#FFEB00' : '#FF9FD6');
+      const rightCol = hideAnswers ? (re?.text ? '#3CFFA0' : 'rgba(255,255,255,0.42)') : (rightWon ? '#FFEB00' : '#8EE5FF');
       nodesHtml += `
-        <div class="b-node ${isCur ? 'active' : ''}" style="position:absolute;left:${cx - boxW / 2}px;top:${cy - boxH / 2}px;width:${boxW}px;height:${boxH}px;background:${isCur ? 'linear-gradient(135deg, rgba(223,79,167,0.42), rgba(14,6,44,0.96))' : 'rgba(13,6,42,0.95)'};border:${isCur ? '2.5px solid #FFEB00' : '2px solid rgba(0,153,255,0.62)'};border-radius:10px;padding:3px 10px;display:flex;flex-direction:column;justify-content:center;font-family:var(--font-body);font-size:${fontSize}px;line-height:1.18;overflow:hidden;box-shadow:${isCur ? '0 0 22px rgba(255,235,0,0.55)' : '0 4px 14px rgba(0,0,0,0.55)'};">
-          <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${leftWon ? '#FFEB00' : '#FF9FD6'};">${esc(le ? le.text : 'TBD')}</div>
-          <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${rightWon ? '#FFEB00' : '#8EE5FF'};">${esc(re ? re.text : 'TBD')}</div>
+        <div class="b-node ${isCur ? 'active' : ''}" style="position:absolute;left:${cx - boxW / 2}px;top:${cy - boxH / 2}px;width:${boxW}px;height:${boxH}px;background:${isCur ? 'linear-gradient(135deg, rgba(223,79,167,0.42), rgba(14,6,44,0.96))' : 'rgba(13,6,42,0.95)'};border:${isCur ? '2.5px solid #FFEB00' : '2px solid rgba(0,153,255,0.62)'};border-radius:10px;padding:${padBox};display:flex;flex-direction:column;justify-content:center;font-family:var(--font-body);font-size:${fontSize}px;line-height:${lineH};overflow:hidden;box-shadow:${isCur ? '0 0 22px rgba(255,235,0,0.55)' : '0 4px 14px rgba(0,0,0,0.55)'};">
+          <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${leftCol};">${esc(leftLabel)}</div>
+          <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${rightCol};">${esc(rightLabel)}</div>
         </div>
       `;
 

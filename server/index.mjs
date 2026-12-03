@@ -22,6 +22,7 @@ import { encodeEnvelope, parseClientMessage } from './protocol.mjs';
 import { generateQrSvg } from './qr.mjs';
 import { createTunnelManager, CLOUDFLARED_INSTALL_HINT } from './tunnel.mjs';
 import { TournamentEngine, PHASES } from './engine/tournament.mjs';
+import { BotManager } from './bots.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -204,9 +205,14 @@ export function createServer(cliOpts = {}) {
       if (phase !== PHASES.STAGE2_OVERTIME && tapQuota.size > 0) {
         tapQuota.clear();
       }
+      bots.onPhaseChange(phase);
       broadcastState();
       engine.saveCheckpointAsync(CHECKPOINT_PATH);
     },
+  });
+
+  const bots = new BotManager(engine, {
+    onUpdate: () => markScreenDirty(),
   });
 
   if (cliOpts.resume && fs.existsSync(CHECKPOINT_PATH)) {
@@ -247,6 +253,7 @@ export function createServer(cliOpts = {}) {
   function getEnrichedBigScreenSnapshot() {
     const snap = engine.getBigScreenSnapshot();
     snap.hosting = getHostingInfo();
+    snap.botCount = bots.getBotIds().length;
     return snap;
   }
 
@@ -399,6 +406,7 @@ export function createServer(cliOpts = {}) {
         wsClients: wss.clients.size,
         phase: engine.phase,
         playerCount: engine.players.size,
+        language: engine.settings.language || 'ro',
       });
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(body);
@@ -714,7 +722,11 @@ export function createServer(cliOpts = {}) {
       }
 
       if (msg.t === 'HOST_COMMAND') {
-        if (ws.role !== 'host' && !(ws.role === 'player' && engine.players.get(ws.playerId)?.isVip && msg.d.cmd === 'START_GAME')) {
+        const isVipAllowed =
+          ws.role === 'player' &&
+          engine.players.get(ws.playerId)?.isVip &&
+          (msg.d.cmd === 'START_GAME' || msg.d.cmd === 'PLAY_AGAIN');
+        if (ws.role !== 'host' && !isVipAllowed) {
           ws.send(encodeEnvelope('ERROR', { code: 'UNAUTHORIZED', message: 'Host privileges required.' }, nextSeq()));
           return;
         }
@@ -722,6 +734,15 @@ export function createServer(cliOpts = {}) {
         if (cmd === 'START_GAME') {
           const res = engine.startGame();
           if (!res.ok) ws.send(encodeEnvelope('ERROR', { code: 'START_FAIL', message: res.message }, nextSeq()));
+        } else if (cmd === 'PLAY_AGAIN') {
+          engine.playAgainSamePlayers();
+        } else if (cmd === 'SPAWN_BOTS') {
+          const res = bots.spawn(msg.d.count);
+          if (!res.ok) ws.send(encodeEnvelope('ERROR', { code: 'BOT_ERROR', message: res.message }, nextSeq()));
+          else broadcastScreenAndHost();
+        } else if (cmd === 'CLEAR_BOTS') {
+          bots.clear();
+          broadcastScreenAndHost();
         } else if (cmd === 'PAUSE') {
           engine.setPaused(true);
         } else if (cmd === 'RESUME') {
@@ -763,6 +784,12 @@ export function createServer(cliOpts = {}) {
             engine.settings.familyFriendly = s.familyFriendly;
             engine.promptsDeck.setAllowExplicit(!s.familyFriendly);
           }
+          if (s.language === 'ro' || s.language === 'en') {
+            engine.settings.language = s.language;
+          }
+          if (typeof s.sfxOnly === 'boolean') {
+            engine.settings.sfxOnly = s.sfxOnly;
+          }
           if (s.targetGroupSize) engine.settings.targetGroupSize = Math.max(2, Math.min(6, Number(s.targetGroupSize)));
           if (s.stage2Threshold) engine.settings.stage2Threshold = Number(s.stage2Threshold);
           if (s.stage2Brackets) engine.settings.stage2Brackets = Math.max(1, Math.min(3, Number(s.stage2Brackets)));
@@ -771,7 +798,7 @@ export function createServer(cliOpts = {}) {
             const nextCap = Number(s.maxConnections);
             if (Number.isFinite(nextCap)) maxConnections = Math.max(10, Math.min(500, Math.floor(nextCap)));
           }
-          broadcastScreenAndHost();
+          broadcastState();
         }
         return;
       }
@@ -876,6 +903,20 @@ export function createServer(cliOpts = {}) {
           ws.send(encodeEnvelope('ERROR', { code: res.code, message: res.message }, nextSeq()));
         } else {
           sendPlayerView(pid);
+          markScreenDirty();
+        }
+      } else if (msg.t === 'AUDIENCE_GUESS') {
+        const res = engine.handleAudienceGuess(pid, msg.d.choice);
+        if (!res.ok) {
+          ws.send(encodeEnvelope('ERROR', { code: res.code, message: res.message }, nextSeq()));
+        } else {
+          sendPlayerView(pid);
+          markScreenDirty();
+        }
+      } else if (msg.t === 'HYPE_PULSE') {
+        const res = engine.handleHypePulse(pid, msg.d.kind);
+        if (res.ok) {
+          markScreenDirty();
         }
       }
     });
@@ -968,6 +1009,7 @@ export function createServer(cliOpts = {}) {
       elMonitor.disable();
       clearInterval(screenFlushTimer);
       clearInterval(pingSweepTimer);
+      bots.destroy();
       engine.destroy();
       await tunnel.stop();
       if (mdnsProc) {

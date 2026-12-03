@@ -83,6 +83,8 @@ export class TournamentEngine {
 
     this.settings = {
       familyFriendly: true,
+      language: 'ro',
+      sfxOnly: true,
       targetGroupSize: 5,
       stage2Threshold: 32,
       stage2Target: 16,
@@ -133,6 +135,10 @@ export class TournamentEngine {
     this.stage2BracketIndex = 0;
     this.stage2Bracket = null;
     this.lastMatchupResult = null;
+    this.lockInActive = false;
+    this.stage2AudienceChallenge = null;
+    this.stage2AudienceGuesses = new Map();
+    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, total: 0 };
     this.endStats = null;
 
     this._timer = null;
@@ -464,9 +470,32 @@ export class TournamentEngine {
       audienceWeight: this.settings.audienceWeight,
       rng: this.rng,
     });
+    // Prepare interactive Audience VIP mini-quiz & crowd hype for STAGE2_WRITING (prevents 55s idle wait)
+    this.stage2AudienceGuesses = new Map();
+    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, total: 0 };
+    const quizPrompt = this.promptsDeck.draw();
+    const rawOpts = Array.from(new Set([
+      ...(quizPrompt?.hint ? [quizPrompt.hint] : []),
+      ...(Array.isArray(quizPrompt?.decoys) ? quizPrompt.decoys : []),
+    ])).slice(0, 4);
+    this.stage2AudienceChallenge = quizPrompt?.hint && rawOpts.length >= 2
+      ? {
+          prompt: quizPrompt.prompt,
+          answer: quizPrompt.hint,
+          options: shuffleInPlace(rawOpts, this.rng),
+        }
+      : null;
+
     // Ensure wildcard slots promoted in Stage 2 count cleanly as finalists if used, or stay Decoy-less
     this.phase = PHASES.STAGE2_WRITING;
-    this._scheduleNext(this.settings.timers.s2WriteMs, () => this._beginStage2Predict());
+    this._scheduleNext(this.settings.timers.s2WriteMs, () => {
+      if (this.stage2BracketIndex === 0) {
+        this._beginStage2Predict();
+      } else {
+        this.stage2Bracket.fillMissingWithDecoys();
+        this._beginStage2NextRound();
+      }
+    });
     this.onPhaseChange(this.phase);
   }
 
@@ -498,8 +527,15 @@ export class TournamentEngine {
   }
 
   _beginMatchupVote() {
+    this.lockInActive = false;
     this.phase = PHASES.STAGE2_MATCHUP_VOTE;
-    this._scheduleNext(this.settings.timers.s2MatchVoteMs, () => this._finishMatchupVote());
+    const m = this.stage2Bracket?.getCurrentMatchup();
+    let voteMs = this.settings.timers.s2MatchVoteMs;
+    if (voteMs === 15000 && m) {
+      if (m.roundName === 'ROUND OF 16') voteMs = 11000;
+      else if (m.roundName === 'QUARTERFINALS') voteMs = 13000;
+    }
+    this._scheduleNext(voteMs, () => this._finishMatchupVote());
     this._tickInterval = setInterval(() => {
       const t = this.stage2Bracket.computeMatchupTally(undefined, false);
       if (t) this.onEmit('VOTE_LIVE_TICK', t);
@@ -518,6 +554,7 @@ export class TournamentEngine {
   }
 
   _beginOvertime() {
+    this.lockInActive = false;
     this.phase = PHASES.STAGE2_OVERTIME;
     this._scheduleNext(this.settings.timers.s2OvertimeMs, () => {
       const res = this.stage2Bracket.resolveCurrentMatchup(true);
@@ -531,6 +568,7 @@ export class TournamentEngine {
   }
 
   _applyMatchupResult(res) {
+    this.lockInActive = false;
     for (const [pid, pts] of res.scoreDeltas.entries()) {
       const p = this.players.get(pid);
       if (p) {
@@ -613,9 +651,101 @@ export class TournamentEngine {
       return res;
     }
     if (this.phase === PHASES.STAGE2_MATCHUP_VOTE && this.stage2Bracket) {
-      return this.stage2Bracket.castVote(playerId, payload.side);
+      const res = this.stage2Bracket.castVote(playerId, payload.side);
+      if (res.ok && this.stage2Bracket.allVoted(this.getConnectedSet())) {
+        // Lock in 3 seconds after the last vote/modification once everyone has voted
+        this.lockInActive = true;
+        const lockDelayMs = Math.min(3000, this.settings.timers.s2MatchVoteMs);
+        this._scheduleNext(lockDelayMs, () => this._finishMatchupVote());
+        this.onEmit('TIMER_SYNC', { phaseEndsAt: this.phaseEndsAt, paused: this.paused, lockIn: true });
+      }
+      return res;
     }
     return { ok: false, code: 'WRONG_PHASE', message: 'Voting is closed.' };
+  }
+
+  handleAudienceGuess(playerId, choice) {
+    if (this.phase === PHASES.STAGE2_WRITING && this.stage2Bracket && this.stage2AudienceChallenge) {
+      if ((this.stage2Bracket.assignments.get(playerId) || []).length > 0) {
+        return { ok: false, code: 'NOT_AUDIENCE', message: 'Finalists write entries in this phase.' };
+      }
+      if (this.stage2AudienceGuesses.has(playerId)) {
+        return { ok: false, code: 'ALREADY_GUESSED', message: 'Already locked in.' };
+      }
+      const clean = String(choice || '').trim();
+      if (!this.stage2AudienceChallenge.options.includes(clean)) {
+        return { ok: false, code: 'INVALID_CHOICE', message: 'Invalid option.' };
+      }
+      const correct = clean === this.stage2AudienceChallenge.answer;
+      this.stage2AudienceGuesses.set(playerId, { choice: clean, correct });
+      const bonus = correct ? 250 : 0;
+      if (bonus > 0) {
+        const p = this.players.get(playerId);
+        if (p) {
+          p.score += bonus;
+          this._leaderboardDirty = true;
+        }
+      }
+      return { ok: true, correct, bonus };
+    }
+    if (this.phase !== PHASES.STAGE1_WRITING || !this.stage1Wave) {
+      return { ok: false, code: 'WRONG_PHASE', message: 'Mini-quiz is closed.' };
+    }
+    const res = this.stage1Wave.submitAudienceGuess(playerId, choice);
+    if (res.ok && res.bonus > 0) {
+      const p = this.players.get(playerId);
+      if (p) {
+        p.score += res.bonus;
+        this._leaderboardDirty = true;
+      }
+    }
+    return res;
+  }
+
+  handleHypePulse(playerId, kind = 'fire') {
+    if (this.phase !== PHASES.STAGE1_WRITING && this.phase !== PHASES.STAGE2_WRITING) {
+      return { ok: false };
+    }
+    const k = kind === 'zap' || kind === 'laugh' ? kind : 'fire';
+    this.stage2Hype[k]++;
+    this.stage2Hype.total++;
+    return { ok: true, hype: { ...this.stage2Hype } };
+  }
+
+  playAgainSamePlayers() {
+    if (this._timer) clearTimeout(this._timer);
+    if (this._tickInterval) clearInterval(this._tickInterval);
+    if (this._overtimeTickInterval) clearInterval(this._overtimeTickInterval);
+    this._timer = null;
+    this._tickInterval = null;
+    this._overtimeTickInterval = null;
+
+    this.phase = PHASES.LOBBY;
+    this.paused = false;
+    this.phaseEndsAt = 0;
+    this.remainingOnPauseMs = 0;
+    this.stage1WaveNum = 0;
+    this.stage1Wave = null;
+    this.stage1LastResult = null;
+    this.activePoolIds = [];
+    this.wildcardIds = [];
+    this.stage2BracketIndex = 0;
+    this.stage2Bracket = null;
+    this.lastMatchupResult = null;
+    this.lockInActive = false;
+    this.stage2AudienceChallenge = null;
+    this.stage2AudienceGuesses = new Map();
+    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, total: 0 };
+    this.endStats = null;
+
+    for (const p of this.players.values()) {
+      p.score = 0;
+      p.wins = 0;
+      p.role = 'PLAYER';
+    }
+    this._leaderboardDirty = true;
+    this.onPhaseChange(this.phase);
+    return { ok: true };
   }
 
   handleOvertimeTap(playerId, side, count = 1) {
@@ -677,6 +807,7 @@ export class TournamentEngine {
       phase: this.phase,
       phaseEndsAt: this.phaseEndsAt,
       paused: this.paused,
+      language: this.settings.language || 'ro',
       player: {
         id: p.id,
         name: p.name,
@@ -696,10 +827,13 @@ export class TournamentEngine {
         waveNumber: this.stage1WaveNum,
         groupId: g?.id || null,
         groupSize: g?.memberIds.length || 0,
+        submittedCount: g ? g.entries.filter((e) => !e.isDecoy).length : 0,
         prompt: g ? g.prompt.prompt : null,
         hint: g?.prompt?.hint || null,
         submitted: Boolean(already),
         isBonusJudge: !g,
+        audienceChallenge: !g ? this.stage1Wave.getAudienceChallengeFor(playerId) : null,
+        hypeCount: this.stage2Hype.total,
       };
     } else if (this.phase === PHASES.STAGE1_VOTING && this.stage1Wave) {
       base.stage1 = {
@@ -719,19 +853,30 @@ export class TournamentEngine {
       if (this.phase === PHASES.STAGE2_WRITING) {
         const slots = this.stage2Bracket.assignments.get(playerId) || [];
         const pending = slots.filter((s) => this.stage2Bracket.slots[s].text === null).length;
+        const audPrev = this.stage2AudienceGuesses.get(playerId) || null;
         base.stage2 = {
           bracketName: this.stage2Bracket.bracketName,
           prompt: this.stage2Bracket.basePrompt.prompt,
           hint: this.stage2Bracket.basePrompt.hint || null,
           isContestant: slots.length > 0,
           pendingSlots: pending,
+          hypeCount: this.stage2Hype.total,
+          audienceChallenge: slots.length === 0 && this.stage2AudienceChallenge
+            ? {
+                prompt: this.stage2AudienceChallenge.prompt,
+                options: this.stage2AudienceChallenge.options,
+                picked: audPrev?.choice || null,
+                correct: audPrev ? audPrev.correct : null,
+                answer: audPrev ? this.stage2AudienceChallenge.answer : null,
+              }
+            : null,
         };
       } else if (this.phase === PHASES.STAGE2_PREDICT) {
         base.stage2 = {
           bracketName: this.stage2Bracket.bracketName,
           contenders: Array.from(this.stage2Bracket.entries.values())
             .filter((e) => e.text)
-            .map((e) => ({ id: e.id, text: e.text, isDecoy: e.isDecoy })),
+            .map((e) => ({ id: e.id, text: e.text, isDecoy: e.isDecoy, isOwn: e.authorId === playerId })),
           pickedEntryId: this.stage2Bracket.predictions.get(playerId) || null,
         };
       } else if (
@@ -755,6 +900,27 @@ export class TournamentEngine {
           lockReason: perm.reason,
           isAudience: perm.isAudience,
           votedSide: curVote?.side || null,
+          lockIn: this.lockInActive,
+        };
+      } else if (this.phase === PHASES.STAGE2_MATCHUP_RESULT && this.lastMatchupResult) {
+        const lr = this.lastMatchupResult;
+        const predBonus = lr.predictionPayouts?.get(playerId) || 0;
+        const wonMatchup = lr.winnerEntry?.authorId === playerId;
+        const lostMatchup = lr.loserEntry?.authorId === playerId;
+        base.stage2 = {
+          bracketName: this.stage2Bracket.bracketName,
+          lastResult: {
+            wonMatchup,
+            lostMatchup,
+            winnerName: lr.winnerEntry?.authorName || (lr.winnerEntry?.isDecoy ? 'BOT DECOY' : 'CHAMP'),
+            winnerText: lr.winnerEntry?.text || '',
+            pointsEarned: wonMatchup ? lr.pointsEarned : 0,
+            predictionHit: predBonus > 0,
+            predictionBonus: predBonus,
+            underdog: lr.underdog,
+            unanimous: lr.unanimous,
+            isBracketFinal: lr.isBracketFinal,
+          },
         };
       }
     }
@@ -771,8 +937,11 @@ export class TournamentEngine {
       playerCount: this.players.size,
       connectedCount: this.getConnectedSet().size,
       activeCount: this.activePoolIds.length,
+      audienceCount: Math.max(0, this.players.size - this.activePoolIds.length),
       settings: {
         familyFriendly: this.settings.familyFriendly,
+        language: this.settings.language || 'ro',
+        sfxOnly: this.settings.sfxOnly !== false,
         targetGroupSize: this.settings.targetGroupSize,
         stage2Threshold: this.settings.stage2Threshold,
         stage2Target: this.settings.stage2Target,
@@ -780,7 +949,7 @@ export class TournamentEngine {
         audienceWeight: this.settings.audienceWeight,
       },
       rosterPreview: Array.from(this.players.values())
-        .slice(-36)
+        .slice(-150)
         .map((p) => ({
           id: p.id,
           name: p.name,
@@ -826,6 +995,8 @@ export class TournamentEngine {
       const re = m ? this.stage2Bracket.entries.get(m.rightEntryId) : null;
       snap.stage2 = {
         tree: this.stage2Bracket.serializeTree(),
+        lockIn: this.lockInActive,
+        hype: { ...this.stage2Hype },
         currentMatchup: m
           ? {
               id: m.id,
@@ -874,6 +1045,7 @@ export class TournamentEngine {
               pointsEarned: this.lastMatchupResult.pointsEarned,
               unanimous: this.lastMatchupResult.unanimous,
               underdog: this.lastMatchupResult.underdog,
+              crowdSwing: Boolean(this.lastMatchupResult.crowdSwing),
               isBracketFinal: this.lastMatchupResult.isBracketFinal,
               predictionWinnersCount: this.lastMatchupResult.predictionPayouts.size,
             }

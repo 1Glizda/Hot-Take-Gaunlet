@@ -276,6 +276,12 @@ html, body {
   cursor: pointer;
 }
 .ctrl-btn.on { background: var(--mint); color: #051A10; border-color: var(--mint); }
+.ctrl-btn.unlock-pulse {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(255, 235, 0, 0.14);
+  animation: pulseSoft 1.5s ease-in-out infinite;
+}
 
 /* Safe-Zone View Container */
 .view {
@@ -408,6 +414,39 @@ html, body {
   overflow: hidden;
   align-content: start;
 }
+.lobby-roster.dense {
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+.lobby-roster.dense .player-tile {
+  padding: 4px 3px 3px;
+  border-radius: 8px;
+}
+.lobby-roster.dense .player-tile img {
+  width: 30px;
+  height: 30px;
+}
+.lobby-roster.dense .player-tile .pname {
+  font-size: 9px;
+  margin-top: 2px;
+}
+.lobby-roster.ultra-dense {
+  grid-template-columns: repeat(15, 1fr);
+  gap: 3px;
+}
+.lobby-roster.ultra-dense .player-tile {
+  padding: 2px 1px;
+  border-radius: 5px;
+  border-width: 1px;
+}
+.lobby-roster.ultra-dense .player-tile img {
+  width: 21px;
+  height: 21px;
+}
+.lobby-roster.ultra-dense .player-tile .pname {
+  font-size: 7.5px;
+  margin-top: 1px;
+}
 .player-tile {
   background: linear-gradient(180deg, rgba(36, 16, 88, 0.88), rgba(14, 6, 40, 0.94));
   border: 2px solid rgba(0, 250, 255, 0.42);
@@ -475,8 +514,27 @@ html, body {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 10px;
-  max-height: 506px;
+  max-height: 520px;
   overflow: hidden;
+}
+.s1-grid.pods-dense {
+  gap: 6px;
+}
+.s1-grid.pods-dense .pod-card {
+  padding: 6px 8px;
+  border-radius: 9px;
+}
+.s1-grid.pods-dense .pod-top {
+  font-size: 13px;
+}
+.s1-grid.pods-dense .pod-prompt {
+  font-size: 11.5px;
+  height: 27px;
+  margin: 3px 0 5px;
+  line-height: 1.18;
+}
+.s1-grid.pods-dense .pod-bar {
+  height: 6px;
 }
 .pod-card {
   position: relative;
@@ -576,6 +634,20 @@ html, body {
 
 /* ==================== 4. STAGE 2 BRACKET TREE + PREDICTION TABLE + BLIND TWIST ==================== */
 .b-hdr { text-align: center; margin-bottom: 10px; }
+.b-hdr-top { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.b-crowd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: rgba(0, 250, 255, 0.14);
+  border: 2px solid var(--cyan-neon);
+  color: var(--cyan-neon);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
 .b-badge {
   display: inline-block;
   background: linear-gradient(135deg, var(--pink-beam), #A91568);
@@ -665,6 +737,26 @@ html, body {
   border-radius: 16px;
   padding: 10px 26px 12px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+}
+.m-bar-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.m-lockin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 235, 0, 0.2);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  padding: 3px 14px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  animation: urgentPulse 0.6s ease-in-out infinite;
 }
 .m-round-tag {
   display: inline-block;
