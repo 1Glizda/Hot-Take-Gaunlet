@@ -1,27 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ro">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BRACKETEERING — Host Admin</title>
-  <link rel="stylesheet" href="/host/host.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D091F" />
+  <title>Bracketeering | Host Console</title>
+  <link rel="stylesheet" href="/host/host.css?v=20261211" />
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div>
-        <h1>BRACKETEERING HOST ADMIN</h1>
+      <div class="brand-col">
+        <h1>BRACKETEERING HOST DECK</h1>
         <div id="sub-meta" class="meta">Not authenticated</div>
       </div>
       <div class="top-pills">
         <div id="mode-pill" class="mode-pill lan">OFFLINE LAN</div>
+        <div id="cap-pill" class="cap-pill">WS 0 / 200</div>
         <div id="room-pill" class="room-pill">----</div>
       </div>
     </header>
 
-    <section id="login-card" class="card">
-      <h2>Enter Host PIN</h2>
-      <p class="hint">Check the server startup terminal for the 4-digit Host PIN.</p>
+    <section id="login-card" class="card login-card">
+      <h2>Unlock Host Console</h2>
+      <p class="hint">Enter the 4-digit Host PIN shown in the server terminal.</p>
       <form id="pin-form" class="row">
         <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" required />
         <button type="submit" class="btn primary">UNLOCK</button>
@@ -32,137 +34,147 @@
     <div id="dash" class="hidden">
       <div id="dash-err" class="banner-err hidden"></div>
 
-      <section class="card hosting-card">
-        <div class="hosting-hdr">
-          <div>
-            <h2>Hosting Mode &amp; Access Control</h2>
-            <div id="hosting-sub" class="hint">100% Offline LAN default — zero external network requests.</div>
-          </div>
-          <div id="cap-pill" class="cap-pill">WS 0 / 200</div>
-        </div>
-
-        <div class="hosting-controls">
-          <div class="mode-toggle" role="group" aria-label="Hosting mode">
-            <button id="btn-mode-lan" type="button" class="toggle-btn active">OFFLINE LAN (DEFAULT)</button>
-            <button id="btn-mode-internet" type="button" class="toggle-btn">INTERNET (CLOUDFLARE TUNNEL)</button>
-          </div>
-          <button id="btn-lock-lobby" type="button" class="btn warn">LOCK LOBBY</button>
-        </div>
-
-        <div class="join-box">
-          <div>
-            <span class="join-lbl" id="hosting-url-lbl">ACTIVE JOIN LINK</span>
-            <code id="hosting-join-url" class="join-url">Loading…</code>
-          </div>
-          <button id="btn-copy-join" type="button" class="btn primary">COPY LINK</button>
-        </div>
-
-        <div id="tunnel-hint" class="install-hint hidden"></div>
-      </section>
-
-      <div class="grid">
+      <!-- ROW 1: LIVE DIRECTOR DESK (ABOVE THE FOLD) -->
+      <div class="desk-grid">
         <section class="card">
-          <h2>Tournament Controls</h2>
+          <div class="module-hdr">
+            <h2>Show Transport</h2>
+            <a href="/tutorial/" target="_blank" rel="noopener" class="btn sm">TUTORIAL</a>
+          </div>
+          <div class="kpi-phase">
+            <span class="lbl">Current Phase</span>
+            <strong id="k-phase">LOBBY</strong>
+          </div>
           <div class="kpi-row">
-            <div class="kpi"><span class="lbl">Phase</span><strong id="k-phase">LOBBY</strong></div>
             <div class="kpi"><span class="lbl">Players</span><strong id="k-players">0</strong></div>
             <div class="kpi"><span class="lbl">Connected</span><strong id="k-conn">0</strong></div>
             <div class="kpi"><span class="lbl">Active Pool</span><strong id="k-active">0</strong></div>
           </div>
-          <div class="btn-row">
+          <div class="transport-primary">
             <button id="btn-start" class="btn go">START GAME</button>
-            <button id="btn-play-again" class="btn primary">PLAY AGAIN (KEEP PLAYERS)</button>
             <button id="btn-pause" class="btn warn">PAUSE</button>
+          </div>
+          <div class="transport-secondary">
             <button id="btn-extend" class="btn">+15s TIMER</button>
             <button id="btn-skip" class="btn danger">SKIP PHASE</button>
-            <a href="/tutorial/" target="_blank" rel="noopener" class="btn" style="text-decoration:none;text-align:center;">TUTORIAL</a>
+            <button id="btn-play-again" class="btn primary">PLAY AGAIN</button>
           </div>
         </section>
 
         <section class="card">
-          <h2>Match Settings</h2>
-          <div class="form-grid">
-            <label>Stage 1 Pod Size
-              <select id="s-pod">
-                <option value="4">4 players</option>
-                <option value="5" selected>5 players (150→30)</option>
-                <option value="6">6 players</option>
-              </select>
-            </label>
-            <label>Stage 2 Threshold
-              <select id="s-thresh">
-                <option value="16">&le; 16 players</option>
-                <option value="32" selected>&le; 32 players</option>
-              </select>
-            </label>
-            <label>Stage 2 Brackets
-              <select id="s-brackets">
-                <option value="1">1 Quick Bracket</option>
-                <option value="2">2 Brackets (Normal + Blind)</option>
-                <option value="3" selected>3 Brackets (Classic Full Game)</option>
-              </select>
-            </label>
-            <label>Audience Weight
-              <select id="s-aud">
-                <option value="0">0% (Stage 1 only)</option>
-                <option value="0.2">20%</option>
-                <option value="0.3" selected>30% (Normalized Default)</option>
-                <option value="0.5">50%</option>
-                <option value="classic">Classic 1:1 (Raw sum)</option>
-              </select>
-            </label>
-            <label>UI Language
-              <select id="s-lang">
-                <option value="ro" selected>Română (RO)</option>
-                <option value="en">English (EN)</option>
-              </select>
-            </label>
-            <label>Max Connections Cap
-              <input id="s-max-conn" type="number" min="10" max="500" value="200" />
-            </label>
-            <label class="chk">
-              <input id="s-sfx-only" type="checkbox" checked /> SFX Only (Mute English Host VO)
-            </label>
-            <label class="chk">
-              <input id="s-family" type="checkbox" checked /> Family-Friendly Prompts Only
-            </label>
+          <div class="module-hdr">
+            <h2>Broadcast Access</h2>
+            <button id="btn-lock-lobby" type="button" class="btn warn sm">LOCK LOBBY</button>
           </div>
-          <button id="btn-save-settings" class="btn primary">APPLY SETTINGS</button>
+          <p id="hosting-sub" class="hint module-sub">100% Offline LAN default, zero external network requests.</p>
+
+          <div class="mode-toggle" role="group" aria-label="Hosting mode">
+            <button id="btn-mode-lan" type="button" class="toggle-btn active">OFFLINE LAN</button>
+            <button id="btn-mode-internet" type="button" class="toggle-btn">INTERNET TUNNEL</button>
+          </div>
+
+          <div class="join-box">
+            <div class="join-meta">
+              <span class="join-lbl" id="hosting-url-lbl">ACTIVE JOIN LINK</span>
+              <code id="hosting-join-url" class="join-url">Loading…</code>
+            </div>
+            <button id="btn-copy-join" type="button" class="btn primary">COPY LINK</button>
+          </div>
+
+          <div id="tunnel-hint" class="install-hint hidden"></div>
         </section>
       </div>
 
-      <section class="card">
-        <div class="hosting-hdr">
-          <div>
-            <h2>Solo Test Mode (Bots)</h2>
-            <div class="hint">Add simulated bots to test Lobby, Stage 1 (&gt;32), Stage 2 (&le;32), and Voting solo.</div>
-          </div>
-          <div id="bot-count-pill" class="cap-pill">BOTS: 0</div>
-        </div>
-        <div class="hosting-controls" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-          <label style="display:flex;align-items:center;gap:8px;">Bots
-            <input id="bot-count-inp" type="number" min="1" max="149" value="15" style="width:84px;" />
-          </label>
-          <button type="button" class="btn" data-bot-preset="7">7 (8p Stage 2)</button>
-          <button type="button" class="btn" data-bot-preset="15">15 (16p Stage 2)</button>
-          <button type="button" class="btn" data-bot-preset="39">39 (40p Stage 1→2)</button>
-          <button type="button" class="btn" data-bot-preset="149">149 (150p Full)</button>
-          <button id="btn-spawn-bots" type="button" class="btn go">SPAWN BOTS</button>
-          <button id="btn-clear-bots" type="button" class="btn danger">CLEAR BOTS</button>
-        </div>
-      </section>
+      <!-- ROW 2: OPERATIONS & CONFIGURATION -->
+      <div class="desk-grid">
+        <div class="desk-col">
+          <section class="card">
+            <h2>Leaderboard &amp; Roster</h2>
+            <div id="roster-list" class="list"></div>
+          </section>
 
-      <section class="card">
-        <h2>Live Entries / Moderation</h2>
-        <div id="mod-list" class="list"></div>
-      </section>
+          <section class="card">
+            <h2>Live Entries &amp; Moderation</h2>
+            <div id="mod-list" class="list"></div>
+          </section>
+        </div>
 
-      <section class="card">
-        <h2>Leaderboard &amp; Roster</h2>
-        <div id="roster-list" class="list"></div>
-      </section>
+        <div class="desk-col">
+          <section class="card">
+            <h2>Match Settings</h2>
+            <div class="form-grid">
+              <label>Stage 1 Pod Size
+                <select id="s-pod">
+                  <option value="4">4 players</option>
+                  <option value="5" selected>5 players (150→30)</option>
+                  <option value="6">6 players</option>
+                </select>
+              </label>
+              <label>Stage 2 Threshold
+                <select id="s-thresh">
+                  <option value="16">&le; 16 players</option>
+                  <option value="32" selected>&le; 32 players</option>
+                </select>
+              </label>
+              <label>Stage 2 Brackets
+                <select id="s-brackets">
+                  <option value="1">1 Quick Bracket</option>
+                  <option value="2">2 Brackets (Normal + Blind)</option>
+                  <option value="3" selected>3 Brackets (Classic Full Game)</option>
+                </select>
+              </label>
+              <label>Audience Weight
+                <select id="s-aud">
+                  <option value="0">0% (Stage 1 only)</option>
+                  <option value="0.2">20%</option>
+                  <option value="0.3" selected>30% (Normalized Default)</option>
+                  <option value="0.5">50%</option>
+                  <option value="classic">Classic 1:1 (Raw sum)</option>
+                </select>
+              </label>
+              <label>UI Language
+                <select id="s-lang">
+                  <option value="ro" selected>Română (RO)</option>
+                  <option value="en">English (EN)</option>
+                </select>
+              </label>
+              <label>Max Connections Cap
+                <input id="s-max-conn" type="number" min="10" max="500" value="200" />
+              </label>
+              <label class="chk">
+                <span>SFX Only (Mute English Host VO)</span>
+                <input id="s-sfx-only" type="checkbox" checked />
+              </label>
+              <label class="chk">
+                <span>Family-Friendly Prompts Only</span>
+                <input id="s-family" type="checkbox" checked />
+              </label>
+            </div>
+            <button id="btn-save-settings" class="btn primary full">APPLY SETTINGS</button>
+          </section>
+
+          <section class="card">
+            <div class="module-hdr">
+              <h2>Solo Test Bots</h2>
+              <div id="bot-count-pill" class="cap-pill">BOTS: 0</div>
+            </div>
+            <p class="hint module-sub">Spawn simulated players in Lobby to test Stage 1, Stage 2, and voting solo.</p>
+            <div class="bot-presets">
+              <button type="button" class="btn sm" data-bot-preset="7">7 bots</button>
+              <button type="button" class="btn sm" data-bot-preset="15">15 bots</button>
+              <button type="button" class="btn sm" data-bot-preset="39">39 bots</button>
+              <button type="button" class="btn sm" data-bot-preset="149">149 bots</button>
+            </div>
+            <div class="bot-actions">
+              <input id="bot-count-inp" type="number" min="1" max="149" value="15" aria-label="Bot count" />
+              <button id="btn-spawn-bots" type="button" class="btn go">SPAWN BOTS</button>
+              <button id="btn-clear-bots" type="button" class="btn danger">CLEAR</button>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   </div>
-  <script type="module" src="/host/host.js"></script>
+  <script type="module" src="/host/host.js?v=20261211"></script>
 </body>
 </html>

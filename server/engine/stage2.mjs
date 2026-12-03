@@ -171,6 +171,9 @@ export class Stage2Bracket {
     }
 
     const clean = normalizeAnswer(rawText).slice(0, 64);
+    if (!clean) {
+      return { ok: false, code: 'EMPTY', message: 'Please enter an answer.' };
+    }
     const existing = Array.from(this.entries.values())
       .filter((e) => e.text)
       .map((e) => e.text);

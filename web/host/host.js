@@ -123,17 +123,17 @@ function renderHosting() {
   if (isStarting) {
     elModePill.textContent = 'STARTING TUNNEL…';
     elModePill.className = 'mode-pill starting';
-    elHostingSub.textContent = 'Launching cloudflared quick tunnel — Big Screen QR updates automatically once online.';
+    elHostingSub.textContent = 'Launching cloudflared quick tunnel. Big Screen QR updates automatically once online.';
     elHostingUrlLbl.textContent = 'LAN LINK (WAITING FOR HTTPS TUNNEL…)';
   } else if (isOnline) {
     elModePill.textContent = 'INTERNET · HTTPS';
     elModePill.className = 'mode-pill internet';
-    elHostingSub.textContent = 'Cloudflare HTTPS/WSS Tunnel active — zero port forwarding. Closes automatically on exit.';
+    elHostingSub.textContent = 'Cloudflare HTTPS/WSS Tunnel active, zero port forwarding. Closes automatically on exit.';
     elHostingUrlLbl.textContent = 'PUBLIC HTTPS JOIN LINK (LIVE ON BIG SCREEN QR)';
   } else {
     elModePill.textContent = 'OFFLINE LAN';
     elModePill.className = 'mode-pill lan';
-    elHostingSub.textContent = '100% Offline LAN mode — zero external calls. Toggle Internet mode to host remote players.';
+    elHostingSub.textContent = '100% Offline LAN mode, zero external calls. Toggle Internet mode to host remote players.';
     elHostingUrlLbl.textContent = 'LOCAL LAN JOIN LINK';
   }
 
@@ -144,7 +144,7 @@ function renderHosting() {
     const hintParts = [];
     if (h.error) hintParts.push(`<strong>Tunnel notice:</strong> ${esc(h.error)}`);
     if (h.installHint) hintParts.push(`Run once in Terminal: <code>${esc(h.installHint)}</code>`);
-    elTunnelHint.innerHTML = hintParts.join(' — ');
+    elTunnelHint.innerHTML = hintParts.join(' · ');
     elTunnelHint.classList.remove('hidden');
   } else if (!h.cloudflaredAvailable && !isInternet) {
     elTunnelHint.innerHTML = 'Internet mode requires <code>cloudflared</code>. Install with: <code>brew install cloudflared</code>';
@@ -158,6 +158,24 @@ function renderHosting() {
   elBtnLock.className = locked ? 'btn danger' : 'btn warn';
 }
 
+const PHASE_LABELS = {
+  LOBBY: 'LOBBY',
+  STAGE1_INTRO: 'STAGE 1 · INTRO',
+  STAGE1_WRITING: 'STAGE 1 · SCRIERE',
+  STAGE1_VOTING: 'STAGE 1 · VOTARE',
+  STAGE1_RESULTS: 'STAGE 1 · REZULTATE',
+  STAGE2_TRANSITION: 'STAGE 2 · TRANZIȚIE',
+  STAGE2_WRITING: 'STAGE 2 · SCRIERE',
+  STAGE2_PREDICT: 'STAGE 2 · PARIURI',
+  STAGE2_TWIST_REVEAL: 'STAGE 2 · TWIST',
+  STAGE2_MATCHUP_INTRO: 'STAGE 2 · INTRO DUEL',
+  STAGE2_MATCHUP_VOTE: 'STAGE 2 · VOT DUEL',
+  STAGE2_OVERTIME: 'STAGE 2 · PRELUNGIRI',
+  STAGE2_MATCHUP_RESULT: 'STAGE 2 · REZULTAT DUEL',
+  STAGE2_SCOREBOARD: 'STAGE 2 · CLASAMENT',
+  END_GAME: 'FINAL JOC',
+};
+
 function renderDash() {
   if (!state) return;
   elRoom.textContent = state.roomCode;
@@ -166,7 +184,7 @@ function renderDash() {
     : state.lobbyLocked
       ? 'Live Host Console · Lobby Locked'
       : 'Live Host Console · Room Code Required';
-  document.getElementById('k-phase').textContent = state.phase;
+  document.getElementById('k-phase').textContent = PHASE_LABELS[state.phase] || state.phase;
   document.getElementById('k-players').textContent = state.playerCount;
   document.getElementById('k-conn').textContent = state.connectedCount;
   document.getElementById('k-active').textContent = state.activeCount;
@@ -221,7 +239,7 @@ function renderDash() {
         .map(
           (p) => `
           <div class="list-item">
-            <span>#${p.rank} <strong>${esc(p.name)}</strong> · ${p.role} · <span style="color:#FFE600">$${p.score}</span> ${p.connected ? '' : '(OFFLINE)'}</span>
+            <span>#${p.rank} <strong>${esc(p.name)}</strong> · ${p.role} · <span class="score-val">$${p.score}</span> ${p.connected ? '' : '(OFFLINE)'}</span>
             <button class="btn danger" data-kick="${esc(p.id)}">KICK</button>
           </div>`
         )
@@ -255,7 +273,7 @@ elBtnCopyJoin.addEventListener('click', async () => {
     elBtnCopyJoin.textContent = 'COPIED!';
     setTimeout(() => { elBtnCopyJoin.textContent = 'COPY LINK'; }, 1500);
   } catch {
-    showDashError('Copy failed — select and copy the URL manually.');
+    showDashError('Copy failed. Select and copy the URL manually.');
   }
 });
 

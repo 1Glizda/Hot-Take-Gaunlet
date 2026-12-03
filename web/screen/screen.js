@@ -26,10 +26,22 @@ let lastQrJoinUrl = '';
 let lastLeftPct = 50;
 
 function fitFrame() {
-  const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-  tvFrame.style.transform = `scale(${scale.toFixed(4)})`;
+  const vw = window.visualViewport?.width || window.innerWidth;
+  const vh = window.visualViewport?.height || window.innerHeight;
+  if (vw >= 960 && vh >= 560) {
+    tvFrame.style.width = `${vw}px`;
+    tvFrame.style.height = `${vh}px`;
+    tvFrame.style.transform = 'none';
+  } else {
+    tvFrame.style.width = '1280px';
+    tvFrame.style.height = '720px';
+    const scale = Math.min(vw / 1280, vh / 720);
+    tvFrame.style.transform = `scale(${scale.toFixed(4)})`;
+  }
 }
 window.addEventListener('resize', fitFrame);
+window.addEventListener('orientationchange', fitFrame);
+window.visualViewport?.addEventListener('resize', fitFrame);
 fitFrame();
 
 // Preload sprite animation sequences once so rapid frame cycling never triggers aborted fetches
@@ -130,7 +142,7 @@ async function unlockAudio() {
   const ok = await mixer.init();
   if (ok) {
     btnAudio.classList.remove('unlock-pulse');
-    btnAudio.textContent = mixer.muted ? 'MUTED' : 'SOUND ON';
+    btnAudio.textContent = mixer.muted ? (isRo() ? 'FĂRĂ SUNET' : 'MUTED') : (isRo() ? 'SUNET ACTIV' : 'SOUND ON');
     btnAudio.classList.toggle('on', !mixer.muted);
     syncMusicForPhase(state?.phase);
   }
@@ -144,7 +156,7 @@ btnAudio.addEventListener('click', async () => {
   if (!mixer.unlocked) await unlockAudio();
   else {
     mixer.setMuted(!mixer.muted);
-    btnAudio.textContent = mixer.muted ? 'MUTED' : 'SOUND ON';
+    btnAudio.textContent = mixer.muted ? (isRo() ? 'FĂRĂ SUNET' : 'MUTED') : (isRo() ? 'SUNET ACTIV' : 'SOUND ON');
     btnAudio.classList.toggle('on', !mixer.muted);
   }
 });
@@ -275,7 +287,7 @@ setInterval(() => {
     const showLock = state.phase === 'STAGE2_MATCHUP_VOTE' && state.stage2?.lockIn && sec > 0;
     elLockIn.classList.toggle('hidden', !showLock);
     if (showLock) {
-      elLockIn.textContent = isRo() ? `🔒 TOȚI AU VOTAT · ${sec}s` : `🔒 LOCKING IN ${sec}s`;
+      elLockIn.textContent = isRo() ? `TOȚI AU VOTAT · ${sec}s` : `LOCKING IN ${sec}s`;
     }
   }
   const urgent = sec > 0 && sec <= 5;
@@ -376,9 +388,12 @@ function updateContentionBar(tally, fromLiveTick = false) {
       ? `PUBLIC VIP (${audTotL + audTotR}) · FINALIȘTI (${finTotL + finTotR})`
       : `AUDIENCE VIP (${audTotL + audTotR}) · FINALISTS (${finTotL + finTotR})`;
   } else {
-    sL.textContent = `${tally.leftPlayerVotes || 0} ${ro ? 'VOTURI' : 'VOTES'}`;
-    sR.textContent = `${tally.rightPlayerVotes || 0} ${ro ? 'VOTURI' : 'VOTES'}`;
-    audLbl.textContent = `${tally.totalVotes || 0} ${ro ? 'TOTAL VOTURI' : 'TOTAL VOTES'}`;
+    const lv = tally.leftPlayerVotes || 0;
+    const rv = tally.rightPlayerVotes || 0;
+    const tv = tally.totalVotes || 0;
+    sL.textContent = `${lv} ${ro ? (lv === 1 ? 'VOT' : 'VOTURI') : (lv === 1 ? 'VOTE' : 'VOTES')}`;
+    sR.textContent = `${rv} ${ro ? (rv === 1 ? 'VOT' : 'VOTURI') : (rv === 1 ? 'VOTE' : 'VOTES')}`;
+    audLbl.textContent = `${tv} ${ro ? (tv === 1 ? 'VOT TOTAL' : 'VOTURI TOTALE') : (tv === 1 ? 'TOTAL VOTE' : 'TOTAL VOTES')}`;
   }
 
   // Whole battle rig tilts (±4.6°) + 4-tier tremor shake + lightning seam activation!
@@ -403,7 +418,7 @@ function render() {
   document.getElementById('top-room').textContent = state.roomCode;
   document.getElementById('lobby-code').textContent = state.roomCode;
   document.getElementById('top-phase').textContent = labels[state.phase] || state.phase.replace(/_/g, ' ');
-  document.getElementById('top-players').textContent = `${state.playerCount} ${isRo() ? 'JUCĂTORI' : 'PLAYERS'}`;
+  document.getElementById('top-players').textContent = `${state.playerCount} ${isRo() ? (state.playerCount === 1 ? 'JUCĂTOR' : 'JUCĂTORI') : (state.playerCount === 1 ? 'PLAYER' : 'PLAYERS')}`;
   pauseVeil.classList.toggle('hidden', !state.paused);
   tvFrame.dataset.mood = moodForPhase(state.phase);
   scanlineFx.classList.toggle('hidden', state.phase !== 'STAGE2_TWIST_REVEAL');
@@ -540,7 +555,7 @@ function render() {
             <div class="spot-card">
               <div class="spot-prompt">${esc(s.prompt)}</div>
               <div class="spot-win">“${esc(s.winningText)}”</div>
-              ${s.hint ? `<div class="spot-hint"><strong>💡 Răspuns clasic:</strong> ${esc(s.hint)}</div>` : ''}
+              ${s.hint ? `<div class="spot-hint"><strong>Răspuns clasic:</strong> ${esc(s.hint)}</div>` : ''}
               <div class="spot-foot">
                 <img class="spot-av ${av.isSelfie ? 'is-selfie' : ''}" src="${av.src}" alt="" />
                 <div class="spot-by">${esc(s.authorName)} · ${s.votes} VOTES</div>
@@ -565,8 +580,8 @@ function render() {
         : `${totalDone} / ${totalMembers} ${ro ? 'RĂSPUNSURI' : 'ANSWERS'}`;
       document.getElementById('s1-sub').textContent =
         ph === 'STAGE1_VOTING'
-          ? (ro ? 'VOTARE ÎNCRUCIȘATĂ LIVE — FIECARE GRUPĂ VOTEAZĂ ALTE RĂSPUNSURI!' : 'CROSS-BRACKET VOTING LIVE — EVERY POD JUDGES ANOTHER POD!')
-          : (ro ? '2–6 JUCĂTORI PER GRUPĂ · SCRIE CEL MAI AMUZANT RĂSPUNS PE TELEFON' : '2–6 PLAYERS PER POD · WRITE YOUR FUNNIEST ANSWER ON YOUR PHONE');
+          ? (ro ? 'VOTARE ÎNCRUCIȘATĂ LIVE · FIECARE GRUPĂ VOTEAZĂ ALTE RĂSPUNSURI' : 'CROSS-BRACKET VOTING LIVE · EVERY POD JUDGES ANOTHER POD')
+          : (ro ? '2-6 JUCĂTORI PER GRUPĂ · SCRIE CEL MAI AMUZANT RĂSPUNS PE TELEFON' : '2-6 PLAYERS PER POD · WRITE YOUR FUNNIEST ANSWER ON YOUR PHONE');
       grid.innerHTML = groups
         .map((g) => {
           const count = ph === 'STAGE1_VOTING' ? g.voteCount : g.submittedCount;
@@ -596,8 +611,8 @@ function render() {
     if (hs) {
       const audCount = state.audienceCount || Math.max(0, (state.playerCount || 0) - (state.activeCount || 0));
       hs.textContent = ro
-        ? `${audCount} jucători intră în Publicul VIP — votul vostru decide duelurile ȘI câștigați bani la Zona de Pariuri!`
-        : 'Everyone else powers the Audience Section — your votes sway every battle AND you can win cash in the Prediction Zone!';
+        ? `${audCount} jucători intră în Publicul VIP. Votul vostru decide duelurile și câștigați bani la Zona de Pariuri.`
+        : 'Everyone else powers the Audience Section. Your votes sway every battle and you can win cash in the Prediction Zone.';
     }
     return;
   }
@@ -615,8 +630,8 @@ function render() {
       crowdPill.classList.toggle('hidden', !showCrowd);
       if (showCrowd) {
         crowdPill.textContent = ro
-          ? `🔥 ${audCnt} PUBLIC VIP · ${hype} REACȚII`
-          : `🔥 ${audCnt} AUDIENCE VIP · ${hype} CHEERS`;
+          ? `${audCnt} PUBLIC VIP · ${hype} REACȚII`
+          : `${audCnt} AUDIENCE VIP · ${hype} CHEERS`;
       }
     }
     document.getElementById('b-prompt').textContent =
@@ -671,7 +686,7 @@ function render() {
     const hintPill = document.getElementById('m-hint-pill');
     if (hintPill) {
       if (showResult && tree?.hint) {
-        hintPill.innerHTML = `<strong>💡 RĂSPUNS CLASIC:</strong> ${esc(tree.hint)}`;
+        hintPill.innerHTML = `<strong>RĂSPUNS CLASIC:</strong> ${esc(tree.hint)}`;
         hintPill.classList.remove('hidden');
       } else {
         hintPill.classList.add('hidden');
@@ -731,7 +746,7 @@ function render() {
       winBolt.classList.remove('hidden');
       const ro = isRo();
       const tags = [];
-      if (s2.lastResult.crowdSwing) tags.push(ro ? '🌊 VALUL PUBLICULUI!' : '🌊 CROWD SWING!');
+      if (s2.lastResult.crowdSwing) tags.push(ro ? 'VALUL PUBLICULUI' : 'CROWD SWING');
       if (s2.lastResult.underdog) tags.push(ro ? 'SURPRIZĂ!' : 'UPSET!');
       if (s2.lastResult.unanimous) tags.push(ro ? 'UNANIM!' : 'UNANIMOUS!');
       if (s2.lastResult.isBracketFinal && s2.lastResult.predictionWinnersCount > 0) {

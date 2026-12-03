@@ -48,6 +48,7 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.png': 'image/png',
   '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
   '.ogg': 'audio/ogg',
   '.m4a': 'audio/mp4',
 };
@@ -104,18 +105,25 @@ function randomRoomCode() {
   return out;
 }
 
+function isLoopbackAddress(addr) {
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
 function getClientIp(req) {
-  const cfIp = req.headers['cf-connecting-ip'];
-  if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
-  const xff = req.headers['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) return xff.split(',')[0].trim();
-  return req.socket?.remoteAddress || 'unknown';
+  const remote = req.socket?.remoteAddress || 'unknown';
+  // Only trust proxy headers when arriving from local reverse proxy / cloudflared tunnel
+  if (isLoopbackAddress(remote)) {
+    const cfIp = req.headers['cf-connecting-ip'];
+    if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) return xff.split(',')[0].trim();
+  }
+  return remote;
 }
 
 function isDirectLocalRequest(req) {
   if (req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']) return false;
-  const addr = req.socket?.remoteAddress || '';
-  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+  return isLoopbackAddress(req.socket?.remoteAddress || '');
 }
 
 function buildStaticCache() {
@@ -161,6 +169,7 @@ export function createServer(cliOpts = {}) {
   const playerSockets = new Map(); // playerId -> ws
   const tapQuota = new Map(); // playerId -> { windowStart, count }
   const pinFailByIp = new Map(); // ip -> { windowStart, count }
+  const joinByIp = new Map(); // ip -> { windowStart, count }
   let rateLimitedCount = 0;
   let rejectedConnectionsCount = 0;
 
@@ -357,6 +366,23 @@ export function createServer(cliOpts = {}) {
         if (now - v.windowStart >= 60000) pinFailByIp.delete(k);
       }
     }
+  }
+
+  function consumeIpJoinQuota(ip, isDirectLocal) {
+    if (isDirectLocal) return true;
+    const now = Date.now();
+    let rec = joinByIp.get(ip);
+    if (!rec || now - rec.windowStart >= 60000) {
+      rec = { windowStart: now, count: 0 };
+      joinByIp.set(ip, rec);
+    }
+    rec.count++;
+    if (joinByIp.size > 1000) {
+      for (const [k, v] of joinByIp.entries()) {
+        if (now - v.windowStart >= 60000) joinByIp.delete(k);
+      }
+    }
+    return rec.count <= 15;
   }
 
   const resolvedAssetsRoot = fs.realpathSync(ASSETS_DIR);
@@ -563,9 +589,14 @@ export function createServer(cliOpts = {}) {
         const mime = MIME_TYPES[ext] || 'application/octet-stream';
         const range = req.headers.range;
         if (range) {
-          const [startStr, endStr] = range.replace(/bytes=/, '').split('-');
-          const start = parseInt(startStr, 10) || 0;
-          const end = endStr ? parseInt(endStr, 10) : st.size - 1;
+          const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+          const start = m && m[1] !== '' ? parseInt(m[1], 10) : 0;
+          const end = m && m[2] !== '' ? Math.min(parseInt(m[2], 10), st.size - 1) : st.size - 1;
+          if (!m || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= st.size) {
+            res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
+            res.end();
+            return;
+          }
           res.writeHead(206, {
             'Content-Range': `bytes ${start}-${end}/${st.size}`,
             'Accept-Ranges': 'bytes',
@@ -655,8 +686,8 @@ export function createServer(cliOpts = {}) {
         return;
       }
 
-      // Per-socket rate limits (exempt authenticated host/screen control sockets)
-      if (ws.role !== 'host' && ws.role !== 'screen') {
+      // Per-socket rate limits (exempt only PIN-authenticated host control sockets)
+      if (ws.role !== 'host') {
         if (msg.t === 'OVERTIME_TAP') {
           if (!consumeRateLimit(ws, 'overtime_tap', 15, 1000)) {
             recordRateViolation(ws);
@@ -714,6 +745,7 @@ export function createServer(cliOpts = {}) {
           ws.send(encodeEnvelope('ERROR', { code: 'BAD_PIN', message: 'Invalid host PIN.' }, nextSeq()));
           return;
         }
+        screenClients.delete(ws);
         ws.role = 'host';
         hostClients.add(ws);
         ws.send(encodeEnvelope('HOST_AUTH_OK', { roomCode: engine.roomCode }, nextSeq()));
@@ -722,10 +754,11 @@ export function createServer(cliOpts = {}) {
       }
 
       if (msg.t === 'HOST_COMMAND') {
+        const isVip = ws.role === 'player' && Boolean(engine.players.get(ws.playerId)?.isVip);
         const isVipAllowed =
-          ws.role === 'player' &&
-          engine.players.get(ws.playerId)?.isVip &&
-          (msg.d.cmd === 'START_GAME' || msg.d.cmd === 'PLAY_AGAIN');
+          isVip &&
+          ((msg.d.cmd === 'START_GAME' && engine.phase === PHASES.LOBBY) ||
+            (msg.d.cmd === 'PLAY_AGAIN' && engine.phase === PHASES.END_GAME));
         if (ws.role !== 'host' && !isVipAllowed) {
           ws.send(encodeEnvelope('ERROR', { code: 'UNAUTHORIZED', message: 'Host privileges required.' }, nextSeq()));
           return;
@@ -750,7 +783,8 @@ export function createServer(cliOpts = {}) {
         } else if (cmd === 'SKIP_PHASE') {
           engine.skipPhase();
         } else if (cmd === 'EXTEND_TIMER') {
-          engine.extendTimer(Number(msg.d.seconds || 10));
+          const secs = Number(msg.d.seconds || 10);
+          if (Number.isFinite(secs)) engine.extendTimer(Math.max(1, Math.min(300, Math.floor(secs))));
         } else if (cmd === 'SET_LOBBY_LOCK') {
           engine.setLobbyLocked(Boolean(msg.d.locked));
           broadcastScreenAndHost();
@@ -790,9 +824,18 @@ export function createServer(cliOpts = {}) {
           if (typeof s.sfxOnly === 'boolean') {
             engine.settings.sfxOnly = s.sfxOnly;
           }
-          if (s.targetGroupSize) engine.settings.targetGroupSize = Math.max(2, Math.min(6, Number(s.targetGroupSize)));
-          if (s.stage2Threshold) engine.settings.stage2Threshold = Number(s.stage2Threshold);
-          if (s.stage2Brackets) engine.settings.stage2Brackets = Math.max(1, Math.min(3, Number(s.stage2Brackets)));
+          if (s.targetGroupSize !== undefined) {
+            const v = Number(s.targetGroupSize);
+            if (Number.isFinite(v)) engine.settings.targetGroupSize = Math.max(2, Math.min(6, Math.floor(v)));
+          }
+          if (s.stage2Threshold !== undefined) {
+            const v = Number(s.stage2Threshold);
+            if (Number.isFinite(v)) engine.settings.stage2Threshold = Math.max(4, Math.min(64, Math.floor(v)));
+          }
+          if (s.stage2Brackets !== undefined) {
+            const v = Number(s.stage2Brackets);
+            if (Number.isFinite(v)) engine.settings.stage2Brackets = Math.max(1, Math.min(3, Math.floor(v)));
+          }
           if (s.audienceWeight !== undefined) engine.settings.audienceWeight = s.audienceWeight;
           if (s.maxConnections !== undefined) {
             const nextCap = Number(s.maxConnections);
@@ -812,6 +855,16 @@ export function createServer(cliOpts = {}) {
           }, nextSeq()));
           return;
         }
+        const isKnownToken = Boolean(msg.d.token && engine.tokenToPlayerId.has(msg.d.token));
+        // Prevent single socket from spawning multiple ghost players
+        if (ws.role === 'player' && ws.playerId && (!isKnownToken || engine.tokenToPlayerId.get(msg.d.token) !== ws.playerId)) {
+          ws.send(encodeEnvelope('ERROR', { code: 'ALREADY_JOINED', message: 'This connection is already joined as a player.' }, nextSeq()));
+          return;
+        }
+        if (!isKnownToken && !consumeIpJoinQuota(ws.clientIp, ws.isDirectLocal)) {
+          ws.send(encodeEnvelope('ERROR', { code: 'RATE_LIMITED', message: 'Too many new joins from this network. Please wait a minute.' }, nextSeq()));
+          return;
+        }
         const res = engine.joinOrRejoin({
           name: msg.d.name,
           token: msg.d.token,
@@ -822,6 +875,7 @@ export function createServer(cliOpts = {}) {
         }
         const p = res.player;
         const prevWs = playerSockets.get(p.id);
+        screenClients.delete(ws);
         ws.role = 'player';
         ws.playerId = p.id;
         playerSockets.set(p.id, ws);
@@ -891,7 +945,8 @@ export function createServer(cliOpts = {}) {
           q = { windowStart: now, count: 0 };
           tapQuota.set(pid, q);
         }
-        const reqCount = Math.max(1, Math.min(10, Number(msg.d.count || 1)));
+        const rawCount = Number(msg.d.count ?? 1);
+        const reqCount = Number.isFinite(rawCount) ? Math.max(1, Math.min(5, Math.floor(rawCount))) : 1;
         const allowed = Math.max(0, Math.min(reqCount, 15 - q.count));
         if (allowed > 0) {
           q.count += allowed;

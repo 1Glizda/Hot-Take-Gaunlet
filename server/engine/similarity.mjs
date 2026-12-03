@@ -2,9 +2,20 @@
  * Port of jackboxgames.bracketeering.utils:BRKUtil.stringCloseness & JBGUtil.levenshteinDistance
  */
 
-export function normalizeAnswer(text) {
+export function sanitizeText(text) {
   if (typeof text !== 'string') return '';
-  return text.trim().replace(/\s+/g, ' ');
+  return text
+    .normalize('NFC')
+    // Strip control chars, bidi overrides, zero-width & invisible formatters
+    .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '')
+    // Prevent Zalgo / stacked combining mark abuse while preserving valid diacritics
+    .replace(/\p{M}{2,}/gu, '')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+export function normalizeAnswer(text) {
+  return sanitizeText(text);
 }
 
 export function levenshteinDistance(a, b) {

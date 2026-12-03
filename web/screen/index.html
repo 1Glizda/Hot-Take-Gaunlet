@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ro">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BRACKETEERING — Big Screen</title>
-  <link rel="stylesheet" href="/screen/screen.css?v=20261203" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#15171D" />
+  <title>Bracketeering | Big Screen</title>
+  <link rel="stylesheet" href="/screen/screen.css?v=20261211" />
 </head>
 <body>
   <div class="viewport-outer">
@@ -25,16 +26,16 @@
       <!-- Top Broadcast HUD (inside TV overscan safe zone) -->
       <header class="tv-topbar">
         <div class="top-left">
-          <span class="room-tag">ROOM <strong id="top-room">----</strong></span>
+          <span class="room-tag">CAMERĂ <strong id="top-room">----</strong></span>
         </div>
         <div class="top-center">
           <div id="top-phase" class="phase-pill">LOBBY</div>
           <div id="top-timer" class="timer-clock hidden">45</div>
         </div>
         <div class="top-right">
-          <span id="top-players" class="count-pill">0 PLAYERS</span>
+          <span id="top-players" class="count-pill">0 JUCĂTORI</span>
           <button id="btn-tutorial" class="ctrl-btn tutorial-btn">TUTORIAL</button>
-          <button id="btn-audio" class="ctrl-btn unlock-pulse">🔊 CLICK FOR SOUND</button>
+          <button id="btn-audio" class="ctrl-btn unlock-pulse">PORNEȘTE SUNETUL</button>
           <button id="btn-fs" class="ctrl-btn">FULLSCREEN</button>
         </div>
       </header>
@@ -81,7 +82,7 @@
             <h1 id="s1-title" class="title-3layer" data-text="REGIONAL QUALIFIERS">REGIONAL QUALIFIERS</h1>
             <div id="s1-progress-pill" class="s1-progress-pill">0 / 0 READY</div>
           </div>
-          <div id="s1-sub" class="s1-sub">2–6 PLAYERS PER POD · CROSS-BRACKET VOTING</div>
+          <div id="s1-sub" class="s1-sub">2-6 PLAYERS PER POD · CROSS-BRACKET VOTING</div>
         </div>
         <div id="s1-grid" class="s1-grid"></div>
         <div id="s1-spotlight" class="s1-spotlight hidden"></div>
@@ -97,7 +98,7 @@
           </div>
           <div class="hero-aud-row">
             <img class="hero-aud-icon" src="/assets/sprites/ui/audience_vip.webp" alt="" />
-            <div id="s2-intro-sub" class="hero-sub">Everyone else powers the Audience Section — your votes sway every battle AND you can win cash in the Prediction Zone!</div>
+            <div id="s2-intro-sub" class="hero-sub">Everyone else powers the Audience Section. Your votes sway every battle and you can win cash in the Prediction Zone.</div>
           </div>
         </div>
       </section>
@@ -107,7 +108,7 @@
         <div class="b-hdr">
           <div class="b-hdr-top">
             <div id="b-round-badge" class="b-badge">BRACKET 1</div>
-            <div id="b-crowd-pill" class="b-crowd-pill hidden">🔥 0 SPECTATORI</div>
+            <div id="b-crowd-pill" class="b-crowd-pill hidden">0 SPECTATORI</div>
           </div>
           <h2 id="b-prompt" class="b-prompt">PROMPT LOADING…</h2>
         </div>
@@ -122,7 +123,7 @@
         <div class="m-prompt-bar">
           <div class="m-bar-pills">
             <span id="m-round-tag" class="m-round-tag">QUARTERFINALS</span>
-            <span id="m-lockin-pill" class="m-lockin-pill hidden">🔒 SE BLOCHEAZĂ ÎN 3s</span>
+            <span id="m-lockin-pill" class="m-lockin-pill hidden">SE BLOCHEAZĂ ÎN 3s</span>
           </div>
           <h2 id="m-prompt-text" class="m-prompt-text">…</h2>
           <div id="m-hint-pill" class="m-hint-pill hidden"></div>
@@ -232,13 +233,13 @@
     <!-- FULLSCREEN IN-APP TUTORIAL OVERLAY -->
     <div id="tutorial-overlay" class="tutorial-overlay hidden" role="dialog" aria-label="How to Play Tutorial">
       <iframe id="tutorial-frame" class="tutorial-frame" title="Bracketeering Animated Tutorial"></iframe>
-      <button id="btn-close-tutorial" class="tut-close-btn" type="button">✕ BACK TO GAME</button>
+      <button id="btn-close-tutorial" class="tut-close-btn" type="button">BACK TO GAME</button>
     </div>
   </div>
 
-  <script type="module" src="/screen/backdrop.js?v=20261203"></script>
-  <script type="module" src="/screen/audio.js?v=20261203"></script>
-  <script type="module" src="/screen/bracket.js?v=20261203"></script>
-  <script type="module" src="/screen/screen.js?v=20261203"></script>
+  <script type="module" src="/screen/backdrop.js?v=20261211"></script>
+  <script type="module" src="/screen/audio.js?v=20261211"></script>
+  <script type="module" src="/screen/bracket.js?v=20261211"></script>
+  <script type="module" src="/screen/screen.js?v=20261211"></script>
 </body>
 </html>

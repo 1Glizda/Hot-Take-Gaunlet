@@ -7,8 +7,23 @@
  */
 
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { Stage1Wave, shuffleInPlace } from './stage1.mjs';
 import { Stage2Bracket } from './stage2.mjs';
+import { sanitizeText } from './similarity.mjs';
+
+const MAX_PLAYERS = 150;
+
+function isValidImageBuffer(mime, buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return false;
+  if (mime === 'image/jpeg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === 'image/webp') {
+    return buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
+  }
+  return false;
+}
 
 export const PHASES = {
   LOBBY: 'LOBBY',
@@ -119,6 +134,7 @@ export class TournamentEngine {
     this.players = new Map(); // playerId -> { id, token, name, avatarIndex, score, role: 'PLAYER'|'FINALIST'|'AUDIENCE', isVip, connected, joinedAt, wins }
     this.tokenToPlayerId = new Map();
     this.vipPlayerId = null;
+    this._nextPlayerSeq = 0;
 
     this.phase = PHASES.LOBBY;
     this.lobbyLocked = Boolean(this.settings.lobbyLocked || false);
@@ -175,13 +191,17 @@ export class TournamentEngine {
       }
     }
 
-    const cleanName = String(name || '').trim().slice(0, 14).toUpperCase();
+    const cleanName = sanitizeText(name).slice(0, 14).toUpperCase();
     if (!cleanName) {
       return { ok: false, code: 'INVALID_NAME', message: 'Enter a name (1–14 chars).' };
     }
 
     if (this.lobbyLocked) {
       return { ok: false, code: 'LOBBY_LOCKED', message: 'Lobby is locked by the host.' };
+    }
+
+    if (this.players.size >= MAX_PLAYERS) {
+      return { ok: false, code: 'ROOM_FULL', message: `Room is full (${MAX_PLAYERS} players max).` };
     }
 
     // Check duplicate active name (unless exact same player token above)
@@ -191,9 +211,9 @@ export class TournamentEngine {
       }
     }
 
-    const idx = this.players.size;
-    const pid = requestedId || `P${idx + 1}`;
-    const newToken = token || `tok_${pid}_${Math.random().toString(36).slice(2, 10)}`;
+    const seq = ++this._nextPlayerSeq;
+    const pid = requestedId || `P${seq}`;
+    const newToken = `tok_${pid}_${crypto.randomBytes(12).toString('hex')}`;
 
     const lateJoin = this.phase !== PHASES.LOBBY;
     const role = lateJoin ? 'AUDIENCE' : 'PLAYER';
@@ -201,7 +221,7 @@ export class TournamentEngine {
       id: pid,
       token: newToken,
       name: cleanName,
-      avatarIndex: idx % 16,
+      avatarIndex: (seq - 1) % 16,
       customAvatar: null, // { mime: 'image/jpeg'|'image/webp', buf: Buffer }
       avatarVersion: 0,
       score: 0,
@@ -247,6 +267,9 @@ export class TournamentEngine {
       const buf = Buffer.from(m[2], 'base64');
       if (buf.length < 100 || buf.length > 25 * 1024) {
         return { ok: false, code: 'AVATAR_TOO_LARGE', message: 'Selfie image must be under 25 KB.' };
+      }
+      if (!isValidImageBuffer(m[1], buf)) {
+        return { ok: false, code: 'INVALID_AVATAR', message: 'Selfie file signature is invalid.' };
       }
       p.customAvatar = { mime: m[1], buf };
       p.avatarVersion = (p.avatarVersion || 0) + 1;
@@ -784,6 +807,15 @@ export class TournamentEngine {
     this.activePoolIds = this.activePoolIds.filter((id) => id !== playerId);
     this.players.delete(playerId);
     this.tokenToPlayerId.delete(p.token);
+    if (this.vipPlayerId === playerId) {
+      this.vipPlayerId = null;
+      const nextVip = Array.from(this.players.values()).find((pl) => pl.connected && !pl.isBot)
+        || Array.from(this.players.values()).find((pl) => pl.connected);
+      if (nextVip) {
+        nextVip.isVip = true;
+        this.vipPlayerId = nextVip.id;
+      }
+    }
     this._leaderboardDirty = true;
     return true;
   }
@@ -1104,7 +1136,10 @@ export class TournamentEngine {
       p.avatarVersion = p.avatarVersion || 0;
       this.players.set(p.id, p);
       this.tokenToPlayerId.set(p.token, p.id);
+      const m = /^P(\d+)$/.exec(p.id);
+      if (m) this._nextPlayerSeq = Math.max(this._nextPlayerSeq, Number(m[1]));
     }
+    this._nextPlayerSeq = Math.max(this._nextPlayerSeq, this.players.size);
     this._leaderboardDirty = true;
     this.vipPlayerId = cp.vipPlayerId || null;
     this.activePoolIds = cp.activePoolIds || [];

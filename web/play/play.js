@@ -154,7 +154,7 @@ elSelfieInput.addEventListener('change', async () => {
       showToast('Reconnecting… try selfie again in a moment.');
     }
   } catch {
-    showToast('Could not read photo — try another shot.');
+    showToast('Could not read photo. Try another shot.');
   }
 });
 
@@ -277,12 +277,26 @@ function applyView(v) {
   render();
 }
 
+const ICONS = {
+  bulb: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
+  eyeOff: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C7 20 2.73 16.11 1 12a11.8 11.8 0 0 1 4.06-5.16"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c5 0 9.27 3.89 11 8a11.8 11.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+  flame: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 3 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1.5 3 2.5 3C11.5 7.5 11 4.5 12 2z"/></svg>',
+  zap: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  smile: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+  lock: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  trophy: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 5h12v5a6 6 0 0 1-12 0V5z"/><path d="M12 16v4"/><path d="M8 20h8"/></svg>',
+  coin: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 4a2.5 2.5 0 0 1-5 0"/><path d="M12 6v12"/></svg>',
+  camera: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  tv: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>',
+  refresh: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+};
+
 function renderHintMarkup(hint) {
   if (!hint) return '';
   return `
     <div class="hint-wrap">
       <button type="button" id="btn-hint-toggle" class="hint-toggle ${hintOpen ? 'open' : ''}">
-        ${hintOpen ? '🙈 ASCUNDE INDICIUL' : '💡 VEZI INDICIU'}
+        ${hintOpen ? `${ICONS.eyeOff}ASCUNDE INDICIUL` : `${ICONS.bulb}VEZI INDICIU`}
       </button>
       <div id="hint-box" class="hint-box ${hintOpen ? '' : 'hidden'}">
         <strong>Indiciu (răspuns clasic):</strong> ${escapeHtml(hint)}
@@ -299,7 +313,7 @@ function bindHintToggle() {
     hintOpen = !hintOpen;
     navigator.vibrate?.(8);
     btn.classList.toggle('open', hintOpen);
-    btn.textContent = hintOpen ? '🙈 ASCUNDE INDICIUL' : '💡 VEZI INDICIU';
+    btn.innerHTML = hintOpen ? `${ICONS.eyeOff}ASCUNDE INDICIUL` : `${ICONS.bulb}VEZI INDICIU`;
     box.classList.toggle('hidden', !hintOpen);
   });
 }
@@ -386,13 +400,13 @@ function render() {
         <div class="avatar-strip">${stripHtml}</div>
 
         <div class="selfie-actions ${av.isSelfie ? 'two-col' : ''}">
-          <button type="button" id="btn-selfie" class="btn cyan">${av.isSelfie ? (ro ? '📷 REFĂ SELFIE' : '📷 RETAKE SELFIE') : (ro ? '📷 FĂ UN SELFIE' : '📷 TAKE A SELFIE')}</button>
+          <button type="button" id="btn-selfie" class="btn cyan">${ICONS.camera}${av.isSelfie ? (ro ? 'REFĂ SELFIE' : 'RETAKE SELFIE') : (ro ? 'FĂ UN SELFIE' : 'TAKE A SELFIE')}</button>
           ${av.isSelfie ? `<button type="button" id="btn-use-bot" class="btn ghost">${ro ? 'FOLOSEȘTE ROBOT' : 'USE BOT CHARACTER'}</button>` : ''}
         </div>
 
         ${p.isVip
-          ? `<button type="button" id="btn-vip-start" class="btn gold">${ro ? 'TOATĂ LUMEA E AICI — START JOC' : "EVERYBODY'S IN — START GAME"}</button>`
-          : `<p style="margin:12px 0 0;color:var(--muted);font-size:0.96rem">${ro ? 'Privește ecranul mare — așteptăm gazda să înceapă!' : 'Watch the Big Screen — waiting for Host or VIP to start!'}</p>`
+          ? `<button type="button" id="btn-vip-start" class="btn gold">${ro ? 'TOATĂ LUMEA E AICI · START JOC' : "EVERYBODY'S IN · START GAME"}</button>`
+          : `<p style="margin:12px 0 0;color:var(--muted);font-size:0.96rem">${ro ? 'Privește ecranul mare. Așteptăm gazda să înceapă.' : 'Watch the Big Screen. Waiting for Host or VIP to start.'}</p>`
         }
       </div>
     `;
@@ -421,8 +435,8 @@ function render() {
     elStage.innerHTML = `
       <div class="card big-status">
         <div class="eyebrow">${ro ? 'ETAPA 1 · CALIFICĂRI' : 'STAGE 1 · REGIONAL QUALIFIER'}</div>
-        <h2>${ro ? 'PREGĂTEȘTE-TE!' : 'GET READY!'}</h2>
-        <p>${ro ? 'Intri într-o grupă de 2–6 jucători. Cel mai amuzant răspuns câștigă voturi!' : "You're joining a 2–6 player pod. Your best answer wins votes from another pod!"}</p>
+        <h2>${ro ? 'PREGĂTEȘTE-TE' : 'GET READY'}</h2>
+        <p>${ro ? 'Intri într-o grupă de 2-6 jucători. Cel mai amuzant răspuns câștigă voturi.' : "You're joining a 2-6 player pod. Your best answer wins votes from another pod."}</p>
       </div>
     `;
     return;
@@ -470,7 +484,7 @@ function render() {
         <div class="card big-status">
           <div class="eyebrow gold">${ro ? 'ARBITRU BONUS' : 'BONUS JUDGE'}</div>
           <h2>${ro ? 'GRUPELE SCRIU' : 'PODS ARE WRITING'}</h2>
-          <p>${ro ? 'Așteaptă un moment — vei vota răspunsurile imediat!' : "Stand by — you'll vote on live pods in just a moment!"}</p>
+          <p>${ro ? 'Așteaptă un moment. Vei vota răspunsurile imediat.' : "Stand by. You'll vote on live pods in just a moment."}</p>
         </div>
       `;
       return;
@@ -484,9 +498,9 @@ function render() {
             ? `Grupa ${escapeHtml(s1.groupId)}: <strong>${s1.submittedCount || 1} / ${s1.groupSize || 5}</strong> gata…`
             : `Pod ${escapeHtml(s1.groupId)}: <strong>${s1.submittedCount || 1} / ${s1.groupSize || 5}</strong> ready…`}</p>
           <div class="hype-row">
-            <button type="button" class="hype-btn" data-hype="fire">🔥 HYPE</button>
-            <button type="button" class="hype-btn" data-hype="zap">⚡ BOOST</button>
-            <button type="button" class="hype-btn" data-hype="laugh">😂 HAHA</button>
+            <button type="button" class="hype-btn" data-hype="fire">${ICONS.flame}HYPE</button>
+            <button type="button" class="hype-btn" data-hype="zap">${ICONS.zap}BOOST</button>
+            <button type="button" class="hype-btn" data-hype="laugh">${ICONS.smile}HAHA</button>
           </div>
         </div>
       `;
@@ -562,7 +576,7 @@ function render() {
     const r = viewState.stage1 || {};
     elStage.innerHTML = `
       <div class="card big-status">
-        <span class="stage-cue">📺 ${ro ? 'OCHII PE ECRAN' : 'EYES ON TV'}</span>
+        <span class="stage-cue">${ICONS.tv}${ro ? 'OCHII PE ECRAN' : 'EYES ON TV'}</span>
         <div class="eyebrow ${r.advanced ? '' : 'pink'}">${ro ? `REZULTATE RUNDA ${r.waveNumber || 1}` : `WAVE ${r.waveNumber || 1} RESULTS`}</div>
         <h2>${r.advanced ? (ro ? 'TE-AI CALIFICAT!' : 'YOU ADVANCED!') : (ro ? 'PROMOVAT PUBLIC VIP!' : 'AUDIENCE VIP!')}</h2>
         <p>${r.advanced
@@ -577,11 +591,11 @@ function render() {
     const ro = isRo();
     elStage.innerHTML = `
       <div class="card big-status">
-        <span class="stage-cue">📺 ${ro ? 'OCHII PE ECRAN' : 'EYES ON TV'}</span>
+        <span class="stage-cue">${ICONS.tv}${ro ? 'OCHII PE ECRAN' : 'EYES ON TV'}</span>
         <div class="eyebrow gold">${ro ? 'ETAPA 2 · FINALA MARE' : 'STAGE 2 · MAIN BRACKET'}</div>
         <h2>${p.role === 'FINALIST' ? (ro ? 'EȘTI ÎN FINALĂ!' : 'YOU MADE FINALS!') : (ro ? 'PUTEREA PUBLICULUI!' : 'AUDIENCE POWER!')}</h2>
         <p>${p.role === 'FINALIST'
-          ? (ro ? 'Ochii pe ecranul mare — începe turneul!' : 'Eyes on the Big Screen — main bracket begins!')
+          ? (ro ? 'Ochii pe ecranul mare. Începe turneul.' : 'Eyes on the Big Screen. Main bracket begins.')
           : (ro ? 'Voturile tale pot răsturna duelurile + câștigi bani la Pariuri!' : 'Your votes sway matchups AND Prediction Zone wins real cash!')}</p>
       </div>
     `;
@@ -615,9 +629,9 @@ function render() {
                 </button>`).join('')}
             </div>
             <div class="hype-row">
-              <button type="button" class="hype-btn" data-hype="fire">🔥 HYPE</button>
-              <button type="button" class="hype-btn" data-hype="zap">⚡ BOOST</button>
-              <button type="button" class="hype-btn" data-hype="laugh">😂 HAHA</button>
+              <button type="button" class="hype-btn" data-hype="fire">${ICONS.flame}HYPE</button>
+              <button type="button" class="hype-btn" data-hype="zap">${ICONS.zap}BOOST</button>
+              <button type="button" class="hype-btn" data-hype="laugh">${ICONS.smile}HAHA</button>
             </div>
           </div>
         `;
@@ -643,9 +657,9 @@ function render() {
           <h2>${s2.isContestant ? (ro ? 'RĂSPUNS BLOCAT ✓' : 'ENTRY LOCKED ✓') : (ro ? 'PUBLIC VIP' : 'AUDIENCE STANDBY')}</h2>
           <p>${s2.isContestant ? (ro ? 'Așteptăm ceilalți finaliști…' : 'Waiting for the remaining finalists…') : (ro ? 'Finaliștii scriu răspunsurile. Pregătește-te pentru Zona de Pariuri!' : 'Finalists are writing their entries. Get ready to bet in the Prediction Zone!')}</p>
           <div class="hype-row">
-            <button type="button" class="hype-btn" data-hype="fire">🔥 HYPE</button>
-            <button type="button" class="hype-btn" data-hype="zap">⚡ BOOST</button>
-            <button type="button" class="hype-btn" data-hype="laugh">😂 HAHA</button>
+            <button type="button" class="hype-btn" data-hype="fire">${ICONS.flame}HYPE</button>
+            <button type="button" class="hype-btn" data-hype="zap">${ICONS.zap}BOOST</button>
+            <button type="button" class="hype-btn" data-hype="laugh">${ICONS.smile}HAHA</button>
           </div>
         </div>
       `;
@@ -692,7 +706,7 @@ function render() {
       <div class="card pred-card">
         <div class="eyebrow gold"><img class="eyebrow-coin" src="/assets/sprites/ui/icon_1.webp" alt="" /> ${ro ? 'ZONA DE PARIURI · PARIAZĂ ȘI CÂȘTIGĂ' : 'PREDICTION ZONE · BET TO WIN'}</div>
         <h2 class="prompt-title">${ro ? `Alege cine câștigă ${escapeHtml(s2.bracketName)}:` : `Pick who wins ${escapeHtml(s2.bracketName)}:`}</h2>
-        ${twoCol ? `<div class="pred-hint">${contenders.length} ${ro ? 'concurenți — alege favoritul' : 'contenders — tap your pick'}</div>` : ''}
+        ${twoCol ? `<div class="pred-hint">${contenders.length} ${ro ? 'concurenți · alege favoritul' : 'contenders · tap your pick'}</div>` : ''}
         <div class="vote-list ${twoCol ? 'two-col' : ''}">
           ${contenders
             .map(
@@ -720,7 +734,7 @@ function render() {
     const ro = isRo();
     elStage.innerHTML = `
       <div class="card big-status">
-        <span class="stage-cue">📺 ${ro ? 'OCHII PE ECRAN!' : 'EYES ON THE BIG SCREEN!'}</span>
+        <span class="stage-cue">${ICONS.tv}${ro ? 'OCHII PE ECRAN' : 'EYES ON THE BIG SCREEN'}</span>
         <h2>${ph === 'STAGE2_TWIST_REVEAL' ? (ro ? 'SURPRIZĂ ÎN BRACKET!' : 'BLIND TWIST REVEAL!') : (ro ? 'URMĂTORUL DUEL' : 'NEXT MATCHUP')}</h2>
         <p>${ro ? 'Urmărește ecranul mare înainte să înceapă votul…' : 'Check the main display before voting opens…'}</p>
       </div>
@@ -737,17 +751,17 @@ function render() {
         <div class="card big-status">
           <div class="eyebrow pink">${escapeHtml(s2.roundName)}</div>
           <h2>${ro ? 'RĂSPUNSUL TĂU SE DUELEAZĂ!' : 'YOUR ANSWER IS BATTLING!'}</h2>
-          <p>${ro ? 'Răbdare — nu poți vota în propriul tău duel!' : "Sit tight — you can't vote on your own matchup!"}</p>
+          <p>${ro ? 'Răbdare. Nu poți vota în propriul tău duel.' : "Sit tight. You can't vote on your own matchup."}</p>
         </div>
       `;
       return;
     }
     elStage.innerHTML = `
       <div class="card">
-        <div class="eyebrow ${isOt ? 'pink' : ''}">${isOt ? (ro ? 'PRELUNGIRI!!' : 'OVERTIME TIEBREAKER!!') : `${escapeHtml(s2.roundName)} · ${s2.isAudience ? (ro ? 'VOT PUBLIC VIP' : 'AUDIENCE VOTE') : (ro ? 'VOT FINALIST' : 'PLAYER VOTE')}`}</div>
+        <div class="eyebrow ${isOt ? 'pink' : ''}">${isOt ? (ro ? 'PRELUNGIRI' : 'OVERTIME TIEBREAKER') : `${escapeHtml(s2.roundName)} · ${s2.isAudience ? (ro ? 'VOT PUBLIC VIP' : 'AUDIENCE VOTE') : (ro ? 'VOT FINALIST' : 'PLAYER VOTE')}`}</div>
         <h2 class="prompt-title">${escapeHtml(s2.prompt)}</h2>
-        ${!isOt && s2.lockIn ? `<div class="lockin-banner">🔒 ${ro ? 'TOȚI AU VOTAT — SE BLOCHEAZĂ ÎN 3s!' : 'ALL VOTED — LOCKING IN 3s!'}</div>` : ''}
-        ${isOt ? `<div id="ot-hint" class="ot-tap-hint">${otTotalTaps > 0 ? `+${otTotalTaps} ${ro ? 'APĂSĂRI! CONTINUĂ!' : 'TAPS SENT! KEEP MASHING!'}` : (ro ? 'APASĂ RAPID PENTRU FAVORIT!' : 'TAP RAPIDLY FOR YOUR PICK!')}</div>` : ''}
+        ${!isOt && s2.lockIn ? `<div class="lockin-banner">${ICONS.lock}${ro ? 'TOȚI AU VOTAT · SE BLOCHEAZĂ ÎN 3s' : 'ALL VOTED · LOCKING IN 3s'}</div>` : ''}
+        ${isOt ? `<div id="ot-hint" class="ot-tap-hint">${otTotalTaps > 0 ? `+${otTotalTaps} ${ro ? 'APĂSĂRI · CONTINUĂ' : 'TAPS SENT · KEEP MASHING'}` : (ro ? 'APASĂ RAPID PENTRU FAVORIT' : 'TAP RAPIDLY FOR YOUR PICK')}</div>` : ''}
         <div class="vs-grid">
           <button type="button" id="btn-vote-left" class="vs-btn left ${!isOt && s2.votedSide === 'left' ? 'selected' : ''}">
             <span class="vs-side-tag">${ro ? 'PARTEA ROZ' : 'PINK SIDE'}</span>
@@ -769,7 +783,7 @@ function render() {
         otBatch[side]++;
         otTotalTaps++;
         const h = document.getElementById('ot-hint');
-        if (h) h.textContent = `+${otTotalTaps} TAPS SENT! KEEP MASHING!`;
+        if (h) h.textContent = `+${otTotalTaps} ${ro ? 'APĂSĂRI · CONTINUĂ' : 'TAPS SENT · KEEP MASHING'}`;
         if (!otFlushTimer) {
           otFlushTimer = setTimeout(() => {
             otFlushTimer = null;
@@ -795,12 +809,12 @@ function render() {
     const lr = viewState.stage2?.lastResult;
     const pills = [];
     if (lr?.wonMatchup) {
-      pills.push(`<div class="result-pill">🏆 ${ro ? 'AI CÂȘTIGAT DUELUL!' : 'YOU WON THE MATCHUP!'} +$${lr.pointsEarned}</div>`);
+      pills.push(`<div class="result-pill">${ICONS.trophy}${ro ? 'AI CÂȘTIGAT DUELUL' : 'YOU WON THE MATCHUP'} +$${lr.pointsEarned}</div>`);
     } else if (lr?.lostMatchup) {
       pills.push(`<div class="eyebrow pink" style="margin-top:8px">${ro ? 'ELIMINAT ÎN ACEST DUEL' : 'KNOCKED OUT THIS ROUND'}</div>`);
     }
     if (lr?.predictionHit) {
-      pills.push(`<div class="result-pill pred">💰 ${ro ? 'PARIU CÂȘTIGAT!' : 'PREDICTION HIT!'} +$${lr.predictionBonus}</div>`);
+      pills.push(`<div class="result-pill pred">${ICONS.coin}${ro ? 'PARIU CÂȘTIGAT' : 'PREDICTION HIT'} +$${lr.predictionBonus}</div>`);
     }
     elStage.innerHTML = `
       <div class="card big-status">
@@ -821,7 +835,7 @@ function render() {
         <div class="eyebrow gold">${ro ? 'TURNEU ÎNCHEIAT' : 'TOURNAMENT COMPLETE'}</div>
         <h2>${ro ? `FELICITĂRI, ${escapeHtml(p.name)}!` : `GREAT GAME, ${escapeHtml(p.name)}!`}</h2>
         <p>${ro ? 'Scor Final:' : 'Final Score:'} <strong style="color:#FFEB00;font-size:1.55rem">$${p.score}</strong></p>
-        ${p.isVip ? `<button type="button" id="btn-vip-play-again" class="btn gold" style="margin-top:16px">${ro ? '🔄 JOACĂ DIN NOU (ACEIAȘI JUCĂTORI)' : '🔄 PLAY AGAIN (SAME PLAYERS)'}</button>` : ''}
+        ${p.isVip ? `<button type="button" id="btn-vip-play-again" class="btn gold" style="margin-top:16px">${ICONS.refresh}${ro ? 'JOACĂ DIN NOU (ACEIAȘI JUCĂTORI)' : 'PLAY AGAIN (SAME PLAYERS)'}</button>` : ''}
       </div>
     `;
     document.getElementById('btn-vip-play-again')?.addEventListener('click', () => {
