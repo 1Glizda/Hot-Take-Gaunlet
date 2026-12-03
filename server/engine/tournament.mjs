@@ -296,11 +296,23 @@ export class TournamentEngine {
       return { ok: false, message: 'Need at least 3 players to start.' };
     }
 
-    this.activePoolIds = connectedPlayers.map((p) => p.id);
+    this.stage2BracketIndex = 0;
     for (const p of this.players.values()) {
-      p.role = p.connected ? 'PLAYER' : 'AUDIENCE';
       p.score = 0;
       p.wins = 0;
+    }
+    this._beginBracketQualifierOrFinals();
+    return { ok: true };
+  }
+
+  _beginBracketQualifierOrFinals() {
+    const connectedPlayers = Array.from(this.players.values()).filter((p) => p.connected);
+    const poolPlayers = connectedPlayers.length >= 3 ? connectedPlayers : Array.from(this.players.values());
+    this.activePoolIds = poolPlayers.map((p) => p.id);
+    this.wildcardIds = [];
+    this.stage1LastResult = null;
+    for (const p of this.players.values()) {
+      p.role = p.connected ? 'PLAYER' : 'AUDIENCE';
     }
 
     if (this.activePoolIds.length > this.settings.stage2Threshold) {
@@ -308,7 +320,6 @@ export class TournamentEngine {
     } else {
       this._beginStage2Transition();
     }
-    return { ok: true };
   }
 
   _scheduleNext(ms, fn) {
@@ -447,12 +458,11 @@ export class TournamentEngine {
   }
 
   _beginStage2Transition() {
-    // Cap or keep <= stage2Threshold
+    // Cap or keep <= stage2Threshold (preserve stage2BracketIndex across brackets 1..3)
     const activeSet = new Set(this.activePoolIds);
     for (const p of this.players.values()) {
       p.role = activeSet.has(p.id) ? 'FINALIST' : 'AUDIENCE';
     }
-    this.stage2BracketIndex = 0;
     this.phase = PHASES.STAGE2_TRANSITION;
     this._scheduleNext(this.settings.timers.s2TransitionMs, () => this._startStage2Bracket());
     this.onPhaseChange(this.phase);
@@ -597,7 +607,7 @@ export class TournamentEngine {
     this._scheduleNext(this.settings.timers.s2ScoreboardMs, () => {
       if (this.stage2BracketIndex + 1 < this.settings.stage2Brackets) {
         this.stage2BracketIndex++;
-        this._startStage2Bracket();
+        this._beginBracketQualifierOrFinals();
       } else {
         this._beginEndGame();
       }
