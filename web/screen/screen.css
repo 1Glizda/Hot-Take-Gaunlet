@@ -527,6 +527,10 @@ html, body {
   font-size: 7.5px;
   margin-top: 1px;
 }
+.player-tile.is-offline {
+  opacity: 0.36;
+  filter: grayscale(0.75);
+}
 .player-tile {
   background: linear-gradient(180deg, rgba(36, 16, 88, 0.88), rgba(14, 6, 40, 0.94));
   border: 2px solid rgba(0, 250, 255, 0.42);

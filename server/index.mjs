@@ -159,7 +159,7 @@ export function createServer(cliOpts = {}) {
   const lanIp = getLanIp();
   const port = cliOpts.port ?? 3000;
   let maxConnections = Math.max(1, Math.min(1000, Number(cliOpts.maxConnections ?? process.env.MAX_CONNECTIONS ?? 200)));
-  const pingIntervalMs = Math.max(1000, Number(cliOpts.pingIntervalMs || 15000));
+  const pingIntervalMs = Math.max(1000, Number(cliOpts.pingIntervalMs || 8000));
 
   let seq = 0;
   const nextSeq = () => ++seq;
@@ -720,6 +720,9 @@ export function createServer(cliOpts = {}) {
             recordRateViolation(ws);
             return;
           }
+          if (msg.t === 'HYPE_PULSE' && !consumeRateLimit(ws, 'hype', 4, 3000)) {
+            return;
+          }
         }
       }
 
@@ -801,6 +804,17 @@ export function createServer(cliOpts = {}) {
           });
         } else if (cmd === 'CENSOR') {
           if (engine.censorEntry(msg.d.entryId)) broadcastState();
+        } else if (cmd === 'KICK_OFFLINE') {
+          const removedIds = engine.kickOfflinePlayers();
+          for (const rid of removedIds) {
+            tapQuota.delete(rid);
+            const targetWs = playerSockets.get(rid);
+            if (targetWs) {
+              try { targetWs.close(); } catch {}
+              playerSockets.delete(rid);
+            }
+          }
+          if (removedIds.length > 0) broadcastState();
         } else if (cmd === 'KICK') {
           const targetWs = playerSockets.get(msg.d.playerId);
           if (engine.kickPlayer(msg.d.playerId)) {

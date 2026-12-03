@@ -304,8 +304,20 @@ export class Stage2Bracket {
     if (!perm.canVote) {
       return { ok: false, code: 'AUTHOR_LOCKED', message: 'You cannot vote on your own matchup!' };
     }
+    const prev = matchup.votes.get(playerId);
+    if (prev && prev.side === side) {
+      return { ok: true, side, isAudience: perm.isAudience, unchanged: true };
+    }
+    if (prev) {
+      if (!matchup.voteChanges) matchup.voteChanges = new Map();
+      const changes = matchup.voteChanges.get(playerId) || 0;
+      if (changes >= 3) {
+        return { ok: false, code: 'VOTE_LOCKED', message: 'Vote locked after 3 switches in this matchup.' };
+      }
+      matchup.voteChanges.set(playerId, changes + 1);
+    }
     matchup.votes.set(playerId, { side, isAudience: perm.isAudience });
-    return { ok: true, side, isAudience: perm.isAudience };
+    return { ok: true, side, isAudience: perm.isAudience, unchanged: false };
   }
 
   allVoted(connectedSet) {

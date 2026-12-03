@@ -186,6 +186,10 @@ export class TournamentEngine {
       const p = this.players.get(pid);
       if (p) {
         p.connected = true;
+        p.disconnectedAt = null;
+        p.lastActiveAt = Date.now();
+        p.missedActions = 0;
+        p.afk = false;
         this._leaderboardDirty = true;
         return { ok: true, player: p, rejoined: true };
       }
@@ -229,6 +233,10 @@ export class TournamentEngine {
       isVip: !this.vipPlayerId && !lateJoin,
       connected: true,
       joinedAt: Date.now(),
+      lastActiveAt: Date.now(),
+      disconnectedAt: null,
+      missedActions: 0,
+      afk: false,
       wins: 0,
     };
 
@@ -244,12 +252,52 @@ export class TournamentEngine {
     return this.lobbyLocked;
   }
 
+  markPlayerActive(playerId) {
+    const p = this.players.get(playerId);
+    if (!p) return;
+    p.lastActiveAt = Date.now();
+    if (p.missedActions > 0 || p.afk) {
+      p.missedActions = 0;
+      p.afk = false;
+      this._leaderboardDirty = true;
+    }
+  }
+
+  _recordMissedPlayer(playerId) {
+    const p = this.players.get(playerId);
+    if (!p || !p.connected || p.isBot) return;
+    p.missedActions = (p.missedActions || 0) + 1;
+    p.afk = p.missedActions >= 2;
+    this._leaderboardDirty = true;
+  }
+
   markDisconnected(playerId) {
     const p = this.players.get(playerId);
     if (p) {
       p.connected = false;
+      p.disconnectedAt = Date.now();
       this._leaderboardDirty = true;
+      // Do not let a suddenly disconnected phone stall early-finish
+      const activeSet = this.getActiveParticipationSet();
+      if (this.phase === PHASES.STAGE1_WRITING && this.stage1Wave?.allWritten(activeSet)) {
+        this.skipPhase();
+      } else if (this.phase === PHASES.STAGE1_VOTING && this.stage1Wave?.allVoted(activeSet)) {
+        this.skipPhase();
+      } else if (this.phase === PHASES.STAGE2_WRITING && this.stage2Bracket?.allWritten(activeSet)) {
+        this.skipPhase();
+      } else if (this.phase === PHASES.STAGE2_MATCHUP_VOTE && !this.lockInActive && this.stage2Bracket?.allVoted(activeSet)) {
+        this._triggerMatchupLockIn();
+      }
     }
+  }
+
+  _triggerMatchupLockIn() {
+    if (this.lockInActive || this.phase !== PHASES.STAGE2_MATCHUP_VOTE) return;
+    this.lockInActive = true;
+    const remainingMs = Math.max(0, this.phaseEndsAt - Date.now());
+    const lockDelayMs = Math.min(remainingMs, 3000, this.settings.timers.s2MatchVoteMs);
+    this._scheduleNext(lockDelayMs, () => this._finishMatchupVote());
+    this.onEmit('TIMER_SYNC', { phaseEndsAt: this.phaseEndsAt, paused: this.paused, lockIn: true });
   }
 
   updatePlayerAvatar(playerId, { avatarIndex, selfieDataUrl, clearSelfie } = {}) {
@@ -310,6 +358,18 @@ export class TournamentEngine {
       if (p.connected) set.add(p.id);
     }
     return set;
+  }
+
+  getActiveParticipationSet() {
+    const active = new Set();
+    const connected = new Set();
+    for (const p of this.players.values()) {
+      if (p.connected) {
+        connected.add(p.id);
+        if (!p.afk) active.add(p.id);
+      }
+    }
+    return active.size > 0 ? active : connected;
   }
 
   startGame() {
@@ -522,6 +582,12 @@ export class TournamentEngine {
     // Ensure wildcard slots promoted in Stage 2 count cleanly as finalists if used, or stay Decoy-less
     this.phase = PHASES.STAGE2_WRITING;
     this._scheduleNext(this.settings.timers.s2WriteMs, () => {
+      if (this.stage2Bracket) {
+        for (const [pid, slots] of this.stage2Bracket.assignments.entries()) {
+          const missed = slots.some((idx) => this.stage2Bracket.slots[idx]?.text === null);
+          if (missed) this._recordMissedPlayer(pid);
+        }
+      }
       if (this.stage2BracketIndex === 0) {
         this._beginStage2Predict();
       } else {
@@ -577,6 +643,16 @@ export class TournamentEngine {
   }
 
   _finishMatchupVote() {
+    const m = this.stage2Bracket?.getCurrentMatchup();
+    if (m) {
+      for (const p of this.players.values()) {
+        if (!p.connected || p.isBot) continue;
+        const perm = this.stage2Bracket.playerCanVoteOnMatchup(p.id, m);
+        if (perm.canVote && !m.votes.has(p.id)) {
+          this._recordMissedPlayer(p.id);
+        }
+      }
+    }
     const res = this.stage2Bracket.resolveCurrentMatchup(false);
     if (!res) return;
     if (res.needsOvertime) {
@@ -660,15 +736,21 @@ export class TournamentEngine {
   handleSubmitAnswer(playerId, text) {
     if (this.phase === PHASES.STAGE1_WRITING && this.stage1Wave) {
       const res = this.stage1Wave.submitAnswer(playerId, text);
-      if (res.ok && this.stage1Wave.allWritten(this.getConnectedSet())) {
-        this.skipPhase();
+      if (res.ok) {
+        this.markPlayerActive(playerId);
+        if (this.stage1Wave.allWritten(this.getActiveParticipationSet())) {
+          this.skipPhase();
+        }
       }
       return res;
     }
     if (this.phase === PHASES.STAGE2_WRITING && this.stage2Bracket) {
       const res = this.stage2Bracket.submitAnswer(playerId, text);
-      if (res.ok && this.stage2Bracket.allWritten(this.getConnectedSet())) {
-        this.skipPhase();
+      if (res.ok) {
+        this.markPlayerActive(playerId);
+        if (this.stage2Bracket.allWritten(this.getActiveParticipationSet())) {
+          this.skipPhase();
+        }
       }
       return res;
     }
@@ -678,19 +760,21 @@ export class TournamentEngine {
   handleCastVote(playerId, payload) {
     if (this.phase === PHASES.STAGE1_VOTING && this.stage1Wave) {
       const res = this.stage1Wave.castVote(playerId, payload.entryId);
-      if (res.ok && this.stage1Wave.allVoted(this.getConnectedSet())) {
-        this.skipPhase();
+      if (res.ok) {
+        this.markPlayerActive(playerId);
+        if (this.stage1Wave.allVoted(this.getActiveParticipationSet())) {
+          this.skipPhase();
+        }
       }
       return res;
     }
     if (this.phase === PHASES.STAGE2_MATCHUP_VOTE && this.stage2Bracket) {
       const res = this.stage2Bracket.castVote(playerId, payload.side);
-      if (res.ok && this.stage2Bracket.allVoted(this.getConnectedSet())) {
-        // Lock in 3 seconds after the last vote/modification once everyone has voted
-        this.lockInActive = true;
-        const lockDelayMs = Math.min(3000, this.settings.timers.s2MatchVoteMs);
-        this._scheduleNext(lockDelayMs, () => this._finishMatchupVote());
-        this.onEmit('TIMER_SYNC', { phaseEndsAt: this.phaseEndsAt, paused: this.paused, lockIn: true });
+      if (res.ok) {
+        this.markPlayerActive(playerId);
+        if (!res.unchanged && !this.lockInActive && this.stage2Bracket.allVoted(this.getActiveParticipationSet())) {
+          this._triggerMatchupLockIn();
+        }
       }
       return res;
     }
@@ -783,6 +867,7 @@ export class TournamentEngine {
 
   handleOvertimeTap(playerId, side, count = 1) {
     if (this.phase !== PHASES.STAGE2_OVERTIME || !this.stage2Bracket) return false;
+    this.markPlayerActive(playerId);
     return this.stage2Bracket.addOvertimeTaps(playerId, side, count);
   }
 
@@ -790,7 +875,9 @@ export class TournamentEngine {
     if (this.phase !== PHASES.STAGE2_PREDICT || !this.stage2Bracket) {
       return { ok: false, code: 'WRONG_PHASE', message: 'Prediction Zone is closed.' };
     }
-    return this.stage2Bracket.submitPrediction(playerId, entryId);
+    const res = this.stage2Bracket.submitPrediction(playerId, entryId);
+    if (res.ok) this.markPlayerActive(playerId);
+    return res;
   }
 
   censorEntry(entryId) {
@@ -820,7 +907,17 @@ export class TournamentEngine {
     return true;
   }
 
-  getLeaderboard(limit = 20) {
+  kickOfflinePlayers() {
+    const removed = [];
+    for (const p of Array.from(this.players.values())) {
+      if (!p.connected && !p.isBot) {
+        if (this.kickPlayer(p.id)) removed.push(p.id);
+      }
+    }
+    return removed;
+  }
+
+  getLeaderboard(limit = 150) {
     if (this._leaderboardDirty) {
       this._cachedLeaderboard = Array.from(this.players.values())
         .sort((a, b) => b.score - a.score || b.wins - a.wins)
@@ -836,6 +933,10 @@ export class TournamentEngine {
           role: p.role,
           connected: p.connected,
           isVip: p.isVip,
+          isBot: Boolean(p.isBot),
+          afk: Boolean(p.afk),
+          missedActions: p.missedActions || 0,
+          disconnectedAt: p.disconnectedAt || null,
         }));
       this._leaderboardDirty = false;
     }
@@ -970,6 +1071,12 @@ export class TournamentEngine {
   }
 
   getBigScreenSnapshot() {
+    let afkCount = 0;
+    let offlineCount = 0;
+    for (const p of this.players.values()) {
+      if (!p.connected) offlineCount++;
+      else if (p.afk) afkCount++;
+    }
     const snap = {
       roomCode: this.roomCode,
       phase: this.phase,
@@ -978,6 +1085,8 @@ export class TournamentEngine {
       paused: this.paused,
       playerCount: this.players.size,
       connectedCount: this.getConnectedSet().size,
+      afkCount,
+      offlineCount,
       activeCount: this.activePoolIds.length,
       audienceCount: Math.max(0, this.players.size - this.activePoolIds.length),
       settings: {
@@ -1003,7 +1112,7 @@ export class TournamentEngine {
           role: p.role,
           score: p.score,
         })),
-      leaderboard: this.getLeaderboard(16),
+      leaderboard: this.getLeaderboard(150),
     };
 
     if (this.stage1Wave && this.phase.startsWith('STAGE1')) {

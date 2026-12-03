@@ -844,6 +844,12 @@ function render() {
   }
 }
 
+window.addEventListener('pagehide', () => {
+  if (ws && ws.readyState === 1) {
+    try { ws.close(1000, 'pagehide'); } catch {}
+  }
+});
+
 render();
 if (session?.token && session?.roomCode) {
   connectWs();

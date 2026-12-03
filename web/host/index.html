@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0D091F" />
   <title>Bracketeering | Host Console</title>
-  <link rel="stylesheet" href="/host/host.css?v=20261211" />
+  <link rel="stylesheet" href="/host/host.css?v=20261212" />
 </head>
 <body>
   <div class="wrap">
@@ -89,7 +89,14 @@
       <div class="desk-grid">
         <div class="desk-col">
           <section class="card">
-            <h2>Leaderboard &amp; Roster</h2>
+            <div class="module-hdr">
+              <h2>Leaderboard &amp; Roster</h2>
+              <div class="roster-tools">
+                <span id="afk-pill" class="status-pill warn hidden">AFK: 0</span>
+                <span id="offline-pill" class="status-pill danger hidden">OFFLINE: 0</span>
+                <button id="btn-kick-offline" type="button" class="btn danger sm hidden">CLEAR OFFLINE</button>
+              </div>
+            </div>
             <div id="roster-list" class="list"></div>
           </section>
 
@@ -175,6 +182,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="/host/host.js?v=20261211"></script>
+  <script type="module" src="/host/host.js?v=20261212"></script>
 </body>
 </html>

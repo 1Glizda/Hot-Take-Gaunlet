@@ -498,7 +498,7 @@ function render() {
     if (rTitle) rTitle.textContent = ro ? 'JUCĂTORI ÎN ARENĂ' : 'CHALLENGERS IN ARENA';
     const emptySub = document.querySelector('.empty-sub');
     if (emptySub) emptySub.textContent = ro ? 'Scanează codul QR cu camera telefonului pentru a intra' : 'Point your phone camera at the QR code to join';
-    document.getElementById('lobby-count').textContent = `${state.playerCount} / 150`;
+    document.getElementById('lobby-count').textContent = `${state.connectedCount ?? state.playerCount} / 150`;
     const roster = state.rosterPreview || [];
     document.getElementById('lobby-empty').classList.toggle('hidden', roster.length > 0);
     const rosterEl = document.getElementById('lobby-roster');
@@ -507,10 +507,11 @@ function render() {
     rosterEl.innerHTML = roster
       .map((p) => {
         const av = getAvatarSrc(p, true);
+        const off = p.connected === false;
         return `
-          <div class="player-tile ${p.isVip ? 'vip' : ''}">
+          <div class="player-tile ${p.isVip ? 'vip' : ''} ${off ? 'is-offline' : ''}">
             <img class="${av.isSelfie ? 'is-selfie' : ''}" src="${av.src}" alt="" />
-            <div class="pname">${esc(p.name)}</div>
+            <div class="pname">${esc(p.name)}${off ? ' · OFF' : ''}</div>
           </div>`;
       })
       .join('');

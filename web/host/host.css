@@ -493,6 +493,42 @@ select option { background: #17122B; color: var(--ink); }
   font-weight: 700;
 }
 
+.roster-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.roster-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.roster-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--well);
+  border: 1px solid var(--well-border);
+}
+.status-pill.ok { color: var(--lcd-green); }
+.status-pill.warn { color: var(--lcd-amber); border-color: rgba(252, 211, 77, 0.45); }
+.status-pill.danger { color: #FDA4AF; border-color: rgba(200, 30, 59, 0.55); }
+.status-pill.muted { color: var(--ink-muted); }
+.list-item.is-offline { opacity: 0.72; border-color: rgba(200, 30, 59, 0.45); }
+.list-item.is-afk { border-color: rgba(252, 211, 77, 0.45); }
+
 .hint { color: var(--ink-secondary); font-size: 0.84rem; margin: 0; }
 .err { color: #FDA4AF; margin-top: 8px; font-weight: 600; }
 

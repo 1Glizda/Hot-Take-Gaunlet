@@ -233,16 +233,46 @@ function renderDash() {
   }
 
   const rosterEl = document.getElementById('roster-list');
-  const rows = state.leaderboard || [];
+  const rows = [...(state.leaderboard || [])].sort((a, b) => {
+    // Surface AFK & offline players cleanly while keeping rank visible
+    const prio = (p) => (!p.connected ? 0 : p.afk ? 1 : 2);
+    return prio(a) - prio(b) || a.rank - b.rank;
+  });
+
+  const afkCount = state.afkCount ?? rows.filter((p) => p.connected && p.afk).length;
+  const offlineCount = state.offlineCount ?? rows.filter((p) => !p.connected).length;
+  const afkPill = document.getElementById('afk-pill');
+  const offPill = document.getElementById('offline-pill');
+  const btnKickOff = document.getElementById('btn-kick-offline');
+  if (afkPill) {
+    afkPill.textContent = `AFK: ${afkCount}`;
+    afkPill.classList.toggle('hidden', afkCount === 0);
+  }
+  if (offPill) {
+    offPill.textContent = `OFFLINE: ${offlineCount}`;
+    offPill.classList.toggle('hidden', offlineCount === 0);
+  }
+  if (btnKickOff) {
+    btnKickOff.classList.toggle('hidden', offlineCount === 0);
+  }
+
   rosterEl.innerHTML = rows.length
     ? rows
-        .map(
-          (p) => `
-          <div class="list-item">
-            <span>#${p.rank} <strong>${esc(p.name)}</strong> · ${p.role} · <span class="score-val">$${p.score}</span> ${p.connected ? '' : '(OFFLINE)'}</span>
-            <button class="btn danger" data-kick="${esc(p.id)}">KICK</button>
-          </div>`
-        )
+        .map((p) => {
+          const badges = [];
+          if (!p.connected) badges.push('<span class="status-pill danger">OFFLINE</span>');
+          else if (p.afk) badges.push(`<span class="status-pill warn">AFK · ${p.missedActions}x</span>`);
+          else badges.push('<span class="status-pill ok">ONLINE</span>');
+          if (p.isBot) badges.push('<span class="status-pill muted">BOT</span>');
+          return `
+          <div class="list-item ${!p.connected ? 'is-offline' : p.afk ? 'is-afk' : ''}">
+            <div class="roster-row-info">
+              <span>#${p.rank} <strong>${esc(p.name)}</strong> · ${p.role} · <span class="score-val">$${p.score}</span></span>
+              <span class="roster-badges">${badges.join('')}</span>
+            </div>
+            <button class="btn danger sm" data-kick="${esc(p.id)}">KICK</button>
+          </div>`;
+        })
         .join('')
     : '<div class="hint">Waiting for players to join…</div>';
 
@@ -290,6 +320,9 @@ document.getElementById('btn-spawn-bots')?.addEventListener('click', () => {
 });
 document.getElementById('btn-clear-bots')?.addEventListener('click', () => {
   send('HOST_COMMAND', { cmd: 'CLEAR_BOTS' });
+});
+document.getElementById('btn-kick-offline')?.addEventListener('click', () => {
+  send('HOST_COMMAND', { cmd: 'KICK_OFFLINE' });
 });
 document.getElementById('btn-pause').addEventListener('click', () => {
   send('HOST_COMMAND', { cmd: state?.paused ? 'RESUME' : 'PAUSE' });
