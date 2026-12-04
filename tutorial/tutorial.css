@@ -301,7 +301,7 @@ html, body {
   border-radius: 12px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
-.qr-well svg { display: block; width: 100%; height: auto; }
+.qr-well img, .qr-well svg { display: block; width: 100%; height: auto; border-radius: 4px; }
 .phone-mini {
   background: var(--well);
   border: 1px solid var(--well-border);
