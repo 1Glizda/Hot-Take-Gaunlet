@@ -3,6 +3,7 @@ import { drawStrokesToCanvas } from "./shared/stroke-codec.mjs";
 import { mountDojoFx } from "./shared/dojo-fx.mjs";
 import { applyBg } from "./shared/bg-scenes.mjs";
 import { TutorialSfx } from "./sfx.js";
+import { showReal, hideReal, phoneWrap } from "./real-demo.js";
 
 const stageEl = document.getElementById("stage");
 const sceneBg = document.getElementById("scene-bg");
@@ -66,30 +67,8 @@ const CORNER_CLOUDS_SVG = `
   </svg>
 `;
 
-const DEMO_QR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><path fill="#FFFFFF" d="M0 0h37v37H0z"/><path stroke="#0B1220" d="M2 2.5h7m2 0h1m1 0h2m1 0h1m3 0h4m1 0h1m2 0h7M2 3.5h1m5 0h1m3 0h3m2 0h1m2 0h1m1 0h2m4 0h1m5 0h1M2 4.5h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h2m3 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1M2 5.5h1m1 0h3m1 0h1m1 0h3m7 0h1m2 0h1m1 0h2m1 0h1m1 0h3m1 0h1M2 6.5h1m1 0h3m1 0h1m1 0h1m4 0h5m2 0h1m1 0h1m3 0h1m1 0h3m1 0h1M2 7.5h1m5 0h1m1 0h1m1 0h1m1 0h3m2 0h1m1 0h1m2 0h3m1 0h1m5 0h1M2 8.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 9.5h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h5M2 10.5h1m1 0h5m2 0h2m1 0h3m2 0h1m1 0h1m2 0h2m2 0h5M4 11.5h2m1 0h1m2 0h4m1 0h2m1 0h5m1 0h2m2 0h2m1 0h3M4 12.5h1m3 0h3m1 0h8m4 0h1m1 0h2m2 0h1m1 0h2M2 13.5h1m1 0h1m2 0h1m1 0h1m3 0h1m1 0h1m3 0h4m2 0h1m1 0h2m1 0h3M2 14.5h2m4 0h2m1 0h2m1 0h1m1 0h3m2 0h7m3 0h1m1 0h1M2 15.5h2m2 0h2m2 0h4m1 0h1m1 0h1m1 0h2m2 0h1m2 0h1m1 0h1m3 0h3M2 16.5h1m1 0h1m3 0h1m7 0h3m3 0h3m2 0h2m2 0h3M3 17.5h3m1 0h1m1 0h1m4 0h4m5 0h2m1 0h7M2 18.5h1m1 0h1m1 0h4m4 0h4m1 0h2m3 0h1m1 0h2m1 0h3m2 0h1M2 19.5h1m1 0h4m4 0h1m2 0h2m1 0h1m1 0h2m1 0h7m1 0h2m1 0h1M4 20.5h2m1 0h3m3 0h1m1 0h1m1 0h1m2 0h1m1 0h2m3 0h1m1 0h2m1 0h2M2 21.5h3m2 0h1m1 0h1m3 0h1m1 0h1m1 0h2m3 0h4m1 0h7M2 22.5h2m1 0h1m1 0h2m1 0h1m2 0h1m3 0h1m2 0h1m2 0h1m3 0h1m2 0h2m1 0h2M2 23.5h3m2 0h1m1 0h3m2 0h6m2 0h3m2 0h1m1 0h1m1 0h2m1 0h1M2 24.5h1m5 0h2m2 0h1m3 0h1m2 0h1m1 0h1m1 0h2m2 0h1m2 0h2m1 0h1M2 25.5h1m2 0h1m3 0h2m2 0h3m2 0h1m2 0h3m1 0h4m3 0h3M2 26.5h1m2 0h2m1 0h1m1 0h4m4 0h2m1 0h1m2 0h1m1 0h6m2 0h1M10 27.5h4m4 0h2m1 0h2m1 0h3m3 0h1m1 0h3M2 28.5h7m2 0h1m1 0h2m1 0h4m4 0h3m1 0h1m1 0h1m1 0h1M2 29.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h3m3 0h2m3 0h3m1 0h1M2 30.5h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h2m3 0h3m1 0h6m1 0h1M2 31.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m2 0h1m2 0h1m1 0h1m1 0h1m2 0h3m1 0h1M2 32.5h1m1 0h3m1 0h1m1 0h4m2 0h4m2 0h8m2 0h1M2 33.5h1m5 0h1m3 0h1m2 0h1m1 0h1m5 0h2m3 0h1m1 0h3M2 34.5h7m1 0h3m2 0h3m1 0h1m4 0h3m2 0h1m1 0h1m1 0h1"/></svg>`;
-
 // Sample selfie shown wherever the tutorial demonstrates "you" / a selfie avatar.
 const DEMO_SELFIE_DATA_URL = "./assets/selfie/demo-selfie.jpg";
-
-function arrowSvg(color = "#FFD23F", rotateDeg = 0, width = 128) {
-  return `
-    <svg width="${width}" viewBox="0 0 140 84" fill="none" xmlns="http://www.w3.org/2000/svg"
-         style="transform:rotate(${rotateDeg}deg);display:block;">
-      <path d="M12 52 Q54 22 96 38 L86 14 L130 44 L86 72 L94 50 Q56 42 18 66 Z"
-            fill="${color}" stroke="#0B1220" stroke-width="7" stroke-linejoin="round"/>
-    </svg>
-  `;
-}
-
-const LIGHTNING_SVG = `
-  <svg width="136" height="620" viewBox="0 0 110 520" fill="none" xmlns="http://www.w3.org/2000/svg"
-       style="filter:drop-shadow(0 0 16px rgba(143,248,255,0.9));">
-    <path d="M62 0 L38 126 L74 142 L28 264 L78 282 L24 402 L64 418 L44 520"
-          stroke="#8FF8FF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
-    <path d="M62 0 L38 126 L74 142 L28 264 L78 282 L24 402 L64 418 L44 520"
-          stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
-`;
 
 const DEMO_PLAYERS = [
   { name: "KAI", avatarId: "kappa", accentColor: "#00D5FF" },
@@ -124,19 +103,6 @@ const SCRATCH_STROKES = [
   [2, 12, 122, 188, 160, 216, 198, 188],
   [1, 9, 160, 22, 160, 56],
 ];
-
-function makeSelfieMedallion(size = 86, borderColor = "#FFD23F") {
-  const wrap = document.createElement("div");
-  wrap.className = "dojo-medallion";
-  wrap.style.width = `${size}px`;
-  wrap.style.height = `${size}px`;
-  wrap.style.borderColor = borderColor;
-  const img = document.createElement("img");
-  img.src = DEMO_SELFIE_DATA_URL;
-  img.alt = "Selfie Avatar";
-  wrap.appendChild(img);
-  return wrap;
-}
 
 // =========================================================================
 // BEAT DEFINITIONS (11 Beats · Presenter-Friendly 4.5–6.5s Pacing)
@@ -188,42 +154,46 @@ function selfieCamHtml() {
       <div class="cam-blink"></div>
     </div>`;
 }
-// Schedules the camera sequence from t0 (ms into the beat); returns when the avatar is shown.
-// Places a .pointer-arrow next to its data-aim target (scene coordinates), pointing at it from data-side
-const ARROW_DIR = { right: [-1, 0], left: [1, 0], top: [0, 1], bottom: [0, -1] }; // direction the arrow points
-function aimArrow(arrow) {
-  const target = sceneRoot.querySelector(arrow.dataset.aim);
-  const svg = arrow.querySelector("svg");
-  if (!target || !svg) return;
-  const root = sceneRoot.getBoundingClientRect();
-  const k = root.width / 1920;
-  const r = target.getBoundingClientRect();
-  const side = arrow.dataset.side || "right";
-  const [dx, dy] = ARROW_DIR[side];
-  const w = svg.getBoundingClientRect().width / k || 120;
-  const h = (w * 84) / 140;
-  // edge midpoint of the target, then back off along the pointing direction so the tip lands just short of it
-  const ex = (side === "left" ? r.left : side === "right" ? r.right : r.left + r.width / 2) - root.left;
-  const ey = (side === "top" ? r.top : side === "bottom" ? r.bottom : r.top + r.height / 2) - root.top;
-  const gap = 14 + w / 2;
-  const cx = ex / k - dx * gap, cy = ey / k - dy * gap;
-  svg.style.transform = `rotate(${Math.atan2(dy, dx) * (180 / Math.PI)}deg)`;
-  arrow.style.left = `${cx - w / 2}px`;
-  arrow.style.top = `${cy - h / 2}px`;
-  arrow.style.setProperty("--bx", `${dx * 12}px`);
-  arrow.style.setProperty("--by", `${dy * 12}px`);
+// Beats 2-9: real /screen + /play pages (real-demo.js) in a TV and a phone, with numbered tags underneath
+const phoneCam = (() => {
+  phoneWrap.insertAdjacentHTML("beforeend", selfieCamHtml());
+  return phoneWrap.querySelector(".phone-cam");
+})();
+function realScene({ kicker, kickerCls = "", title, tags }) {
+  sceneRoot.innerHTML = `
+    <div class="beat-header">
+      <div class="beat-kicker ${kickerCls}">${kicker}</div>
+      <h2 class="display-lg">${title}</h2>
+    </div>
+    <div class="real-stage">
+      <div class="real-tv"><div class="real-label">BIG SCREEN</div><div class="real-slot" data-real="screen"></div></div>
+      <div class="real-phone-col"><div class="real-label cyan">YOUR PHONE</div><div class="real-phone-bezel"><div class="real-slot" data-real="phone"></div></div></div>
+    </div>
+    <div class="real-tags">${tags.map(([id, text, cls]) => `<div id="${id}" class="kinetic-tag ${cls}">${text}</div>`).join("")}</div>`;
+  return showReal(sceneRoot, after);
 }
-new MutationObserver((muts) => {
-  for (const m of muts) {
-    const el = m.target;
-    if (el.classList?.contains("pointer-arrow") && el.classList.contains("show") && el.dataset.aim) aimArrow(el);
+// Stage 1 big screen while players draw: the READY bar fills and finished shirts pop in (fraction k0 -> k1)
+function s1Progress(R, k0, k1, t0, ms, steps = 8) {
+  const endsAt = Date.now() + 45000;
+  for (let i = 0; i <= steps; i++) {
+    const k = k0 + ((k1 - k0) * i) / steps;
+    after(t0 + (ms * i) / steps, () => R.sendScreen("s1CreateLate", (d) => {
+      const n = Math.round(d.stage1.submittedCount * k);
+      d.stage1.submittedCount = n;
+      d.stage1.spotlightShirts = d.stage1.spotlightShirts.slice(0, n);
+      d.endsAtMs = endsAt;
+      return d;
+    }));
   }
-}).observe(sceneRoot, { subtree: true, attributes: true, attributeFilter: ["class"] });
+}
+function tagOn(id, sound = "sloganOn") {
+  document.getElementById(id)?.classList.add("show");
+  sfx.play(sound, { gain: 0.75 });
+}
 
+// Schedules the camera sequence from t0 (ms into the beat); returns when the avatar is shown.
 function runSelfieCam(cam, t0) {
   after(t0, () => {
-    // the camera covers the phone: drop pointers and spotlights aimed at what is underneath
-    sceneRoot.querySelectorAll(".spotlight-ring.show, .pointer-arrow.show").forEach((el) => el.classList.remove("show"));
     cam?.classList.add("on");
     sfx.play("whoosh", { gain: 0.5 });
   });
@@ -396,927 +366,205 @@ const BEATS = [
   },
 
   // -----------------------------------------------------------------------
-  // BEAT 2: Lobby — Scan QR, Room Code & Phone Join
+  // BEATS 2-9 run the REAL game pages (real-demo.js): /screen and /play driven by recorded game states
   // -----------------------------------------------------------------------
   {
     id: "lobby-join",
     title: "LOBBY · QR & ROOM CODE",
-    durationMs: 8200,
+    durationMs: 9200,
     showBug: false,
     render() {
       setBg("./assets/backgrounds/lobby.webp", "scrim");
       sfx.play("frameWipeOn", { gain: 0.75 });
-      sceneRoot.innerHTML = `
-        <div class="beat-header">
-          <div class="beat-kicker gold">STEP 1 · JOIN ON YOUR PHONE</div>
-          <h2 class="display-lg">SCAN THE QR OR ENTER THE CODE</h2>
-        </div>
-
-        <div class="split-stage">
-          <!-- Left: Authentic Big Screen Lobby Card -->
-          <div class="mini-tv-card">
-            <div style="display:flex;flex-direction:column;gap:22px;">
-              <div style="display:flex;align-items:center;gap:22px;">
-                <div class="qr-demo-box" id="demo-qr-el" style="position:relative;">
-                  ${DEMO_QR_SVG}
-                  <div id="spot-qr" class="spotlight-ring" style="inset:-6px;border-radius:20px;"></div>
-                </div>
-                <div>
-                  <div style="font-size:16px;font-weight:900;letter-spacing:0.08em;color:var(--ink-muted);">SCAN OR VISIT</div>
-                  <div style="font-size:21px;font-weight:800;color:#fff;margin-top:4px;">teeko.local/play</div>
-                  <div style="font-size:16px;font-weight:900;letter-spacing:0.08em;color:var(--ink-muted);margin-top:16px;">ROOM CODE</div>
-                  <div id="demo-code-el" style="position:relative;display:inline-block;padding:4px 10px 2px;margin-left:-10px;font-family:var(--font-display);font-size:84px;line-height:0.92;color:var(--round1-cyan);-webkit-text-stroke:4px var(--dojo-night);paint-order:stroke fill;letter-spacing:0.08em;">
-                    DOJO
-                    <div id="spot-code" class="spotlight-ring cyan" style="inset:-4px;border-radius:16px;"></div>
-                  </div>
-                </div>
-              </div>
-              <div style="display:inline-flex;align-items:center;gap:14px;background:var(--dojo-slate);border:3px solid var(--round2-lime);border-radius:999px;padding:10px 26px;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;align-self:flex-start;">
-                <span id="lobby-demo-count" style="color:var(--round2-lime);">142</span>
-                <span>PLAYERS IN THE DOJO</span>
-              </div>
-            </div>
-
-            <div style="background:rgba(6,10,20,0.68);border:2px solid rgba(143,248,255,0.25);border-radius:20px;padding:18px;height:100%;display:flex;flex-direction:column;gap:12px;">
-              <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:900;color:var(--round1-cyan);letter-spacing:0.06em;">
-                <span>DOJO FIGHTERS</span><span style="color:var(--sunburst-gold);">UP TO 150</span>
-              </div>
-              <div id="lobby-mini-crowd" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-content:center;flex:1;"></div>
-            </div>
-          </div>
-
-          <!-- Right: Presenter Open Space + Sliding Phone Join -->
-          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:24px;position:relative;">
-            <div id="phone-join" class="phone-frame" style="height:640px;transform:translateX(180px);opacity:0;transition:all 0.5s cubic-bezier(0.22,1.35,0.36,1);">
-              <div class="phone-notch"></div>
-              <div class="phone-body" style="justify-content:center;gap:16px;">
-                <div style="font-family:var(--font-display);font-size:52px;color:var(--sunburst-gold);text-align:center;-webkit-text-stroke:3px var(--dojo-night);paint-order:stroke fill;">TEE K.O.</div>
-                <div style="background:var(--dojo-slate);border:2px solid rgba(255,255,255,0.16);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;">
-                  <div style="font-size:12px;font-weight:800;color:var(--ink-muted);">ROOM CODE</div>
-                  <div style="background:var(--dojo-night);border:2px solid var(--round1-cyan);border-radius:12px;padding:12px;font-size:22px;font-weight:900;letter-spacing:0.1em;">DOJO</div>
-                  <div style="font-size:12px;font-weight:800;color:var(--ink-muted);">YOUR NAME</div>
-                  <div id="phone-typed-name" style="background:var(--dojo-night);border:2px solid var(--sunburst-gold);border-radius:12px;padding:12px;font-size:22px;font-weight:900;min-height:52px;">&nbsp;</div>
-                  <div id="phone-join-btn" style="background:var(--sunburst-gold);color:var(--dojo-night);text-align:center;font-weight:900;font-size:18px;padding:14px;border-radius:14px;border:3px solid var(--dojo-night);transition:transform 0.15s;">ENTER THE DOJO</div>
-                </div>
-              </div>
-              ${selfieCamHtml()}
-            </div>
-          </div>
-        </div>
-
-        <!-- Animated Presenter Pointers & Kinetic Tags -->
-        <div id="arrow-qr" class="pointer-arrow" data-aim="#demo-qr-el" data-side="top">${arrowSvg("#FFD23F", 0, 118)}</div>
-        <div id="tag-qr" class="kinetic-tag" style="position:absolute;left:95px;top:855px;">1. SCAN QR CODE</div>
-
-        <div id="arrow-code" class="pointer-arrow" data-aim="#demo-code-el" data-side="top">${arrowSvg("#8FF8FF", 0, 118)}</div>
-        <div id="tag-code" class="kinetic-tag cyan" style="position:absolute;left:470px;top:855px;">2. ROOM CODE</div>
-
-        <div id="tag-joined" class="kinetic-tag lime" style="position:absolute;right:165px;top:855px;">3. TAP TO JOIN!</div>
-      `;
-
-      const crowd = document.getElementById("lobby-mini-crowd");
-      for (const p of DEMO_PLAYERS.slice(0, 11)) {
-        const d = document.createElement("div");
-        d.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;";
-        d.appendChild(renderAvatarMedallion(p, { assetBase: "./assets", size: 78 }));
-        const nm = document.createElement("div");
-        nm.style.cssText = "font-size:13px;font-weight:800;";
-        nm.textContent = p.name;
-        d.appendChild(nm);
-        crowd.appendChild(d);
-      }
-
-      after(550, () => {
-        document.getElementById("spot-qr")?.classList.add("show");
-        document.getElementById("arrow-qr")?.classList.add("show");
-        document.getElementById("tag-qr")?.classList.add("show");
-        sfx.play("artOn", { gain: 0.75 });
+      const R = realScene({
+        kicker: "STEP 1 · JOIN ON YOUR PHONE", kickerCls: "gold", title: "SCAN THE QR OR ENTER THE CODE",
+        tags: [["tag-qr", "1. SCAN THE QR", ""], ["tag-code", "2. TYPE CODE + NAME", "cyan"], ["tag-joined", "3. YOU'RE ON THE BIG SCREEN!", "lime"]],
       });
-      after(1950, () => {
-        document.getElementById("spot-qr")?.classList.remove("show");
-        document.getElementById("arrow-qr")?.classList.remove("show");
-        document.getElementById("spot-code")?.classList.add("show");
-        document.getElementById("arrow-code")?.classList.add("show");
-        document.getElementById("tag-code")?.classList.add("show");
-        sfx.play("sloganOn", { gain: 0.8 });
+      const noAlex = (d) => { d.lobbyPlayers = d.lobbyPlayers.filter((p) => p.name !== "ALEX"); d.totalPlayers--; d.activeCount--; return d; };
+      R.resetPhone();
+      R.sendScreen("lobby", noAlex);
+      after(700, () => { tagOn("tag-qr", "artOn"); R.highlight(R.screen, ".qr-white"); });
+      after(2300, () => { tagOn("tag-code"); R.highlight(R.screen, ".room-code-big"); });
+      after(2600, async () => R.typeInto("#room-input", (await R.data).screen.lobby.roomCode, after));
+      after(3500, () => R.typeInto("#name-input", "ALEX", after));
+      after(4500, () => { R.highlight(R.screen); R.tap('#join-form button[type="submit"], #join-form .btn', false); });
+      after(4800, () => {
+        R.sendPhone("lobbyKappa", (d) => { d.player.avatarId = "kappa"; return d; });
+        R.sendScreen("lobby", (d) => { d.lobbyPlayers[0] = { ...d.lobbyPlayers[0], avatarHash: null }; return d; });
+        tagOn("tag-joined", "taskDone");
       });
-      after(3150, () => {
-        const ph = document.getElementById("phone-join");
-        if (ph) {
-          ph.style.opacity = "1";
-          ph.style.transform = "translateX(0)";
-        }
-        sfx.play("whoosh", { gain: 0.65 });
-      });
-      after(3750, () => {
-        const nm = document.getElementById("phone-typed-name");
-        if (nm) nm.textContent = "ALEX";
-        const btn = document.getElementById("phone-join-btn");
-        if (btn) btn.style.transform = "scale(0.95)";
-      });
-      after(4200, () => {
-        const btn = document.getElementById("phone-join-btn");
-        if (btn) {
-          btn.style.transform = "scale(1)";
-          btn.style.background = "var(--round2-lime)";
-          btn.textContent = "YOU'RE IN!";
-        }
-        const cnt = document.getElementById("lobby-demo-count");
-        if (cnt) cnt.textContent = "143";
-        sfx.play("taskDone", { gain: 0.7 });
-      });
-      // Selfie: camera opens, shutter, photo crops into the avatar.
-      const cam = document.querySelector("#phone-join .phone-cam");
-      after(4900, () => {
-        const tag = document.getElementById("tag-joined");
-        if (tag) {
-          tag.textContent = "3. SNAP A SELFIE!";
-          tag.classList.add("show");
-        }
-      });
-      runSelfieCam(cam, 4900);
-      after(7400, () => {
-        const d = document.createElement("div");
-        d.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;animation:heroPop 0.35s;";
-        d.appendChild(makeSelfieMedallion(78, "#B8FF61"));
-        const nm = document.createElement("div");
-        nm.style.cssText = "font-size:13px;font-weight:900;color:var(--round2-lime);";
-        nm.textContent = "ALEX";
-        d.appendChild(nm);
-        crowd.appendChild(d);
-        sfx.play("joinPop", { gain: 0.85 });
-      });
+      after(5300, () => R.highlight(R.screen, ".lobby-grid > :first-child, .crowd-wall > :first-child"));
     },
   },
 
-  // -----------------------------------------------------------------------
-  // BEAT 3: Mobile Lobby — Yokai Character Picker & Selfie Avatar
-  // -----------------------------------------------------------------------
   {
     id: "avatar-selfie",
     title: "LOBBY · YOKAI & SELFIE",
-    durationMs: 8400,
+    durationMs: 9400,
     showBug: true,
     render() {
       setBg("./assets/backgrounds/lobby.webp", "scrim");
       sfx.play("frameWipeOn", { gain: 0.7 });
-      sceneRoot.innerHTML = `
-        <div class="beat-header">
-          <div class="beat-kicker">CUSTOMIZE YOUR FIGHTER</div>
-          <h2 class="display-lg">PICK A YOKAI OR SNAP A SELFIE!</h2>
-        </div>
-
-        <div class="split-stage" style="justify-content:center;gap:110px;">
-          <!-- Left: Portrait Phone Lobby Picker -->
-          <div class="phone-frame" style="height:710px;">
-            <div class="phone-notch"></div>
-            <div class="phone-statusbar">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <div id="ph-av-hdr"></div>
-                <div>
-                  <div style="font-size:15px;font-weight:900;">ALEX</div>
-                  <div style="font-size:11px;font-weight:800;color:var(--round1-cyan);">LOBBY</div>
-                </div>
-              </div>
-              <div style="width:12px;height:12px;border-radius:50%;background:var(--round2-lime);"></div>
-            </div>
-            <div class="phone-body">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--dojo-night);padding:5px;border-radius:14px;">
-                <div id="tab-yokai" style="text-align:center;padding:10px;border-radius:10px;font-size:13px;font-weight:900;background:var(--sunburst-gold);color:var(--dojo-night);">YOKAI FIGHTERS</div>
-                <div id="tab-selfie" style="text-align:center;padding:10px;border-radius:10px;font-size:13px;font-weight:900;color:var(--ink-muted);">TAKE SELFIE</div>
-              </div>
-
-              <!-- View A: 16 Colorized Yokai -->
-              <div id="view-yokai" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px;"></div>
-
-              <!-- View B: Selfie Camera Card -->
-              <div id="view-selfie" hidden style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--dojo-slate);border:2px solid rgba(255,255,255,0.14);border-radius:20px;padding:24px;">
-                <div id="selfie-med-big"></div>
-                <div style="font-size:15px;font-weight:700;color:var(--ink-muted);text-align:center;">Snap a front-camera photo! Appears on the Big Screen!</div>
-                <div style="width:100%;text-align:center;padding:15px;border-radius:14px;background:var(--sunburst-gold);color:var(--dojo-night);font-weight:900;font-size:17px;border:3px solid var(--dojo-night);">TAKE SELFIE</div>
-              </div>
-
-              <div id="spot-av-area" class="spotlight-ring" style="left:10px;top:64px;right:10px;bottom:14px;"></div>
-            </div>
-            ${selfieCamHtml()}
-          </div>
-
-          <!-- Right: Open Presenter Callout Stage -->
-          <div style="width:760px;display:flex;flex-direction:column;align-items:flex-start;gap:34px;">
-            <div id="tag-yokai" class="kinetic-tag">16 YOKAI FIGHTERS</div>
-
-            <div style="display:flex;align-items:center;gap:30px;opacity:0;transform:scale(0.7);transition:all 0.45s cubic-bezier(0.22,1.45,0.36,1);" id="selfie-zoom-card">
-              <div id="zoom-med-slot"></div>
-              <div style="display:flex;flex-direction:column;gap:14px;">
-                <div id="tag-selfie" class="kinetic-tag lime">OR SNAP A SELFIE!</div>
-                <div style="font-size:28px;font-weight:800;color:var(--dojo-paper);text-shadow:0 3px 8px #000;">Your face shows up live in the Lobby, Battles &amp; Winner Screen!</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="arrow-av" class="pointer-arrow" data-aim="#view-yokai" data-side="right">${arrowSvg("#FFD23F", 0, 134)}</div>
-      `;
-
-      const hdr = document.getElementById("ph-av-hdr");
-      hdr.appendChild(renderAvatarMedallion(DEMO_PLAYERS[0], { assetBase: "./assets", size: 42 }));
-
-      const yGrid = document.getElementById("view-yokai");
-      for (const a of (assets?.avatars || []).slice(0, 16)) {
-        const tile = document.createElement("div");
-        tile.id = `yk-${a.id}`;
-        tile.style.cssText =
-          "display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px;border-radius:12px;background:var(--dojo-card);border:2.5px solid transparent;transition:all 0.2s;";
-        tile.innerHTML = `<img src="./assets/avatars/${a.id}.svg" style="width:46px;height:46px;" /><span style="font-size:10px;font-weight:800;">${a.name}</span>`;
-        yGrid.appendChild(tile);
-      }
-
-      document.getElementById("selfie-med-big").appendChild(makeSelfieMedallion(124, "#FFD23F"));
-      document.getElementById("zoom-med-slot").appendChild(makeSelfieMedallion(168, "#B8FF61"));
-
-      after(500, () => {
-        const k = document.getElementById("yk-kappa");
-        if (k) {
-          k.style.borderColor = "var(--sunburst-gold)";
-          k.style.background = "rgba(255,210,63,0.22)";
-          k.style.transform = "scale(1.08)";
-        }
-        document.getElementById("spot-av-area")?.classList.add("show");
-        document.getElementById("arrow-av")?.classList.add("show");
-        document.getElementById("tag-yokai")?.classList.add("show");
-        sfx.play("artOn", { gain: 0.75 });
+      const R = realScene({
+        kicker: "CUSTOMIZE YOUR FIGHTER", title: "PICK A YOKAI OR SNAP A SELFIE!",
+        tags: [["tag-yokai", "16 YOKAI FIGHTERS", ""], ["tag-selfie", "OR TAKE A SELFIE!", "cyan"], ["tag-live", "SHOWS UP ON THE BIG SCREEN", "lime"]],
       });
-
-      after(2600, () => {
-        const ty = document.getElementById("tab-yokai");
-        const ts = document.getElementById("tab-selfie");
-        if (ty && ts) {
-          ty.style.background = "transparent";
-          ty.style.color = "var(--ink-muted)";
-          ts.style.background = "var(--sunburst-gold)";
-          ts.style.color = "var(--dojo-night)";
-        }
-        document.getElementById("view-yokai").hidden = true;
-        document.getElementById("view-selfie").hidden = false;
-
-        document.getElementById("tag-selfie")?.classList.add("show");
+      const alexAs = (avatarId, hash) => (d) => { d.lobbyPlayers[0] = { ...d.lobbyPlayers[0], avatarId, avatarHash: hash }; return d; };
+      R.sendPhone("lobbyKappa", (d) => { d.player.avatarId = "kappa"; return d; });
+      R.sendScreen("lobby", alexAs("kappa", null));
+      after(600, () => { tagOn("tag-yokai", "artOn"); R.highlight(R.phone, ".avatar-grid"); });
+      ["cat", "fire", "kappa"].forEach((id, i) => {
+        after(1300 + i * 650, () => {
+          R.tap(`.avatar-tile[data-char="${id}"]`, false);
+          R.sendPhone("lobbyKappa", (d) => { d.player.avatarId = id; return d; });
+          R.sendScreen("lobby", alexAs(id, null));
+        });
       });
-      // Tapping TAKE SELFIE opens the camera; it closes onto the selfie card once the avatar is set.
-      const cam = sceneRoot.querySelector(".phone-cam");
-      const done = runSelfieCam(cam, 3300);
-      after(done + 1100, () => {
-        cam?.classList.remove("on");
-        hdr.innerHTML = "";
-        hdr.appendChild(makeSelfieMedallion(42, "#B8FF61"));
-        const zc = document.getElementById("selfie-zoom-card");
-        if (zc) {
-          zc.style.opacity = "1";
-          zc.style.transform = "scale(1)";
-        }
-        document.getElementById("spot-av-area")?.classList.add("show", "lime");
-        sfx.play("taskDone", { gain: 0.8 });
+      after(3500, () => { R.highlight(R.phone); R.tap('[data-ltab="selfie"]'); tagOn("tag-selfie"); });
+      after(4300, () => R.tap("#btn-take-selfie", false));
+      const done = runSelfieCam(phoneCam, 4500);
+      after(done + 900, () => {
+        phoneCam.classList.remove("on", "shot", "avatar");
+        R.sendPhone("lobbySelfie");
+        R.sendScreen("lobby");
+        tagOn("tag-live", "taskDone");
       });
+      after(done + 1300, () => R.highlight(R.screen, ".lobby-grid > :first-child, .crowd-wall > :first-child"));
     },
   },
 
-  // -----------------------------------------------------------------------
-  // BEAT 4: Stage 1 (> 32 Players) — Split Into Parallel Groups of 2–6
-  // -----------------------------------------------------------------------
   {
     id: "stage1-groups",
     title: "STAGE 1 · GROUPS OF 2–6",
-    durationMs: 5600,
+    durationMs: 6400,
     showBug: true,
     render() {
       setBg("./assets/backgrounds/intro-island.webp", "scrim");
-      sfx.play("whoosh", { gain: 0.8 });
-      sceneRoot.innerHTML = `
-        <div class="beat-header">
-          <div class="beat-kicker gold">STAGE 1 · MORE THAN 32 PLAYERS</div>
-          <h2 class="display-lg">EVERYONE SPLITS INTO GROUPS OF 2–6!</h2>
-        </div>
-
-        <div class="groups-grid">
-          <div id="pod-a" class="group-pod">
-            <div id="spot-pod-a" class="spotlight-ring" style="inset:-8px;border-radius:32px;"></div>
-            <div class="group-pod-title">GROUP A</div>
-            <div class="group-avatars" id="pod-a-av"></div>
-            <div style="font-size:20px;font-weight:800;color:var(--round1-cyan);">5 FIGHTERS · 1 WINNER</div>
-          </div>
-          <div id="pod-b" class="group-pod">
-            <div class="group-pod-title">GROUP B</div>
-            <div class="group-avatars" id="pod-b-av"></div>
-            <div style="font-size:20px;font-weight:800;color:var(--round1-cyan);">5 FIGHTERS · 1 WINNER</div>
-          </div>
-          <div id="pod-c" class="group-pod">
-            <div class="group-pod-title">GROUP C ...</div>
-            <div class="group-avatars" id="pod-c-av"></div>
-            <div style="font-size:20px;font-weight:800;color:var(--sunburst-gold);">UP TO 30 PARALLEL GROUPS!</div>
-          </div>
-        </div>
-
-        <div id="arrow-pod" class="pointer-arrow" data-aim="#pod-a" data-side="bottom">${arrowSvg("#FFD23F", 0, 126)}</div>
-
-        <div style="position:absolute;bottom:92px;left:84px;right:84px;display:flex;justify-content:center;gap:28px;z-index:20;">
-          <div id="tag-gt32" class="kinetic-tag crimson">&gt; 32 PLAYERS</div>
-          <div id="tag-g26" class="kinetic-tag">GROUPS OF 2–6</div>
-          <div id="tag-gwin" class="kinetic-tag lime">WINNERS ADVANCE!</div>
-        </div>
-      `;
-
-      const fillPod = (id, list) => {
-        const el = document.getElementById(id);
-        for (const p of list) {
-          const item = document.createElement("div");
-          item.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:6px;";
-          item.appendChild(renderAvatarMedallion(p, { assetBase: "./assets", size: 88 }));
-          const nm = document.createElement("div");
-          nm.style.cssText = "font-size:15px;font-weight:800;";
-          nm.textContent = p.name;
-          item.appendChild(nm);
-          el.appendChild(item);
-        }
-      };
-      fillPod("pod-a-av", DEMO_PLAYERS.slice(0, 5));
-      fillPod("pod-b-av", DEMO_PLAYERS.slice(5, 10));
-      fillPod("pod-c-av", DEMO_PLAYERS.slice(10, 15));
-
-      after(350, () => {
-        document.getElementById("pod-a")?.classList.add("show");
-        document.getElementById("tag-gt32")?.classList.add("show");
-        sfx.play("joinPop", { gain: 0.75 });
+      sfx.play("gong", { gain: 0.7 });
+      const R = realScene({
+        kicker: "STAGE 1 · MORE THAN 32 PLAYERS", kickerCls: "gold", title: "EVERYONE SPLITS INTO GROUPS OF 2–6!",
+        tags: [["tag-gt32", "> 32 PLAYERS", "crimson"], ["tag-g26", "GROUPS OF 2–6", ""], ["tag-gwin", "WINNERS ADVANCE!", "lime"]],
       });
-      after(750, () => {
-        document.getElementById("pod-b")?.classList.add("show");
-        sfx.play("joinPop", { gain: 0.75 });
-      });
-      after(1150, () => {
-        document.getElementById("pod-c")?.classList.add("show");
-        document.getElementById("tag-g26")?.classList.add("show");
-        sfx.play("joinPop", { gain: 0.75 });
-      });
-      after(1850, () => {
-        document.getElementById("pod-a")?.classList.add("highlight");
-        document.getElementById("spot-pod-a")?.classList.add("show");
-        document.getElementById("arrow-pod")?.classList.add("show");
-        document.getElementById("tag-gwin")?.classList.add("show");
-        sfx.play("taskDone", { gain: 0.8 });
-      });
+      R.sendScreen("s1Intro");
+      R.sendPhone("s1Intro");
+      after(700, () => tagOn("tag-gt32", "artOn"));
+      after(1800, () => tagOn("tag-g26"));
+      after(2900, () => tagOn("tag-gwin", "taskDone"));
     },
   },
 
-  // -----------------------------------------------------------------------
-  // BEAT 5: Stage 1 — Draw Over a Pre-Made Base Template
-  // -----------------------------------------------------------------------
   {
     id: "stage1-draw",
     title: "STAGE 1 · REMIX TEMPLATE",
-    durationMs: 5600,
+    durationMs: 8200,
     showBug: true,
     render() {
       setBg("./assets/backgrounds/biome-sakura.webp", "scrim");
       sfx.play("frameWipeOn", { gain: 0.7 });
-      sceneRoot.innerHTML = `
-        <div class="beat-header">
-          <div class="beat-kicker">STAGE 1 · FAST REMIX</div>
-          <h2 class="display-lg">DRAW ON TOP OF A BASE IMAGE!</h2>
-        </div>
-
-        <div class="split-stage" style="justify-content:center;gap:120px;">
-          <!-- Left: Portrait Phone Remix Canvas -->
-          <div class="phone-frame" style="height:710px;">
-            <div class="phone-notch"></div>
-            <div class="phone-body">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--dojo-night);padding:5px;border-radius:12px;">
-                <div style="text-align:center;padding:8px;border-radius:8px;font-size:12px;font-weight:900;background:var(--sunburst-gold);color:var(--dojo-night);">1. REMIX ART</div>
-                <div style="text-align:center;padding:8px;border-radius:8px;font-size:12px;font-weight:900;color:var(--ink-muted);">2. PICK SLOGAN →</div>
-              </div>
-
-              <!-- Base Template Strip -->
-              <div id="tut-tpl-strip" style="display:flex;gap:10px;padding:4px 0;"></div>
-
-              <!-- 320x320 Live Canvas over Teal Shirt Backdrop -->
-              <div style="position:relative;width:324px;height:324px;margin:4px auto;">
-                <div style="position:relative;width:100%;height:100%;border-radius:18px;background:#1A6B73;border:3px solid rgba(255,255,255,0.3);overflow:hidden;">
-                  <canvas id="tut-base-cvs" width="320" height="320" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
-                  <canvas id="tut-draw-cvs" width="320" height="320" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
-                </div>
-                <div id="spot-cvs" class="spotlight-ring cyan" style="inset:-5px;border-radius:21px;"></div>
-              </div>
-
-              <!-- 8 Inks + S/M/L -->
-              <div id="tut-inks-bar" style="display:flex;align-items:center;justify-content:space-between;padding:4px 2px;"></div>
-
-              <div style="background:var(--sunburst-gold);color:var(--dojo-night);text-align:center;font-weight:900;font-size:16px;padding:13px;border-radius:14px;border:3px solid var(--dojo-night);margin-top:auto;">NEXT: PICK SLOGAN →</div>
-            </div>
-          </div>
-
-          <!-- Right: Clean Presenter Callout Area -->
-          <div style="width:740px;display:flex;flex-direction:column;align-items:flex-start;gap:36px;">
-            <div id="tag-tpl" class="kinetic-tag">1. PICK A BASE IMAGE</div>
-            <div id="tag-brush" class="kinetic-tag cyan">2. DRAW OVER IT!</div>
-            <div style="background:rgba(11,18,32,0.86);border:3px solid rgba(255,255,255,0.2);border-radius:22px;padding:24px 28px;font-size:28px;font-weight:800;line-height:1.35;color:var(--dojo-paper);box-shadow:0 16px 36px rgba(0,0,0,0.5);">
-              Fast and funny: every player starts with a curated base drawing so Stage 1 stays super snappy!
-            </div>
-          </div>
-        </div>
-
-        <div id="arrow-tpl" class="pointer-arrow" data-aim="#tut-tpl-strip" data-side="right">${arrowSvg("#FFD23F", 0, 126)}</div>
-        <div id="arrow-brush" class="pointer-arrow" data-aim="#tut-inks-bar" data-side="right">${arrowSvg("#8FF8FF", 0, 134)}</div>
-      `;
-
-      // Render 3 real extracted template thumbnails (tid 3, 2, 6)
-      const strip = document.getElementById("tut-tpl-strip");
-      for (const [idx, tid] of [3, 2, 6].entries()) {
-        const wrap = document.createElement("div");
-        wrap.style.cssText = "position:relative;width:72px;height:72px;flex-shrink:0;";
-        const c = document.createElement("canvas");
-        c.width = 72;
-        c.height = 72;
-        c.style.cssText = `display:block;width:72px;height:72px;border-radius:12px;background:#626060;border:3px solid ${idx === 0 ? "var(--sunburst-gold)" : "rgba(255,255,255,0.2)"};`;
-        const tpl = assets?.templatesById?.get(tid);
-        if (tpl?.s) drawStrokesToCanvas(c.getContext("2d"), tpl.s, 72, 72, 1.0);
-        wrap.appendChild(c);
-        if (idx === 0) {
-          const ring = document.createElement("div");
-          ring.id = "spot-tpl";
-          ring.className = "spotlight-ring";
-          ring.style.cssText = "inset:-5px;border-radius:15px;";
-          wrap.appendChild(ring);
-        }
-        strip.appendChild(wrap);
-      }
-
-      // Render 8 ink swatches
-      const inkBar = document.getElementById("tut-inks-bar");
-      const inks = ["#000000", "#FFFFFF", "#F32938", "#F8E655", "#44D582", "#0046AE", "#FF7A1A", "#B54CFF"];
-      inkBar.innerHTML =
-        `<div style="display:flex;gap:5px;">${inks
-          .map(
-            (hex, i) =>
-              `<div style="width:27px;height:27px;border-radius:50%;background:${hex};border:2.5px solid ${i === 3 ? "var(--sunburst-gold)" : "rgba(255,255,255,0.35)"};"></div>`
-          )
-          .join("")}</div>` +
-        `<div style="display:flex;gap:4px;"><span style="padding:4px 8px;border-radius:7px;background:var(--dojo-card);font-size:11px;font-weight:900;">S</span><span style="padding:4px 8px;border-radius:7px;background:var(--round1-cyan);color:var(--dojo-night);font-size:11px;font-weight:900;">M</span><span style="padding:4px 8px;border-radius:7px;background:var(--dojo-card);font-size:11px;font-weight:900;">L</span></div>`;
-
-      // Draw real base template tid=3 onto base canvas
-      const baseCvs = document.getElementById("tut-base-cvs");
-      const baseTpl = assets?.templatesById?.get(3);
-      if (baseTpl?.s) drawStrokesToCanvas(baseCvs.getContext("2d"), baseTpl.s, 320, 320, 1.0);
-
-      const drawCtx = document.getElementById("tut-draw-cvs").getContext("2d");
-
-      after(500, () => {
-        document.getElementById("spot-tpl")?.classList.add("show");
-        document.getElementById("arrow-tpl")?.classList.add("show");
-        document.getElementById("tag-tpl")?.classList.add("show");
-        sfx.play("artOn", { gain: 0.75 });
+      const R = realScene({
+        kicker: "STAGE 1 · FAST REMIX", title: "DRAW ON TOP OF A BASE IMAGE!",
+        tags: [["tag-tpl", "1. PICK A BASE IMAGE", ""], ["tag-brush", "2. DRAW OVER IT!", "cyan"]],
       });
-
-      after(1750, () => {
-        document.getElementById("spot-tpl")?.classList.remove("show");
-        document.getElementById("arrow-tpl")?.classList.remove("show");
-        document.getElementById("spot-cvs")?.classList.add("show");
-        document.getElementById("arrow-brush")?.classList.add("show");
-        document.getElementById("tag-brush")?.classList.add("show");
-        sfx.play("artOn", { gain: 0.8 });
-
-        // Animate progressive strokes drawn live over the base image!
-        const start = performance.now();
-        const dur = 1600;
-        function step(now) {
-          const p = Math.min(1, (now - start) / dur);
-          drawCtx.clearRect(0, 0, 320, 320);
-          drawStrokesToCanvas(drawCtx, REMIX_STROKES, 320, 320, p);
-          if (p < 1) activeRafs.push(requestAnimationFrame(step));
-        }
-        activeRafs.push(requestAnimationFrame(step));
-      });
+      s1Progress(R, 0, 0.45, 0, 7000);
+      R.sendPhone("s1Create");
+      after(700, () => { tagOn("tag-tpl", "artOn"); R.highlight(R.phone, "#s1-tpl-strip"); });
+      after(1500, () => R.tap("#s1-tpl-strip > :nth-child(2)"));
+      after(2300, () => R.tap("#s1-tpl-strip > :nth-child(1)"));
+      after(3000, () => { R.highlight(R.phone); tagOn("tag-brush"); R.drawOn("#draw-stage canvas", REMIX_STROKES, after, 3400); });
     },
   },
 
-  // -----------------------------------------------------------------------
-  // BEAT 6: Stage 1 — Pick Pre-Filled Slogan & Assemble Shirt
-  // -----------------------------------------------------------------------
   {
     id: "stage1-slogan",
     title: "STAGE 1 · PICK SLOGAN",
-    durationMs: 5200,
+    durationMs: 7200,
     showBug: true,
     render() {
       setBg("./assets/backgrounds/biome-sakura.webp", "scrim");
-      sfx.play("whoosh", { gain: 0.68 });
-      sceneRoot.innerHTML = `
-        <div class="beat-header">
-          <div class="beat-kicker gold">STAGE 1 · INSTANT ASSEMBLY</div>
-          <h2 class="display-lg">PAIR A PRE-FILLED SLOGAN &amp; SUBMIT!</h2>
-        </div>
-
-        <div class="split-stage" style="justify-content:center;gap:120px;">
-          <!-- Left: Phone Step 2 Slogan Chips -->
-          <div class="phone-frame" style="height:700px;">
-            <div class="phone-notch"></div>
-            <div class="phone-body">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--dojo-night);padding:5px;border-radius:12px;">
-                <div style="text-align:center;padding:8px;border-radius:8px;font-size:12px;font-weight:900;color:var(--ink-muted);">← 1. REMIX ART</div>
-                <div style="text-align:center;padding:8px;border-radius:8px;font-size:12px;font-weight:900;background:var(--sunburst-gold);color:var(--dojo-night);">2. PICK SLOGAN</div>
-              </div>
-              <div id="ph-mini-shirt" style="width:205px;margin:4px auto;"></div>
-              <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
-                <div class="s1-demo-chip" style="padding:12px 14px;border-radius:12px;background:var(--dojo-paper);color:var(--dojo-night);font-weight:900;font-size:14px;">WHAT'RE YOU LOOKING AT?</div>
-                <div id="chip-picked" class="s1-demo-chip" style="padding:12px 14px;border-radius:12px;background:var(--dojo-paper);color:var(--dojo-night);font-weight:900;font-size:14px;transition:all 0.25s;">CERTIFIED NOODLE MASTER</div>
-                <div class="s1-demo-chip" style="padding:12px 14px;border-radius:12px;background:var(--dojo-paper);color:var(--dojo-night);font-weight:900;font-size:14px;">JOIN THE REVOLUTION</div>
-                <div class="s1-demo-chip" style="padding:12px 14px;border-radius:12px;background:var(--dojo-paper);color:var(--dojo-night);font-weight:900;font-size:14px;">I WOKE UP LIKE THIS.</div>
-              </div>
-              <div id="s1-lock-btn" style="background:var(--round2-lime);color:var(--dojo-night);text-align:center;font-weight:900;font-size:16px;padding:14px;border-radius:14px;border:3px solid var(--dojo-night);margin-top:auto;">SUBMIT SHIRT</div>
-            </div>
-          </div>
-
-          <!-- Right: Giant Hero Live T-Shirt Preview -->
-          <div style="width:620px;display:flex;flex-direction:column;align-items:center;gap:26px;">
-            <div id="hero-assembled-shirt" style="width:490px;transform:scale(0.86);opacity:0.4;transition:all 0.45s cubic-bezier(0.22,1.45,0.36,1);"></div>
-            <div style="display:flex;gap:18px;flex-wrap:nowrap;">
-              <div id="tag-pick-sl" class="kinetic-tag" style="white-space:nowrap;font-size:34px;">TAP A SLOGAN</div>
-              <div id="tag-lock-s1" class="kinetic-tag lime" style="white-space:nowrap;font-size:34px;">SHIRT READY! ✓</div>
-            </div>
-          </div>
-        </div>
-
-        <div id="arrow-chip" class="pointer-arrow" data-aim="#chip-picked" data-side="right">${arrowSvg("#FFD23F", 0, 126)}</div>
-      `;
-
-      const phShirt = document.getElementById("ph-mini-shirt");
-      const heroShirt = document.getElementById("hero-assembled-shirt");
-      renderShirt(phShirt, { bg: "#1A6B73", baseId: 3, s: REMIX_STROKES, sloganText: "" }, { assetBase: "./assets" });
-      renderShirt(heroShirt, { bg: "#1A6B73", baseId: 3, s: REMIX_STROKES, sloganText: "" }, { assetBase: "./assets" });
-
-      after(650, () => {
-        document.getElementById("spot-chip")?.classList.add("show");
-        document.getElementById("arrow-chip")?.classList.add("show");
-        document.getElementById("tag-pick-sl")?.classList.add("show");
-        const ch = document.getElementById("chip-picked");
-        if (ch) {
-          ch.style.background = "var(--sunburst-gold)";
-          ch.style.boxShadow = "0 0 0 3px var(--dojo-night), 0 0 0 6px var(--sunburst-gold), 0 8px 18px rgba(0,0,0,0.5)";
-          ch.style.transform = "scale(1.02)";
-        }
-        renderShirt(
-          phShirt,
-          { bg: "#1A6B73", baseId: 3, s: REMIX_STROKES, sloganText: "CERTIFIED NOODLE MASTER" },
-          { assetBase: "./assets" }
-        );
-        renderShirt(
-          heroShirt,
-          { bg: "#1A6B73", baseId: 3, s: REMIX_STROKES, sloganText: "CERTIFIED NOODLE MASTER" },
-          { assetBase: "./assets" }
-        );
-        heroShirt.style.opacity = "1";
-        heroShirt.style.transform = "scale(1)";
-        sfx.play("sloganOn", { gain: 0.85 });
+      sfx.play("frameWipeOn", { gain: 0.7 });
+      const R = realScene({
+        kicker: "STAGE 1 · INSTANT ASSEMBLY", kickerCls: "gold", title: "PAIR A PRE-FILLED SLOGAN &amp; SUBMIT!",
+        tags: [["tag-pick-sl", "1. TAP A SLOGAN", ""], ["tag-lock-s1", "2. SHIRT READY! ✓", "lime"]],
       });
-
-      after(2200, () => {
-        document.getElementById("tag-lock-s1")?.classList.add("show");
-        const btn = document.getElementById("s1-lock-btn");
-        if (btn) btn.textContent = "SHIRT SUBMITTED! ✓";
-        sfx.play("taskDone", { gain: 0.85 });
-      });
+      s1Progress(R, 0.45, 0.95, 0, 4000);
+      R.sendPhone("s1Create");
+      after(150, () => R.drawOn("#draw-stage canvas", REMIX_STROKES, after, 350));
+      after(700, () => R.tap("#btn-s1-next"));
+      after(2100, () => { tagOn("tag-pick-sl", "artOn"); R.highlight(R.phone, "#s1-slogans"); });
+      after(2900, () => R.tap("#s1-slogans > :nth-child(2)"));
+      after(3900, () => { R.highlight(R.phone); R.tap("#btn-s1-submit", false); });
+      after(4200, () => { R.sendPhone("s1Created"); R.sendScreen("s1CreateLate"); tagOn("tag-lock-s1", "taskDone"); });
+      after(4600, () => R.highlight(R.screen, ".progress-bar-wrap"));
     },
   },
 
-  // -----------------------------------------------------------------------
-  // BEAT 7: Stage 1 — Cross-Group Voting (Zero Self-Voting!)
-  // -----------------------------------------------------------------------
   {
     id: "stage1-crossvote",
     title: "STAGE 1 · CROSS-GROUP VOTE",
-    durationMs: 5800,
+    durationMs: 8200,
     showBug: true,
     render() {
       setBg("./assets/backgrounds/biome-swamp.webp", "scrim");
-      sfx.play("frameWipeOn", { gain: 0.72 });
-      sceneRoot.innerHTML = `
-        <div class="beat-header">
-          <div class="beat-kicker lime">STAGE 1 · ZERO SELF-VOTING</div>
-          <h2 class="display-lg">YOUR SHIRTS GO TO ANOTHER GROUP TO VOTE!</h2>
-        </div>
-
-        <div class="cross-vote-stage">
-          <!-- Left: Group A Shirts -->
-          <div class="vote-box source">
-            <div class="group-pod-title" style="color:var(--round1-cyan);">GROUP A'S SHIRTS</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;">
-              <div id="cv-sh-1" style="width:100%;"></div>
-              <div id="cv-sh-2" style="width:100%;"></div>
-            </div>
-            <div style="font-size:22px;font-weight:800;color:var(--ink-muted);">Group A NEVER votes on itself!</div>
-          </div>
-
-          <!-- Center Flow Arrow -->
-          <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
-            ${arrowSvg("#FFD23F", 0, 175)}
-            <div id="tag-noself" class="kinetic-tag crimson" style="font-size:30px;padding:10px 18px;text-align:center;">NO SELF-VOTING!</div>
-          </div>
-
-          <!-- Right: Group B Voters -->
-          <div class="vote-box target" style="position:relative;">
-            <div class="group-pod-title" style="color:var(--round2-lime);">GROUP B VOTES!</div>
-            <div id="cv-voters" style="display:flex;gap:14px;justify-content:center;"></div>
-            <div id="cv-ballot-slot" style="width:265px;min-height:245px;display:flex;align-items:center;justify-content:center;border:3px dashed rgba(184,255,97,0.45);border-radius:20px;padding:10px;">
-              <span style="font-size:20px;font-weight:800;color:var(--ink-muted);">INCOMING BALLOT...</span>
-            </div>
-            <div id="spot-cv-win" class="spotlight-ring lime" style="inset:-6px;border-radius:30px;"></div>
-          </div>
-        </div>
-
-        <!-- Flying Shirt Animation Across Screen -->
-        <div id="fly-shirt" class="fly-shirt-anim"></div>
-
-        <div style="position:absolute;bottom:92px;left:0;right:0;display:flex;justify-content:center;gap:24px;z-index:22;">
-          <div id="tag-sent" class="kinetic-tag cyan">GROUP A → GROUP B</div>
-          <div id="tag-adv" class="kinetic-tag lime">TOP SHIRT ADVANCES!</div>
-        </div>
-      `;
-
-      const shirt1 = { bg: "#1A6B73", baseId: 3, s: REMIX_STROKES, sloganText: "CERTIFIED NOODLE MASTER" };
-      const shirt2 = { bg: "#B81D2A", baseId: 2, s: [[3, 10, 40, 60, 270, 60]], sloganText: "YASSSS QUEEN!" };
-      renderShirt(document.getElementById("cv-sh-1"), shirt1, { assetBase: "./assets" });
-      renderShirt(document.getElementById("cv-sh-2"), shirt2, { assetBase: "./assets" });
-      renderShirt(document.getElementById("fly-shirt"), shirt1, { assetBase: "./assets" });
-
-      const voters = document.getElementById("cv-voters");
-      for (const p of DEMO_PLAYERS.slice(5, 10)) {
-        voters.appendChild(renderAvatarMedallion(p, { assetBase: "./assets", size: 76 }));
-      }
-
-      after(500, () => {
-        document.getElementById("tag-noself")?.classList.add("show");
-        document.getElementById("tag-sent")?.classList.add("show");
-        document.getElementById("fly-shirt")?.classList.add("fly");
-        sfx.play("shirtFlyIn", { gain: 0.8 });
+      sfx.play("frameWipeOn", { gain: 0.7 });
+      const R = realScene({
+        kicker: "STAGE 1 · ZERO SELF-VOTING", kickerCls: "lime", title: "YOUR SHIRTS GO TO ANOTHER GROUP TO VOTE!",
+        tags: [["tag-noself", "NO SELF-VOTING!", "crimson"], ["tag-sent", "VOTE ANOTHER GROUP", "cyan"], ["tag-adv", "TOP SHIRT ADVANCES!", "lime"]],
       });
-
-      after(1550, () => {
-        const fly = document.getElementById("fly-shirt");
-        if (fly) fly.style.opacity = "0";
-        const slot = document.getElementById("cv-ballot-slot");
-        if (slot) {
-          slot.innerHTML = `<div id="cv-landed" style="width:235px;"></div>`;
-          renderShirt(document.getElementById("cv-landed"), shirt1, { assetBase: "./assets" });
-        }
-        sfx.play("votePop", { gain: 0.85 });
-      });
-
-      after(2600, () => {
-        document.getElementById("spot-cv-win")?.classList.add("show");
-        document.getElementById("tag-adv")?.classList.add("show");
-        sfx.play("matchWin", { gain: 0.8 });
-      });
+      R.sendScreen("s1Voting");
+      R.sendPhone("s1Voting");
+      after(700, () => { tagOn("tag-noself", "artOn"); tagOn("tag-sent"); R.highlight(R.phone, "#s1-vote-grid"); });
+      after(2400, () => { R.highlight(R.phone); R.tap("#s1-vote-grid > :nth-child(2)", false); });
+      after(2650, () => { R.sendPhone("s1Voting", (d) => { d.ballot.votedShirtId = d.ballot.entries[1]?.id; return d; }); sfx.play("votePop", { gain: 0.8 }); });
+      after(4400, () => { R.sendScreen("s1Results"); R.sendPhone("s1Results"); tagOn("tag-adv", "taskDone"); });
     },
   },
 
-  // -----------------------------------------------------------------------
-  // BEAT 8: Stage 2 (< 32 Players) — Main Game Transition & Unlocked Tools
-  // -----------------------------------------------------------------------
   {
     id: "stage2-unlock",
     title: "STAGE 2 · < 32 FINALS",
-    durationMs: 6000,
+    durationMs: 12400,
     showBug: true,
     render() {
       setBg("./assets/backgrounds/biome-snow.webp", "scrim");
-      triggerFlashAndShake();
-      sfx.play("introExplosion", { gain: 0.78 });
-      sceneRoot.innerHTML = `
-        <div class="beat-header" style="right:260px;display:flex;align-items:flex-end;justify-content:space-between;">
-          <div>
-            <div class="beat-kicker crimson">CHAPTER TWO · BELOW 32 PLAYERS!</div>
-            <h2 class="display-lg">BIG-SCREEN FINALS UNLOCKED!</h2>
-          </div>
-          <div style="display:flex;align-items:center;gap:18px;background:rgba(11,18,32,0.92);border:4px solid var(--sunburst-gold);border-radius:22px;padding:12px 26px;box-shadow:0 12px 28px rgba(0,0,0,0.6);">
-            <span style="font-size:32px;font-weight:900;color:var(--ink-muted);text-decoration:line-through;">150</span>
-            <span style="font-size:32px;font-weight:900;color:var(--sunburst-gold);">→</span>
-            <span style="font-family:var(--font-display);font-size:56px;color:var(--round2-lime);line-height:0.95;">&lt; 32 FINALISTS!</span>
-          </div>
-        </div>
-
-        <div class="unlock-grid">
-          <!-- Left Card: Drawing Freedom -->
-          <div id="ul-draw" class="unlock-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div class="group-pod-title" style="color:var(--round1-cyan);font-size:46px;">1. DRAWING UNLOCKED</div>
-              <div id="tag-ul-draw" class="kinetic-tag cyan" style="font-size:28px;padding:8px 18px;">YOUR CHOICE!</div>
-            </div>
-            <div class="unlock-or-row">
-              <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
-                <div style="width:280px;height:280px;border-radius:20px;background:#4E2A68;border:4px solid var(--sunburst-gold);overflow:hidden;box-shadow:0 12px 26px rgba(0,0,0,0.5);">
-                  <canvas id="ul-scratch-cvs" width="320" height="320" style="width:100%;height:100%;"></canvas>
-                </div>
-                <div style="font-family:var(--font-display);font-size:34px;color:var(--sunburst-gold);">DRAW FROM SCRATCH</div>
-              </div>
-              <div class="or-badge">OR</div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
-                <div style="width:280px;height:280px;border-radius:20px;background:#1A6B73;border:4px solid var(--round1-cyan);overflow:hidden;box-shadow:0 12px 26px rgba(0,0,0,0.5);">
-                  <canvas id="ul-tpl-cvs" width="320" height="320" style="width:100%;height:100%;"></canvas>
-                </div>
-                <div style="font-family:var(--font-display);font-size:34px;color:var(--round1-cyan);">OVER BASE IMAGE</div>
-              </div>
-            </div>
-            <div id="spot-ul-draw" class="spotlight-ring cyan" style="inset:-6px;border-radius:32px;"></div>
-          </div>
-
-          <!-- Right Card: Slogan Freedom -->
-          <div id="ul-slogan" class="unlock-card gold">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div class="group-pod-title" style="font-size:46px;">2. SLOGANS UNLOCKED</div>
-              <div id="tag-ul-sl" class="kinetic-tag" style="font-size:28px;padding:8px 18px;">TYPE OR TAP!</div>
-            </div>
-            <div class="unlock-or-row">
-              <div style="display:flex;flex-direction:column;gap:14px;background:rgba(22,32,51,0.9);border:3px solid var(--sunburst-gold);border-radius:20px;padding:22px;">
-                <div style="font-size:15px;font-weight:900;color:var(--sunburst-gold);letter-spacing:0.08em;">WRITE CUSTOM SLOGAN</div>
-                <div id="ul-typed" style="background:var(--dojo-night);border:3px solid var(--sunburst-gold);border-radius:14px;padding:18px;font-size:24px;font-weight:900;min-height:92px;color:#fff;">&nbsp;</div>
-                <div style="background:var(--sunburst-gold);color:var(--dojo-night);text-align:center;font-weight:900;font-size:16px;padding:12px;border-radius:12px;">SUBMIT CUSTOM</div>
-              </div>
-              <div class="or-badge">OR</div>
-              <div style="display:flex;flex-direction:column;gap:12px;">
-                <div style="font-size:15px;font-weight:900;color:var(--round2-lime);letter-spacing:0.08em;">PICK PRE-FILLED</div>
-                <div style="padding:16px;border-radius:14px;background:var(--dojo-paper);color:var(--dojo-night);font-weight:900;font-size:17px;">DON'T TELL MOM</div>
-                <div style="padding:16px;border-radius:14px;background:var(--sunburst-gold);color:var(--dojo-night);font-weight:900;font-size:17px;border:3px solid var(--dojo-night);">MAXIMUM SHIRT ENERGY</div>
-                <div style="padding:16px;border-radius:14px;background:var(--dojo-paper);color:var(--dojo-night);font-weight:900;font-size:17px;">DOUBLE RAINBOW</div>
-              </div>
-            </div>
-            <div id="spot-ul-sl" class="spotlight-ring" style="inset:-6px;border-radius:32px;"></div>
-          </div>
-        </div>
-      `;
-
-      // Paint template preview
-      const tCtx = document.getElementById("ul-tpl-cvs").getContext("2d");
-      const baseTpl = assets?.templatesById?.get(3);
-      if (baseTpl?.s) drawStrokesToCanvas(tCtx, baseTpl.s, 320, 320, 1.0);
-      drawStrokesToCanvas(tCtx, REMIX_STROKES, 320, 320, 1.0);
-
-      const sCtx = document.getElementById("ul-scratch-cvs").getContext("2d");
-
-      after(450, () => {
-        document.getElementById("ul-draw")?.classList.add("show");
-        document.getElementById("tag-ul-draw")?.classList.add("show");
-        document.getElementById("spot-ul-draw")?.classList.add("show");
-        sfx.play("artOn", { gain: 0.8 });
-
-        const st = performance.now();
-        function drawStep(now) {
-          const p = Math.min(1, (now - st) / 1100);
-          sCtx.clearRect(0, 0, 320, 320);
-          drawStrokesToCanvas(sCtx, SCRATCH_STROKES, 320, 320, p);
-          if (p < 1) activeRafs.push(requestAnimationFrame(drawStep));
-        }
-        activeRafs.push(requestAnimationFrame(drawStep));
+      sfx.play("gong", { gain: 0.8 });
+      const R = realScene({
+        kicker: "CHAPTER TWO · BELOW 32 PLAYERS!", kickerCls: "crimson", title: "BIG-SCREEN FINALS UNLOCKED!",
+        tags: [["tag-ul-draw", "1. DRAW ANYTHING", "cyan"], ["tag-ul-sl", "2. WRITE SLOGANS", ""], ["tag-ul-mix", "3. MIX A SHIRT", "lime"]],
       });
-
-      after(1950, () => {
-        document.getElementById("spot-ul-draw")?.classList.remove("show");
-        document.getElementById("ul-slogan")?.classList.add("show");
-        document.getElementById("tag-ul-sl")?.classList.add("show");
-        document.getElementById("spot-ul-sl")?.classList.add("show");
-        sfx.play("sloganOn", { gain: 0.85 });
-
-        const phrase = "FEAR THE TINY KAPPA";
-        const el = document.getElementById("ul-typed");
-        let i = 0;
-        function typeNext() {
-          if (!el) return;
-          i++;
-          el.textContent = phrase.slice(0, i) + (i < phrase.length ? "|" : "");
-          if (i < phrase.length) after(55, typeNext);
-        }
-        typeNext();
-      });
+      R.sendScreen("s2Intro");
+      R.sendPhone("s2Intro");
+      after(1800, () => { R.sendScreen("s2Draw"); R.sendPhone("s2Draw"); tagOn("tag-ul-draw", "artOn"); });
+      after(2600, () => R.drawOn("#draw-stage canvas", SCRATCH_STROKES, after, 2600));
+      after(5600, () => { R.sendScreen("s2Slogans"); R.sendPhone("s2Slogans"); tagOn("tag-ul-sl"); });
+      after(6200, () => R.typeInto("#sl-input", "I CAME, I SAW, I NAPPED", after));
+      after(8100, () => R.tap("#btn-sl-send", false));
+      after(8700, () => { R.sendScreen("s2Assemble"); R.sendPhone("s2Assemble"); tagOn("tag-ul-mix"); });
+      after(9800, () => R.tap("#btn-as-lock", false));
+      after(10100, () => { R.sendPhone("s2AssembleDone"); R.sendScreen("s2AssembleLate"); sfx.play("taskDone", { gain: 0.8 }); });
     },
   },
 
-  // -----------------------------------------------------------------------
-  // BEAT 9: Stage 2 — Big-Screen Head-to-Head T-Shirt Battle, Vote Surge & K.O.!
-  // -----------------------------------------------------------------------
   {
     id: "stage2-battle",
     title: "STAGE 2 · T-SHIRT BATTLE",
-    durationMs: 6800,
+    durationMs: 10400,
     showBug: true,
     render() {
       setBg("./assets/backgrounds/arena-r1.webp", "arena-scrim");
-      sfx.play("shirtFlyIn", { gain: 0.85 });
-      sceneRoot.innerHTML = `
-        <div class="beat-header">
-          <div class="beat-kicker crimson">THE GAUNTLET · HEAD-TO-HEAD</div>
-          <h2 class="display-lg" id="battle-headline">TWO SHIRTS ENTER — ONE SURVIVES!</h2>
-        </div>
-
-        <div class="battle-stage">
-          <!-- Left Fighter -->
-          <div class="battle-col">
-            <div id="win-sun" class="sunburst-halo" style="opacity:0;transition:opacity 0.4s;"></div>
-            <div id="bat-left" class="battle-shirt-box enter-l"></div>
-            <div style="display:inline-flex;align-items:center;gap:14px;padding:8px 24px 8px 10px;border-radius:999px;background:rgba(11,18,32,0.9);border:3.5px solid var(--round1-cyan);z-index:4;">
-              <div id="bat-av-l"></div>
-              <span style="font-size:28px;font-weight:900;">KAI</span>
-            </div>
-          </div>
-
-          <!-- Center Lightning & VS -->
-          <div style="position:relative;display:flex;align-items:center;justify-content:center;height:100%;">
-            <div id="bat-bolt" style="position:absolute;opacity:0;transition:opacity 0.2s;">${LIGHTNING_SVG}</div>
-            <div id="bat-vs" style="position:relative;z-index:4;font-family:var(--font-display);font-size:138px;color:var(--ko-crimson);-webkit-text-stroke:9px var(--sunburst-gold);paint-order:stroke fill;text-shadow:0 12px 0 var(--dojo-night);opacity:0;">VS</div>
-          </div>
-
-          <!-- Right Fighter -->
-          <div class="battle-col">
-            <div id="bat-right" class="battle-shirt-box enter-r"></div>
-            <div id="bat-ko-fx" class="ko-overlay" hidden>
-              <div class="katana-slash"></div>
-              <div class="ko-stamp">K.O.!</div>
-            </div>
-            <div style="display:inline-flex;align-items:center;gap:14px;padding:8px 24px 8px 10px;border-radius:999px;background:rgba(11,18,32,0.9);border:3.5px solid var(--ko-crimson);z-index:4;">
-              <div id="bat-av-r"></div>
-              <span style="font-size:28px;font-weight:900;">ECHO</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bottom Live Vote Meter -->
-        <div class="tug-bar-tut" style="margin-bottom:46px;">
-          <div id="tug-av-l"></div>
-          <div class="tug-track" style="position:relative;overflow:visible;">
-            <div style="display:flex;width:100%;height:100%;border-radius:14px;overflow:hidden;">
-              <div id="tug-l" class="tug-l" style="width:50%;">KAI · 50%</div>
-              <div id="tug-r" class="tug-r" style="width:50%;">50% · ECHO</div>
-            </div>
-            <div id="spot-tug" class="spotlight-ring" style="inset:-6px;border-radius:19px;"></div>
-          </div>
-          <div id="tug-av-r"></div>
-        </div>
-        <div id="tag-bat-vote" class="kinetic-tag" style="position:absolute;left:760px;bottom:206px;z-index:25;">ALL 150 VOTE LIVE!</div>
-        <div id="tag-bat-ko" class="kinetic-tag lime" style="position:absolute;left:185px;top:245px;z-index:25;">WINNER STAYS ON!</div>
-      `;
-
-      const leftShirt = { bg: "#4E2A68", baseId: null, s: SCRATCH_STROKES, sloganText: "FEAR THE TINY KAPPA" };
-      const rightShirt = { bg: "#F4F4F0", baseId: 2, s: [[2, 11, 55, 65, 265, 65]], sloganText: "MAXIMUM SHIRT ENERGY" };
-
-      document.getElementById("bat-av-l").appendChild(renderAvatarMedallion(DEMO_PLAYERS[0], { assetBase: "./assets", size: 54 }));
-      document.getElementById("bat-av-r").appendChild(renderAvatarMedallion(DEMO_PLAYERS[5], { assetBase: "./assets", size: 54 }));
-      document.getElementById("tug-av-l").appendChild(renderAvatarMedallion(DEMO_PLAYERS[0], { assetBase: "./assets", size: 60 }));
-      document.getElementById("tug-av-r").appendChild(renderAvatarMedallion(DEMO_PLAYERS[5], { assetBase: "./assets", size: 60 }));
-
-      renderShirt(document.getElementById("bat-left"), leftShirt, { assetBase: "./assets", animateMs: 850 });
-      renderShirt(document.getElementById("bat-right"), rightShirt, { assetBase: "./assets", animateMs: 850 });
-
-      after(1150, () => {
-        triggerFlashAndShake();
-        const bolt = document.getElementById("bat-bolt");
-        const vs = document.getElementById("bat-vs");
-        if (bolt) bolt.style.opacity = "1";
-        if (vs) {
-          vs.style.opacity = "1";
-          vs.style.animation = "koSlam 0.35s cubic-bezier(0.22,1.5,0.36,1)";
-        }
-        sfx.play("lightningStrike", { gain: 0.78 });
+      sfx.play("frameWipeOn", { gain: 0.75 });
+      const R = realScene({
+        kicker: "THE GAUNTLET · HEAD-TO-HEAD", kickerCls: "crimson", title: "TWO SHIRTS ENTER, ONE SURVIVES!",
+        tags: [["tag-bat-vote", "1. EVERYONE VOTES LIVE", ""], ["tag-bat-ko", "2. WINNER STAYS ON!", "lime"]],
       });
-
-      after(2350, () => {
-        document.getElementById("spot-tug")?.classList.add("show");
-        document.getElementById("tag-bat-vote")?.classList.add("show");
-        const tl = document.getElementById("tug-l");
-        const tr = document.getElementById("tug-r");
-        if (tl && tr) {
-          tl.style.width = "78%";
-          tl.textContent = "KAI · 78%";
-          tr.style.width = "22%";
-          tr.textContent = "22% · ECHO";
-        }
-        sfx.play("flowersMove", { gain: 0.8 });
-      });
-
-      after(3950, () => {
-        triggerFlashAndShake();
-        document.getElementById("spot-tug")?.classList.remove("show");
-        document.getElementById("tag-bat-vote")?.classList.remove("show");
-        const hl = document.getElementById("battle-headline");
-        if (hl) hl.textContent = "KAI WINS BY K.O.!";
-        document.getElementById("win-sun").style.opacity = "1";
-        document.getElementById("bat-left")?.classList.add("win-punch");
-
-        // Morph losing right shirt into authentic 4-piece katana-sliced shirt!
-        const br = document.getElementById("bat-right");
-        br?.classList.add("lose-recoil");
-        renderShirt(br, rightShirt, { assetBase: "./assets", sliced: true });
-        document.getElementById("bat-ko-fx").hidden = false;
-        document.getElementById("tag-bat-ko")?.classList.add("show");
-        sfx.play("shirtSlice", { gain: 0.82 });
-        after(180, () => sfx.play("matchWin", { gain: 0.85 }));
-      });
+      R.sendScreen("battleIntro");
+      R.sendPhone("battleIntro");
+      after(2000, () => { R.sendScreen("battleVote"); R.sendPhone("battleVote"); tagOn("tag-bat-vote", "artOn"); });
+      after(3200, async () => R.tap(`#s2-vote-grid > :nth-child(${(await R.data).phone.battleVoted.battle.votedSide === "left" ? 1 : 2})`, false));
+      after(3450, () => { R.sendPhone("battleVoted"); sfx.play("votePop", { gain: 0.85 }); });
+      R.data.then((D) => D.ticks.forEach((t, i) => after(3600 + i * 600, () => R.sendScreen("battleVote", () => ({ ...t, endsAtMs: Date.now() + 20000 })))));
+      after(7000, () => { R.sendScreen("battleResult"); R.sendPhone("battleResult"); tagOn("tag-bat-ko", "taskDone"); });
     },
   },
-
   // -----------------------------------------------------------------------
   // BEAT 10: Championship Spotlight & Clean "Ready to Play" Hold Frame
   // -----------------------------------------------------------------------
@@ -1440,6 +688,7 @@ function showBeat(idx, withWipe) {
   beatStartTime = performance.now();
 
   const b = BEATS[currentIdx];
+  hideReal();
   cloudBug.hidden = !b.showBug;
   if (withWipe) triggerWipe();
   b.render();
