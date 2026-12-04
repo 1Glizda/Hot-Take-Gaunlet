@@ -1336,8 +1336,7 @@ html, body {
   align-items: center;
   gap: 18px;
   background: linear-gradient(180deg, #1E1938 0%, #100C24 100%);
-  border: 1px solid rgba(252, 211, 77, 0.55);
-  border-left: 5px solid var(--gold);
+  border: 2px solid rgba(252, 211, 77, 0.72);
   color: #FFFFFF;
   padding: 12px 22px 12px 18px;
   border-radius: 14px;
@@ -1350,8 +1349,7 @@ html, body {
 }
 .m-banner.is-overtime {
   background: linear-gradient(180deg, #3B0D25 0%, #1C0612 100%);
-  border-color: rgba(251, 113, 133, 0.75);
-  border-left-color: #FB7185;
+  border-color: rgba(251, 113, 133, 0.82);
 }
 .m-win-bolt {
   display: none;
