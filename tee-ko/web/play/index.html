@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tee K.O. — Player Controller</title>
+  <meta name="theme-color" content="#0B1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Tee K.O. | Player Controller</title>
   <link rel="stylesheet" href="./play/play.css" />
+  <link rel="stylesheet" href="./shared/comic.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -23,6 +27,14 @@
     </header>
 
     <div id="toast" class="toast" hidden></div>
+
+    <div id="pause-veil" class="pause-veil" hidden>
+      <div class="pause-card">
+        <div class="pause-kicker">DOJO STANDBY</div>
+        <h2>GAME PAUSED</h2>
+        <p>Waiting for the host to resume the match. Your drawing and text are safe.</p>
+      </div>
+    </div>
 
     <main id="screen-root" class="screen-root"></main>
   </div>

@@ -88,6 +88,7 @@ export function createTeeKoServer(options = {}) {
       ? options.checkpointPath
       : path.join(TEEKO_ROOT, "state-checkpoint.json");
   const online = Boolean(options.online);
+  const hostPin = String(options.hostPin || process.env.HOST_PIN || "2580");
   const lanIp = detectLanIp(options.lanIp || null);
 
   const characters = loadJsonSafe(path.join(assetsDir, "avatars/manifest.json"), []);
@@ -240,7 +241,10 @@ export function createTeeKoServer(options = {}) {
     const headers = {
       "Content-Type": mime,
       "Content-Security-Policy": CSP_HEADER,
-      "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=86400",
+      "Cache-Control":
+        ext === ".html" || ext === ".css" || ext === ".js" || ext === ".mjs"
+          ? "no-cache"
+          : "public, max-age=86400",
     };
 
     const acceptEnc = String(req.headers["accept-encoding"] || "");
@@ -425,6 +429,8 @@ export function createTeeKoServer(options = {}) {
 
     wss.on("connection", async (ws, _req, parsed) => {
       ws.isAlive = true;
+      ws.rateBuckets = new Map();
+      ws.hostAuthed = false;
       ws.on("pong", () => {
         ws.isAlive = true;
       });
@@ -442,8 +448,14 @@ export function createTeeKoServer(options = {}) {
           })
         );
       } else if (role === "host") {
-        hostClients.add(ws);
-        ws.send(JSON.stringify({ type: "host_state", state: engine.getHostView() }));
+        const pinParam = parsed.searchParams.get("pin") || "";
+        if (pinParam === hostPin) {
+          ws.hostAuthed = true;
+          hostClients.add(ws);
+          ws.send(JSON.stringify({ type: "host_state", state: engine.getHostView() }));
+        } else {
+          ws.send(JSON.stringify({ type: "host_auth_required" }));
+        }
       } else {
         playerClients.set(ws, null);
         ws.send(
@@ -465,10 +477,38 @@ export function createTeeKoServer(options = {}) {
         if (!msg || typeof msg !== "object") return;
 
         if (role === "host") {
+          if (msg.type === "host_auth") {
+            if (String(msg.pin || "") === hostPin) {
+              ws.hostAuthed = true;
+              hostClients.add(ws);
+              ws.send(JSON.stringify({ type: "host_auth_ok" }));
+              ws.send(JSON.stringify({ type: "host_state", state: engine.getHostView() }));
+            } else {
+              ws.send(JSON.stringify({ type: "host_auth_error", error: "Invalid PIN" }));
+            }
+            return;
+          }
+          if (!ws.hostAuthed) {
+            ws.send(JSON.stringify({ type: "host_auth_required" }));
+            return;
+          }
           handleHostMessage(ws, msg);
           return;
         }
         if (role === "screen") return;
+
+        const now = Date.now();
+        const allowRate = (key, max, winMs) => {
+          let b = ws.rateBuckets.get(key);
+          if (!b || now - b.t >= winMs) {
+            b = { t: now, c: 0 };
+            ws.rateBuckets.set(key, b);
+          }
+          b.c++;
+          return b.c <= max;
+        };
+        if (msg.type === "reaction" && !allowRate("react", 6, 3000)) return;
+        if (msg.type !== "reaction" && !allowRate("act", 18, 5000)) return;
 
         handlePlayerMessage(ws, msg);
       });
@@ -492,7 +532,7 @@ export function createTeeKoServer(options = {}) {
         ws.isAlive = false;
         ws.ping();
       }
-    }, 15000);
+    }, 8000);
   }
 
   function handleHostMessage(ws, msg) {
@@ -515,13 +555,22 @@ export function createTeeKoServer(options = {}) {
           }
         }
       }
+    } else if (msg.type === "kick_offline") {
+      res = engine.kickOfflinePlayers();
     } else if (msg.type === "transfer_vip") res = engine.transferVip(msg.playerId);
     else if (msg.type === "rename_player") res = engine.renamePlayer(msg.playerId, msg.name);
     else if (msg.type === "reset_avatar") {
       const randChar = characters[Math.floor(Math.random() * Math.max(1, characters.length))];
       res = engine.setPlayerAvatar({ playerId: msg.playerId, avatarId: randChar?.id || "cat" });
-    } else if (msg.type === "update_settings" && msg.settings) {
-      Object.assign(engine.settings, msg.settings);
+    } else if (msg.type === "update_settings" && msg.settings && typeof msg.settings === "object") {
+      const s = msg.settings;
+      if (typeof s.quickTraining === "boolean") engine.settings.quickTraining = s.quickTraining;
+      if (typeof s.extendedTimers === "boolean") engine.settings.extendedTimers = s.extendedTimers;
+      if (typeof s.balancedAudience === "boolean") engine.settings.balancedAudience = s.balancedAudience;
+      if (typeof s.crowdCutEnabled === "boolean") engine.settings.crowdCutEnabled = s.crowdCutEnabled;
+      if (typeof s.stage1GroupSize === "number" && [4, 5, 6].includes(s.stage1GroupSize)) {
+        engine.settings.stage1GroupSize = s.stage1GroupSize;
+      }
       engine.onChange({ checkpoint: true });
     }
     ws.send(JSON.stringify({ type: "host_ack", action: msg.type, ...res }));
@@ -529,6 +578,10 @@ export function createTeeKoServer(options = {}) {
 
   function handlePlayerMessage(ws, msg) {
     if (msg.type === "join") {
+      if (playerClients.get(ws)) {
+        ws.send(JSON.stringify({ type: "error", error: "Already joined on this connection" }));
+        return;
+      }
       const res = engine.joinPlayer({
         name: msg.name,
         roomCode: msg.roomCode,

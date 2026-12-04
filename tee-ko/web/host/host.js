@@ -5,8 +5,14 @@ const settingsEl = document.getElementById("settings-list");
 const selfieGrid = document.getElementById("selfie-grid");
 const selfieCnt = document.getElementById("selfie-cnt");
 const playerCnt = document.getElementById("player-cnt");
+const offlinePill = document.getElementById("offline-pill");
+const btnClearOffline = document.getElementById("btn-clear-offline");
 const playerSearch = document.getElementById("player-search");
 const playerListEl = document.getElementById("player-list");
+const pinGate = document.getElementById("host-pin-gate");
+const pinForm = document.getElementById("host-pin-form");
+const pinInput = document.getElementById("host-pin-input");
+const pinErr = document.getElementById("host-pin-err");
 
 const btnTutOverlay = document.getElementById("btn-tut-overlay");
 const btnStart = document.getElementById("btn-start");
@@ -24,6 +30,7 @@ let ws = null;
 let lastState = null;
 let lastShirtSigL = "";
 let lastShirtSigR = "";
+let savedPin = sessionStorage.getItem("teeko_host_pin") || "";
 
 function getBase() {
   const idx = window.location.pathname.indexOf("/host");
@@ -36,18 +43,42 @@ function send(obj) {
 
 function connect() {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  ws = new WebSocket(`${proto}//${window.location.host}${getBase()}/ws?role=host`);
+  const pinQs = savedPin ? `&pin=${encodeURIComponent(savedPin)}` : "";
+  ws = new WebSocket(`${proto}//${window.location.host}${getBase()}/ws?role=host${pinQs}`);
   ws.addEventListener("message", async (ev) => {
     let raw = ev.data;
     if (raw instanceof Blob) raw = await raw.text();
     const msg = JSON.parse(raw);
-    if (msg.type === "host_state") {
+    if (msg.type === "host_auth_required") {
+      if (pinGate) pinGate.hidden = false;
+      pinInput?.focus();
+    } else if (msg.type === "host_auth_error") {
+      savedPin = "";
+      sessionStorage.removeItem("teeko_host_pin");
+      if (pinGate) pinGate.hidden = false;
+      if (pinErr) pinErr.hidden = false;
+      pinInput?.select();
+    } else if (msg.type === "host_auth_ok") {
+      if (pinGate) pinGate.hidden = true;
+      if (pinErr) pinErr.hidden = true;
+    } else if (msg.type === "host_state") {
+      if (pinGate) pinGate.hidden = true;
       lastState = msg.state;
       render(msg.state);
     }
   });
   ws.addEventListener("close", () => setTimeout(connect, 1000));
 }
+
+pinForm?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const pin = (pinInput?.value || "").trim();
+  if (!pin) return;
+  savedPin = pin;
+  sessionStorage.setItem("teeko_host_pin", pin);
+  if (pinErr) pinErr.hidden = true;
+  send({ type: "host_auth", pin });
+});
 
 function renderPlayerList(st) {
   const q = (playerSearch.value || "").trim().toLowerCase();
@@ -116,7 +147,13 @@ function renderCensorPreviews(st) {
 }
 
 function render(st) {
-  metaEl.textContent = `Room: ${st.roomCode} | Phase: ${st.phase} | Total: ${st.totalPlayers} | Active: ${st.activeCount}${st.paused ? " | PAUSED" : ""}${st.hurryUp ? " | HURRY UP!" : ""}`;
+  const off = st.offlineCount || 0;
+  metaEl.textContent = `Room: ${st.roomCode} · Phase: ${st.phase} · Online: ${st.connectedCount ?? st.totalPlayers}/${st.totalPlayers}${off ? ` · Offline: ${off}` : ""}${st.paused ? " · PAUSED" : ""}${st.hurryUp ? " · HURRY UP!" : ""}`;
+  if (offlinePill) {
+    offlinePill.textContent = `OFFLINE: ${off}`;
+    offlinePill.hidden = off === 0;
+  }
+  if (btnClearOffline) btnClearOffline.disabled = off === 0;
   btnStart.disabled = st.phase !== "Lobby" || st.activeCount < 3;
   btnPause.disabled = st.phase === "Lobby" || st.phase === "PostGame";
   btnSkip.disabled = st.phase === "Lobby" || st.phase === "PostGame";
@@ -183,6 +220,7 @@ playerSearch.addEventListener("input", () => {
   if (lastState) renderPlayerList(lastState);
 });
 
+btnClearOffline?.addEventListener("click", () => send({ type: "kick_offline" }));
 btnTutOverlay.onclick = () => send({ type: "toggle_tutorial" });
 btnStart.onclick = () => send({ type: "start_game" });
 btnPause.onclick = () => send({ type: "pause_toggle" });

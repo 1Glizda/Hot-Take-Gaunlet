@@ -254,9 +254,19 @@ export class TeeKoEngine {
   markDisconnected(playerId) {
     const p = this.players.get(playerId);
     if (!p) return;
-    // Disconnect is a no-op on seat ownership (mirrors BlobCastGameState._onCustomerLeft)
     p.connected = false;
     this.onChange({ checkpoint: false });
+  }
+
+  kickOfflinePlayers() {
+    let removed = 0;
+    for (const [id, p] of [...this.players.entries()]) {
+      if (!p.connected) {
+        this.kickPlayer(id);
+        removed++;
+      }
+    }
+    return { ok: true, removed };
   }
 
   setPlayerAvatar({ playerId, avatarId = null, avatarHash = null }) {
@@ -381,7 +391,7 @@ export class TeeKoEngine {
   }
 
   sendReaction(playerId, emoji) {
-    const ALLOWED = ["🔥", "😂", "💀", "👏"];
+    const ALLOWED = ["fire", "laugh", "ko", "clap", "wow", "boo"];
     if (!ALLOWED.includes(emoji)) return { ok: false, error: "Invalid reaction" };
     const p = this.players.get(playerId);
     if (!p) return { ok: false, error: "Not joined" };
@@ -1187,17 +1197,22 @@ export class TeeKoEngine {
     const p = this.players.get(playerId);
     if (!p) return { ok: false, error: "Unknown player" };
     const g = this.stage2.gauntlet;
-    if (p.role === "active") {
-      g.votesFinalists.set(playerId, side);
-    } else {
-      g.votesAudience.set(playerId, side);
+    const map = p.role === "active" ? g.votesFinalists : g.votesAudience;
+    const prev = map.get(playerId);
+    if (prev === side) return { ok: true, unchanged: true };
+    if (!g.voteSwitches) g.voteSwitches = new Map();
+    if (prev) {
+      const sw = (g.voteSwitches.get(playerId) || 0) + 1;
+      if (sw > 3) return { ok: false, error: "Vote locked for this battle" };
+      g.voteSwitches.set(playerId, sw);
     }
+    map.set(playerId, side);
     this.onCue({ type: "votePop", side });
     this.onChange({ checkpoint: false });
 
-    const finalists = this._activePlayers();
-    const hasAudience = [...this.players.values()].some((pl) => pl.role === "audience");
-    if (g.votesFinalists.size >= finalists.length) {
+    const connectedFinalists = this._activePlayers().filter((pl) => pl.connected);
+    const hasAudience = [...this.players.values()].some((pl) => pl.role === "audience" && pl.connected);
+    if (connectedFinalists.length > 0 && g.votesFinalists.size >= connectedFinalists.length) {
       if (!hasAudience) {
         this._finishBattleVote();
       } else if (!this._earlyTimerHandle && !this.settings.fastTimers) {
@@ -1751,6 +1766,8 @@ export class TeeKoEngine {
       tutorialOverlay: this.tutorialOverlay,
       endsAtMs: this.endsAtMs,
       totalPlayers: this.players.size,
+      connectedCount: [...this.players.values()].filter((pl) => pl.connected).length,
+      offlineCount: [...this.players.values()].filter((pl) => !pl.connected).length,
       activeCount: this._activePlayers().length,
       settings: this.settings,
       selfies,

@@ -191,6 +191,15 @@ function connectWs(onOpenAction) {
   ws.addEventListener('message', (ev) => {
     let msg;
     try { msg = JSON.parse(ev.data); } catch { return; }
+    handleServerMsg(msg);
+  });
+
+  ws.addEventListener('close', () => {
+    elHudConn.classList.add('reconnecting');
+    if (session?.token) scheduleReconnect();
+  });
+}
+function handleServerMsg(msg) {
     if (msg.t === 'JOIN_OK') {
       inlineErrorMsg = '';
       saveSession({
@@ -241,12 +250,6 @@ function connectWs(onOpenAction) {
         render();
       }
     }
-  });
-
-  ws.addEventListener('close', () => {
-    elHudConn.classList.add('reconnecting');
-    if (session?.token) scheduleReconnect();
-  });
 }
 
 function scheduleReconnect() {
@@ -313,12 +316,12 @@ const ICONS = {
 };
 
 const HYPE_BUTTONS = [
-  { kind: 'fire', ro: 'HYPE', en: 'HYPE', color: '#FB7185', icon: 'flame' },
-  { kind: 'zap', ro: 'BOOST', en: 'BOOST', color: '#38BDF8', icon: 'zap' },
-  { kind: 'laugh', ro: 'HAHA', en: 'HAHA', color: '#FCD34D', icon: 'smile' },
-  { kind: 'clap', ro: 'BRAVO', en: 'BRAVO', color: '#34D399', icon: 'clap' },
-  { kind: 'wow', ro: 'GENIAL', en: 'GENIUS', color: '#C084FC', icon: 'star' },
-  { kind: 'boo', ro: 'HUUU', en: 'NOPE', color: '#F43F5E', icon: 'boo' },
+  { kind: 'fire', ro: 'HYPE', en: 'HYPE', color: '#FB7185', emoji: '🔥' },
+  { kind: 'zap', ro: 'BOOST', en: 'BOOST', color: '#38BDF8', emoji: '⚡' },
+  { kind: 'laugh', ro: 'HAHA', en: 'HAHA', color: '#FCD34D', emoji: '😂' },
+  { kind: 'clap', ro: 'BRAVO', en: 'BRAVO', color: '#34D399', emoji: '👏' },
+  { kind: 'wow', ro: 'GENIAL', en: 'GENIUS', color: '#C084FC', emoji: '🤯' },
+  { kind: 'boo', ro: 'HUUU', en: 'NOPE', color: '#F43F5E', emoji: '👎' },
 ];
 
 function renderHypeBar() {
@@ -326,7 +329,7 @@ function renderHypeBar() {
   return `
     <div class="hype-row">
       ${HYPE_BUTTONS.map(
-        (b) => `<button type="button" class="hype-btn" data-hype="${b.kind}" style="--hc:${b.color}">${ICONS[b.icon]}<span>${ro ? b.ro : b.en}</span></button>`
+        (b) => `<button type="button" class="hype-btn" data-hype="${b.kind}" style="--hc:${b.color}"><span class="hype-ico" aria-hidden="true">${b.emoji}</span><span>${ro ? b.ro : b.en}</span></button>`
       ).join('')}
     </div>
   `;
@@ -451,12 +454,17 @@ function renderJoin() {
     <form id="join-form" class="card">
       <div class="eyebrow">${ro ? 'INTRĂ ÎN TURNEU' : 'ENTER THE TOURNAMENT'}</div>
       <label class="field-label" for="inp-room">${ro ? 'Cod Cameră' : 'Room Code'}</label>
-      <input id="inp-room" class="text-input room-input" maxlength="4" autocomplete="off" value="${escapeHtml(preRoom)}" placeholder="ABCD" required />
+      <input id="inp-room" class="text-input room-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;" value="${escapeHtml(preRoom)}" placeholder="ABCD" required />
       <label class="field-label" for="inp-name">${ro ? 'Numele tău' : 'Your Name'}</label>
       <input id="inp-name" class="text-input" maxlength="14" autocomplete="off" placeholder="${ro ? 'MAX 14 CARACTERE' : 'MAX 14 CHARS'}" required />
       <button type="submit" class="btn">${ro ? 'INTRĂ ÎN ARENĂ' : 'JOIN ARENA'}</button>
     </form>
   `;
+  const roomInp = document.getElementById('inp-room');
+  roomInp?.addEventListener('input', () => {
+    const clean = roomInp.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    if (roomInp.value !== clean) roomInp.value = clean;
+  });
   document.getElementById('join-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const roomCode = document.getElementById('inp-room').value.trim().toUpperCase();
@@ -954,7 +962,12 @@ window.addEventListener('pagehide', () => {
   }
 });
 
-render();
-if (session?.token && session?.roomCode) {
-  connectWs();
+// ?demo: the tutorial drives this page with recorded server messages via postMessage instead of a live socket
+if (new URLSearchParams(location.search).has('demo')) {
+  session = null;
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.t) handleServerMsg(e.data); });
+  render();
+} else {
+  render();
+  if (session?.token && session?.roomCode) connectWs();
 }

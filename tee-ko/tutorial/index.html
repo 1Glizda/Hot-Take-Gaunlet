@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tee K.O. — 150-Player Animated Tutorial Rundown</title>
   <link rel="stylesheet" href="./tutorial.css" />
+  <link rel="stylesheet" href="./shared/bg-motion.css" />
+  <link rel="stylesheet" href="./shared/comic.css" />
 </head>
 <body>
   <div class="viewport">
     <div id="stage" class="stage">
       <!-- Dynamic Scene Background -->
       <div id="scene-bg" class="scene-bg"></div>
+      <canvas id="dojo-fx-canvas" class="dojo-fx-canvas" aria-hidden="true"></canvas>
 
       <!-- Persistent Optional Top-Right Cloud Room Code Bug (Matches original PP3 tutorial!) -->
       <div id="cloud-bug" class="cloud-bug" hidden>
@@ -38,15 +41,15 @@
           <h1 class="start-title">TEE K.O. TUTORIAL</h1>
           <p class="start-sub">11 Animated Beats &bull; 1080p 16:9 &bull; Live Pointing Spaces &bull; Auto or Manual Step</p>
           <div class="start-actions">
-            <button id="btn-start-auto" class="start-btn primary" type="button">▶ PLAY FULL RUNDOWN</button>
-            <button id="btn-start-manual" class="start-btn secondary" type="button">⏭ MANUAL STEP MODE</button>
+            <button id="btn-start-auto" class="start-btn primary" type="button">PLAY FULL RUNDOWN</button>
+            <button id="btn-start-manual" class="start-btn secondary" type="button">MANUAL STEP MODE</button>
           </div>
           <div class="start-keys">
             <span><strong>Space</strong> Play/Pause</span>
-            <span><strong>← / →</strong> Step Beat</span>
+            <span><strong>Left / Right</strong> Step Beat</span>
             <span><strong>R</strong> Replay Beat</span>
             <span><strong>M</strong> Mute SFX</span>
-            <span><strong>H</strong> Hide Bar (For Recording)</span>
+            <span><strong>H</strong> Hide Bar</span>
             <span><strong>F</strong> Fullscreen</span>
           </div>
         </div>
@@ -56,10 +59,10 @@
     <!-- Floating Presenter Control Bar (Toggle hidden with H for clean 1080p video recording) -->
     <div id="presenter-bar" class="presenter-bar">
       <div class="bar-left">
-        <button id="btn-prev" class="ctrl-btn" title="Previous Beat (←)">◀</button>
-        <button id="btn-play" class="ctrl-btn accent" title="Play / Pause (Space)">▶</button>
-        <button id="btn-next" class="ctrl-btn" title="Next Beat (→)">▶|</button>
-        <button id="btn-replay" class="ctrl-btn" title="Replay Current Beat (R)">↺</button>
+        <button id="btn-prev" class="ctrl-btn" title="Previous Beat">PREV</button>
+        <button id="btn-play" class="ctrl-btn accent" title="Play / Pause (Space)">PLAY</button>
+        <button id="btn-next" class="ctrl-btn" title="Next Beat">NEXT</button>
+        <button id="btn-replay" class="ctrl-btn" title="Replay Current Beat (R)">REPLAY</button>
         <button id="btn-mode" class="ctrl-pill" title="Toggle Auto-Advance vs Manual Presenter Step">AUTO</button>
       </div>
 
@@ -72,9 +75,9 @@
       </div>
 
       <div class="bar-right">
-        <button id="btn-mute" class="ctrl-btn" title="Toggle SFX (M)">🔊</button>
-        <button id="btn-hide" class="ctrl-pill" title="Hide Bar for Recording (H)">HIDE (H)</button>
-        <button id="btn-fs" class="ctrl-btn" title="Fullscreen (F)">⛶</button>
+        <button id="btn-mute" class="ctrl-btn" title="Toggle SFX (M)">SFX</button>
+        <button id="btn-hide" class="ctrl-pill" title="Hide Bar for Recording (H)">HIDE</button>
+        <button id="btn-fs" class="ctrl-btn" title="Fullscreen (F)">FS</button>
       </div>
     </div>
   </div>

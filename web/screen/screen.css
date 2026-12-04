@@ -1791,10 +1791,9 @@ html, body {
   will-change: transform, opacity;
   animation: hypeRise 1.85s cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
-.hype-float svg {
-  width: 20px;
-  height: 20px;
-  color: var(--hc, #FB7185);
+.hype-float .hype-em {
+  font-size: 22px;
+  line-height: 1;
   flex-shrink: 0;
 }
 .hype-float .hype-who {

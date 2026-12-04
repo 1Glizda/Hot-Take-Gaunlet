@@ -1,0 +1,189 @@
+/*
+ * Background motion for Tee K.O. /screen (.bg-layer) and /tutorial/ (.scene-bg).
+ * applyBg() in bg-scenes.mjs sets data-bg and, for biomes and the dragon, injects an SVG scene
+ * whose parts use the .bs-* animations below. Each element reads its own --d (duration) and
+ * --dl (negative delay) so nothing moves in lockstep. ::after stays the page's scrim.
+ */
+.bg-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Only animated parts pivot on their own box; positioning wrappers keep SVG's default origin */
+.bg-scene [class*="bs-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+:is(.bg-layer, .scene-bg):is([data-bg="sakura"], [data-bg="jungle"], [data-bg="swamp"], [data-bg="snow"], [data-bg="spirit"], [data-bg="lobby"], [data-bg="island-sky"]) {
+  animation: none;
+}
+
+/* ---------- Image backgrounds ---------- */
+
+/* Intro sunburst: rays swing like a spotlight and throb on the beat */
+:is(.bg-layer, .scene-bg)[data-bg="intro-island"] {
+  animation: bgSwing 16s ease-in-out infinite alternate, bgThrob 2.4s ease-in-out infinite;
+}
+@keyframes bgSwing {
+  from { rotate: -10deg; }
+  to { rotate: 10deg; }
+}
+@keyframes bgThrob {
+  0%, 100% { scale: 1.32; }
+  12% { scale: 1.39; }
+  40% { scale: 1.33; }
+}
+
+/* Arena: endless slanted stripe run across the whole screen, heartbeat zoom */
+:is(.bg-layer, .scene-bg)[data-bg="arena"] {
+  background-image: none !important;
+  background-color: #4a4a4a;
+  animation: bgHeartbeat 0.9s ease-out infinite;
+}
+:is(.bg-layer, .scene-bg)[data-bg="arena"]::before {
+  content: "";
+  position: absolute;
+  inset: -20% -20% -20% calc(-20% - 480px);
+  background: repeating-linear-gradient(90deg,
+    #6b6b6b 0 36px, #8d8d8d 36px 80px, #4b4b4b 80px 104px, #b8b8b8 104px 132px,
+    #757575 132px 220px, #5a5a5a 220px 248px, #a0a0a0 248px 340px, #3c3c3c 340px 356px,
+    #878787 356px 428px, #c8c8c8 428px 444px, #6e6e6e 444px 480px);
+  transform: skewX(-9deg);
+  animation: bgStripeRun 0.75s linear infinite;
+  will-change: transform;
+}
+@keyframes bgStripeRun {
+  from { transform: skewX(-9deg) translateX(0); }
+  to { transform: skewX(-9deg) translateX(480px); }
+}
+@keyframes bgHeartbeat {
+  0%, 100% { scale: 1; }
+  15% { scale: 1.04; }
+  35% { scale: 1.015; }
+}
+
+/* Postgame: clouds roll past the peaks (masked copy of the image) */
+:is(.bg-layer, .scene-bg)[data-bg="postgame"] {
+  animation: bgDrift 30s ease-in-out infinite alternate;
+}
+@keyframes bgDrift {
+  from { transform: scale(1.03) translate3d(-0.7%, 0, 0); }
+  to { transform: scale(1.06) translate3d(0.7%, -0.3%, 0); }
+}
+:is(.bg-layer, .scene-bg)[data-bg="postgame"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: inherit;
+  background-size: cover;
+  background-position: center;
+  -webkit-mask-image: linear-gradient(0deg, #000 0 32%, transparent 52%);
+  mask-image: linear-gradient(0deg, #000 0 32%, transparent 52%);
+  animation: bgCloudRoll 18s ease-in-out infinite alternate;
+}
+@keyframes bgCloudRoll {
+  from { transform: translate3d(-1.6%, 0.3%, 0); }
+  to { transform: translate3d(1.6%, -0.3%, 0); }
+}
+
+/* ---------- SVG scene parts ---------- */
+.bs-dots { animation: bsDots 3s linear infinite; }
+@keyframes bsDots { to { transform: translate(var(--p), var(--p)); } }
+
+.bs-drift { animation: bsDrift var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsDrift { from { transform: translateX(-140px); } to { transform: translateX(160px); } }
+
+.bs-pulse { animation: bsPulse var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsPulse { from { transform: scale(0.88); opacity: 0.7; } to { transform: scale(1.12); opacity: 1; } }
+
+.bs-spin { animation: bsSpin var(--d) linear infinite; }
+@keyframes bsSpin { to { transform: rotate(360deg); } }
+
+.bs-fall { animation: bsFall var(--d) linear var(--dl) infinite; }
+@keyframes bsFall {
+  from { transform: translate(0, -60px) rotate(0deg); }
+  50% { transform: translate(-120px, 470px) rotate(300deg); }
+  to { transform: translate(-300px, 980px) rotate(680deg); }
+}
+
+/* sakura */
+.bg-scene .bs-tree { transform-origin: 100% 60%; animation: bsTree 6s ease-in-out infinite alternate; }
+@keyframes bsTree { from { transform: rotate(-1.6deg); } to { transform: rotate(1.4deg); } }
+.bs-sway { animation: bsSway var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsSway { from { transform: rotate(-5deg) scale(0.97); } to { transform: rotate(5deg) scale(1.03); } }
+
+/* jungle */
+.bg-scene .bs-bamboo { transform-origin: 50% 100%; animation: bsBamboo var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsBamboo { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
+.bg-scene .bs-leaf { transform-origin: 0% 50%; animation: bsLeaf var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsLeaf { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.bg-scene .bs-breathe { transform-origin: 50% 100%; animation: bsBreathe var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsBreathe { from { transform: scale(1, 0.96); } to { transform: scale(1.02, 1.05); } }
+.bs-smoke { animation: bsSmoke var(--d) ease-out var(--dl) infinite; }
+@keyframes bsSmoke {
+  from { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  15% { opacity: 1; }
+  to { transform: translate(40px, -300px) scale(1.8); opacity: 0; }
+}
+
+/* swamp */
+.bs-shaft { animation: bsShaft var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsShaft { from { opacity: 0.06; } to { opacity: 0.3; } }
+.bs-lap { animation: bsLap var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsLap { from { transform: translateX(-40px) scaleX(0.8); opacity: 0.5; } to { transform: translateX(40px) scaleX(1.15); opacity: 1; } }
+.bs-ripple { animation: bsRipple var(--d) ease-out var(--dl) infinite; }
+@keyframes bsRipple { from { transform: scale(0.15); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.bs-pad { animation: bsPad var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsPad { from { transform: translateY(-5px) rotate(-6deg); } to { transform: translateY(5px) rotate(6deg); } }
+.bs-peek { animation: bsPeek var(--d) ease-in-out var(--dl) infinite; }
+@keyframes bsPeek {
+  0%, 8% { transform: translateY(110px); }
+  22%, 62% { transform: translateY(0); }
+  70% { transform: translateY(-14px); }
+  84%, 100% { transform: translateY(110px); }
+}
+.bs-blink { animation: bsBlink var(--d) linear var(--dl) infinite; }
+@keyframes bsBlink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.bs-firefly { animation: bsFirefly var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsFirefly {
+  0% { transform: translate(0, 0); opacity: 0.2; }
+  30% { transform: translate(50px, -30px); opacity: 1; }
+  60% { transform: translate(-20px, -70px); opacity: 0.4; }
+  100% { transform: translate(40px, -110px); opacity: 1; }
+}
+
+/* snow */
+.bs-shimmer { animation: bsShimmer var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsShimmer { from { transform: scaleX(0.75); opacity: 0.4; } to { transform: scaleX(1.1); opacity: 1; } }
+.bs-bob { animation: bsBob var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsBob { from { transform: translateY(-8px) rotate(-3deg); } to { transform: translateY(10px) rotate(3deg); } }
+.bs-steam { animation: bsSteam var(--d) ease-out var(--dl) infinite; }
+@keyframes bsSteam {
+  from { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  25% { opacity: 0.75; }
+  to { transform: translate(30px, -340px) scale(2); opacity: 0; }
+}
+
+/* spirit */
+.bs-float { animation: bsFloat var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsFloat { from { transform: translateY(-22px) rotate(-4deg); } to { transform: translateY(18px) rotate(4deg); } }
+.bg-scene .bs-flicker { transform-origin: 50% 100%; animation: bsFlicker var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsFlicker { from { transform: scale(0.94, 1.06) skewX(-5deg); } to { transform: scale(1.05, 0.95) skewX(5deg); } }
+.bs-drip { animation: bsDrip var(--d) ease-in var(--dl) infinite; }
+@keyframes bsDrip {
+  0%, 30% { transform: translateY(0) scale(0.4); opacity: 0; }
+  45% { transform: translateY(0) scale(1); opacity: 1; }
+  to { transform: translateY(360px) scale(0.8); opacity: 0; }
+}
+.bs-twinkle { animation: bsTwinkle var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes bsTwinkle { from { transform: scale(0.1) rotate(0deg); opacity: 0; } to { transform: scale(1.2) rotate(90deg); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.bg-layer, .scene-bg)[data-bg],
+  :is(.bg-layer, .scene-bg)[data-bg]::before,
+  .bg-scene * {
+    animation: none !important;
+  }
+}

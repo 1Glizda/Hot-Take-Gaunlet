@@ -3,6 +3,9 @@ import {
   renderAvatarMedallion,
   renderShirt,
 } from "../shared/shirt-renderer.mjs";
+import { mountDojoFx } from "../shared/dojo-fx.mjs";
+import { applyBg, bgKey } from "../shared/bg-scenes.mjs";
+import { DEMO, demoSocket } from "../shared/demo-socket.mjs";
 import { DojoAudio } from "./audio.js";
 
 const stageEl = document.getElementById("stage");
@@ -19,8 +22,15 @@ const reactionLayer = document.getElementById("reaction-layer");
 const challengerToast = document.getElementById("challenger-toast");
 const tutorialOverlay = document.getElementById("tutorial-overlay");
 const tutorialFrame = document.getElementById("tutorial-frame");
+const btnScrTutorial = document.getElementById("btn-scr-tutorial");
+const btnScrMute = document.getElementById("btn-scr-mute");
+const btnScrFs = document.getElementById("btn-scr-fs");
+const btnCloseTut = document.getElementById("btn-close-tut");
+
+let localTutorialOpen = false;
 
 const audio = new DojoAudio("./assets/audio/audio-manifest.json");
+const dojoFx = mountDojoFx(document.getElementById("dojo-fx-canvas"));
 
 let ws = null;
 let screenState = null;
@@ -36,11 +46,24 @@ let challengerHideTimer = null;
 let tutorialOpen = false;
 
 function fitStage() {
-  const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-  stageEl.style.setProperty("--stage-scale", `scale(${scale})`);
-  stageEl.style.transform = `scale(${scale})`;
+  const vw = window.visualViewport?.width || window.innerWidth;
+  const vh = window.visualViewport?.height || window.innerHeight;
+  if (vw >= 960 && vh >= 540) {
+    stageEl.style.width = `${Math.round(vw)}px`;
+    stageEl.style.height = `${Math.round(vh)}px`;
+    stageEl.style.setProperty("--stage-scale", "scale(1)");
+    stageEl.style.transform = "none";
+  } else {
+    stageEl.style.width = "1280px";
+    stageEl.style.height = "720px";
+    const scale = Math.min(vw / 1280, vh / 720);
+    stageEl.style.setProperty("--stage-scale", `scale(${scale})`);
+    stageEl.style.transform = `scale(${scale})`;
+  }
 }
 window.addEventListener("resize", fitStage);
+window.addEventListener("orientationchange", fitStage);
+window.visualViewport?.addEventListener("resize", fitStage);
 fitStage();
 
 btnEnterDojo.addEventListener("click", () => {
@@ -49,13 +72,65 @@ btnEnterDojo.addEventListener("click", () => {
   if (screenState) syncMusicForPhase(screenState);
 });
 
+function syncScreenControls() {
+  if (btnScrMute) {
+    btnScrMute.textContent = audio.muted ? "MUTED" : "SOUND ON";
+    btnScrMute.classList.toggle("is-muted", Boolean(audio.muted));
+  }
+  if (btnScrFs) {
+    btnScrFs.textContent = document.fullscreenElement ? "EXIT FS" : "FULLSCREEN";
+  }
+  const tutOpen = Boolean(localTutorialOpen || screenState?.tutorialOverlay);
+  if (btnScrTutorial) {
+    btnScrTutorial.classList.toggle("is-active", tutOpen);
+  }
+}
+
+function setLocalTutorial(open) {
+  localTutorialOpen = Boolean(open);
+  const wantTut = Boolean(localTutorialOpen || screenState?.tutorialOverlay);
+  if (wantTut !== tutorialOpen) {
+    tutorialOpen = wantTut;
+    tutorialOverlay.hidden = !wantTut;
+    if (wantTut) {
+      audio.stopMusic();
+      tutorialFrame.src = "./tutorial/";
+    } else {
+      tutorialFrame.src = "about:blank";
+      if (screenState) syncMusicForPhase(screenState);
+    }
+  }
+  syncScreenControls();
+}
+
+btnScrMute?.addEventListener("click", () => {
+  audio.unlock();
+  audio.setMuted(!audio.muted);
+  syncScreenControls();
+});
+btnScrFs?.addEventListener("click", () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+btnScrTutorial?.addEventListener("click", () => setLocalTutorial(!localTutorialOpen));
+btnCloseTut?.addEventListener("click", () => setLocalTutorial(false));
+document.addEventListener("fullscreenchange", syncScreenControls);
+
 window.addEventListener("keydown", (e) => {
-  if (e.key === "m" || e.key === "M") audio.setMuted(!audio.muted);
+  if (e.key === "Escape" && localTutorialOpen) {
+    setLocalTutorial(false);
+    return;
+  }
+  if (e.key === "m" || e.key === "M") {
+    audio.setMuted(!audio.muted);
+    syncScreenControls();
+  }
   if (e.key === "f" || e.key === "F") {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
     else document.exitFullscreen?.();
   }
 });
+syncScreenControls();
 
 function getBasePathPrefix() {
   const p = window.location.pathname;
@@ -80,7 +155,7 @@ function triggerFlashAndShake() {
 function connectWs() {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const base = getBasePathPrefix();
-  ws = new WebSocket(`${proto}//${window.location.host}${base}/ws?role=screen`);
+  ws = DEMO ? demoSocket() : new WebSocket(`${proto}//${window.location.host}${base}/ws?role=screen`);
   ws.addEventListener("message", async (ev) => {
     let raw = ev.data;
     if (raw instanceof Blob) raw = await raw.text();
@@ -98,16 +173,27 @@ function connectWs() {
   ws.addEventListener("close", () => setTimeout(connectWs, 1200));
 }
 
-function spawnFloatingReaction(emoji) {
+const SCREEN_REACT = {
+  fire: { label: "HYPE", color: "#fb7185", emoji: "🔥" },
+  laugh: { label: "HAHA", color: "#ffd23f", emoji: "😂" },
+  ko: { label: "K.O.", color: "#f32938", emoji: "💀" },
+  clap: { label: "BRAVO", color: "#b8ff61", emoji: "👏" },
+  wow: { label: "GENIAL", color: "#8ff8ff", emoji: "🤯" },
+  boo: { label: "NOPE", color: "#fda4af", emoji: "👎" },
+};
+
+function spawnFloatingReaction(kind) {
   if (!reactionLayer) return;
   if (reactionLayer.children.length >= 16) {
     reactionLayer.firstElementChild?.remove();
   }
+  const meta = SCREEN_REACT[kind] || SCREEN_REACT.fire;
   const el = document.createElement("div");
   el.className = "float-react";
-  el.textContent = emoji;
+  el.style.setProperty("--rc", meta.color);
+  el.innerHTML = `<span class="r-em" aria-hidden="true">${meta.emoji}</span><span>${meta.label}</span>`;
   const onLeft = Math.random() < 0.5;
-  const pct = onLeft ? 4 + Math.random() * 14 : 82 + Math.random() * 14;
+  const pct = onLeft ? 4 + Math.random() * 16 : 76 + Math.random() * 14;
   el.style.left = `${pct}%`;
   reactionLayer.appendChild(el);
   setTimeout(() => el.remove(), 2200);
@@ -216,7 +302,10 @@ function setBackgroundForPhase(st) {
     img = "./assets/backgrounds/postgame.webp";
   }
   bgLayer.classList.toggle("arena-mode", isArena);
-  bgLayer.style.backgroundImage = `url("${img}")`;
+  if (bgLayer.dataset.bg !== bgKey(img)) applyBg(bgLayer, img);
+  dojoFx.setMood(
+    isArena ? "arena" : img.includes("snow") ? "snow" : (img.includes("swamp") || img.includes("jungle") || img.includes("spirit")) ? "jade" : "sakura"
+  );
 }
 
 function mountTimerBadge(elId = "screen-timer") {
@@ -247,8 +336,8 @@ function renderState(st) {
   const phaseChanged = st.phaseId !== lastPhaseId;
   screenState = st;
 
-  // Toggle In-Screen 1080p Tutorial Overlay cleanly from Host Control
-  const wantTut = Boolean(st.tutorialOverlay);
+  // Toggle In-Screen 1080p Tutorial Overlay cleanly from Host Control or Screen Button
+  const wantTut = Boolean(st.tutorialOverlay || localTutorialOpen);
   if (wantTut !== tutorialOpen) {
     tutorialOpen = wantTut;
     tutorialOverlay.hidden = !wantTut;
@@ -260,6 +349,7 @@ function renderState(st) {
       syncMusicForPhase(st);
     }
   }
+  syncScreenControls();
 
   if (phaseChanged) {
     lastPhaseId = st.phaseId;

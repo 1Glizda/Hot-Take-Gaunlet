@@ -260,30 +260,12 @@ async function loadRoomInfo() {
 }
 
 const HYPE_META = {
-  fire: {
-    ro: 'HYPE', en: 'HYPE', color: '#FB7185',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 3 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1.5 3 2.5 3C11.5 7.5 11 4.5 12 2z"/></svg>',
-  },
-  zap: {
-    ro: 'BOOST', en: 'BOOST', color: '#38BDF8',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
-  },
-  laugh: {
-    ro: 'HAHA', en: 'HAHA', color: '#FCD34D',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
-  },
-  clap: {
-    ro: 'BRAVO', en: 'BRAVO', color: '#34D399',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
-  },
-  wow: {
-    ro: 'GENIAL', en: 'GENIUS', color: '#C084FC',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-  },
-  boo: {
-    ro: 'HUUU', en: 'NOPE', color: '#F43F5E',
-    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/><path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/></svg>',
-  },
+  fire: { ro: 'HYPE', en: 'HYPE', color: '#FB7185', emoji: '🔥' },
+  zap: { ro: 'BOOST', en: 'BOOST', color: '#38BDF8', emoji: '⚡' },
+  laugh: { ro: 'HAHA', en: 'HAHA', color: '#FCD34D', emoji: '😂' },
+  clap: { ro: 'BRAVO', en: 'BRAVO', color: '#34D399', emoji: '👏' },
+  wow: { ro: 'GENIAL', en: 'GENIUS', color: '#C084FC', emoji: '🤯' },
+  boo: { ro: 'HUUU', en: 'NOPE', color: '#F43F5E', emoji: '👎' },
 };
 let lastHypeSfxAt = 0;
 
@@ -304,7 +286,7 @@ function spawnHypeReaction(ev) {
   el.style.setProperty('--hx2', `${drift2}px`);
   const label = isRo() ? meta.ro : meta.en;
   const who = ev.name ? `<span class="hype-who">${esc(ev.name)}</span>` : '';
-  el.innerHTML = `${meta.svg}<span>${label}</span>${who}`;
+  el.innerHTML = `<span class="hype-em" aria-hidden="true">${meta.emoji}</span><span>${label}</span>${who}`;
   hypeLayer.appendChild(el);
   setTimeout(() => el.remove(), 1950);
 
@@ -327,6 +309,12 @@ function connectWs() {
   ws.addEventListener('message', (ev) => {
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
+    handleServerMsg(m);
+  });
+  ws.addEventListener('close', () => setTimeout(connectWs, 1000));
+}
+
+function handleServerMsg(m) {
     if (m.t === 'BIGSCREEN_STATE') {
       state = m.d;
       render();
@@ -350,8 +338,6 @@ function connectWs() {
         state.stage2.lockIn = m.d.lockIn;
       }
     }
-  });
-  ws.addEventListener('close', () => setTimeout(connectWs, 1000));
 }
 
 // Countdown clock with <= 5s urgency pulse + tick SFX
@@ -993,4 +979,9 @@ function render() {
 }
 
 loadRoomInfo();
-connectWs();
+// ?demo: the tutorial drives this page with recorded server messages via postMessage instead of a live socket
+if (new URLSearchParams(location.search).has('demo')) {
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.t) handleServerMsg(e.data); });
+} else {
+  connectWs();
+}

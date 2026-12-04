@@ -16,359 +16,229 @@
   </div>
 
   <div class="shell">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-tag">BRACKETEERING</span>
-        <span class="brand-sub">GHID COMPLET · 3-150 JUCĂTORI</span>
-      </div>
-      <div class="top-right">
-        <div id="chapter-readout" class="oled-pill">01 / 08 · INTRO</div>
-        <button id="btn-auto" type="button" class="keycap sm active">AUTO: ON</button>
-      </div>
-    </header>
 
     <main class="deck" id="deck" aria-live="polite">
-      <!-- 01: COLD OPEN / BRAND INTRO -->
-      <section class="slide active" data-title="INTRO">
-        <div class="intro-hero">
-          <div class="intro-lockup">
-            <img class="intro-lines" src="/assets/sprites/ui/logo_main.webp" alt="" />
-            <img class="intro-wordmark" src="/assets/sprites/ui/vip_banner.webp" alt="Bracketeering" />
-          </div>
-          <h1>Turneul suprem de răspunsuri amuzante</h1>
-          <p class="lead intro-lead">Scrii răspunsuri pe telefon, te duelezi pe tabloul eliminatoriu de pe ecranul mare, pariezi pe favorit și supraviețuiești rundelor Blind și Triple Blind.</p>
-          <div class="intro-pillars">
-            <div class="fact-item">
-              <span class="fact-key">3-150</span>
-              <span class="fact-val">Jucători simultan, direct din browser</span>
-            </div>
-            <div class="fact-item">
-              <span class="fact-key">3 BRACKET-URI</span>
-              <span class="fact-val">Normal, Blind Bracket și Triple Blind</span>
-            </div>
-            <div class="fact-item">
-              <span class="fact-key">PUBLIC VIP</span>
-              <span class="fact-val">Nimeni nu stă degeaba: voturi live și pariuri bonus</span>
-            </div>
-          </div>
+      <section class="slide active intro" data-title="INTRO" data-steps="300,900,1500,2100,2800">
+        <div class="intro-lockup" data-show="1">
+          <img class="intro-lines" src="/assets/sprites/ui/logo_main.webp" alt="" />
+          <img class="intro-wordmark" src="/assets/sprites/ui/vip_banner.webp" alt="Bracketeering" />
+        </div>
+        <h1 class="intro-title" data-show="1">Cel mai amuzant răspuns câștigă</h1>
+        <div class="intro-steps">
+          <div class="istep" data-show="2"><b>1</b><strong>INTRI</strong><span>Scanezi codul QR cu telefonul</span></div>
+          <div class="istep" data-show="3"><b>2</b><strong>SCRII</strong><span>Răspunzi amuzant la o întrebare</span></div>
+          <div class="istep" data-show="4"><b>3</b><strong>VOTEZI</strong><span>Alegi răspunsul care te-a făcut să râzi</span></div>
+        </div>
+        <div class="intro-foot" data-show="5">3-150 jucători · doar telefonul, fără aplicație · un tur complet durează 2 minute</div>
+      </section>
+      <section class="slide chapter" data-title="PARTEA 1" data-steps="150,600">
+        <div class="ch-band top" data-show="1"></div>
+        <div class="ch-num" data-show="1">PARTEA 1</div>
+        <div class="ch-name" data-show="2">PREGĂTIREA</div>
+        <div class="ch-sub" data-show="2">Intri în joc și îți alegi poza</div>
+        <div class="ch-band bottom" data-show="1"></div>
+      </section>
+      <section class="slide beat" data-title="INTRARE" data-script="INTRARE">
+        <header class="beat-head">
+          <div class="beat-kicker">PASUL 1 · INTRĂ ÎN JOC</div>
+          <h1>Intră cu telefonul</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>Scanează codul QR de pe ecranul mare cu camera telefonului</span></li>
+          <li data-step="2"><b>2</b><span>Scrie codul camerei: cele 4 litere de lângă QR</span></li>
+          <li data-step="3"><b>3</b><span>Scrie-ți numele, maxim 14 litere</span></li>
+          <li data-step="4"><b>4</b><span>Apasă INTRĂ ÎN ARENĂ și apari pe ecranul mare</span></li>
+          </ol>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">LOBBY</span></div><div class="tv-display" data-real="screen"></div></div>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
         </div>
       </section>
-
-      <!-- 02: JOIN FLOW (LIVE QR + LIVE ROOM CODE) -->
-      <section class="slide" data-title="INTRARE">
-        <div class="slide-grid">
-          <div class="copy-panel">
-            <h1>Scanează codul QR de pe ecranul mare</h1>
-            <p class="lead">Fiecare jucător intră direct din browserul telefonului, fără cont și fără aplicație. Introduci codul camerei de 4 litere și numele tău.</p>
-            <div class="fact-list">
-              <div class="fact-item">
-                <span class="fact-key">LIVE QR</span>
-                <span class="fact-val">Poți scana chiar acum codul din dreapta ca să intri în camera activă</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">VIP</span>
-                <span class="fact-val">Primul jucător intrat primește butonul de Start în Lobby</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">RECONECTARE</span>
-                <span class="fact-val">Dacă reîncarci pagina, revii automat cu același scor</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="visual-panel">
-            <div class="mock-device tv-mock">
-              <div class="mock-hdr">
-                <span>ECRAN MARE · LOBBY</span>
-                <span id="tut-room-hdr" class="oled-val">CAMERĂ PLAY</span>
-              </div>
-              <div class="join-demo">
-                <div class="qr-well">
-                  <img src="/api/qr.svg?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ" alt="Cod QR pentru intrare în joc" />
-                </div>
-                <div class="phone-mini">
-                  <div class="mini-lbl">COD CAMERĂ</div>
-                  <div id="tut-room-code" class="mini-oled gold">PLAY</div>
-                  <div class="mini-lbl">NUMELE TĂU</div>
-                  <div class="mini-oled">ALEX</div>
-                  <div class="mini-btn magenta">INTRĂ ÎN ARENĂ</div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section class="slide beat" data-title="AVATAR" data-script="AVATAR">
+        <header class="beat-head">
+          <div class="beat-kicker">PASUL 2 · ALEGE-ȚI POZA</div>
+          <h1>Robot sau selfie?</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>Cu săgețile alegi unul dintre cei 16 roboți</span></li>
+          <li data-step="2"><b>2</b><span>Sau apasă FĂ UN SELFIE</span></li>
+          <li data-step="3"><b>3</b><span>Se deschide camera: apasă butonul alb</span></li>
+          <li data-step="4"><b>4</b><span>Poza ta apare imediat pe ecranul mare</span></li>
+          </ol>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">LOBBY</span></div><div class="tv-display" data-real="screen"></div></div>
         </div>
       </section>
-
-      <!-- 03: AVATAR & SELFIE -->
-      <section class="slide" data-title="AVATAR">
-        <div class="slide-grid">
-          <div class="copy-panel">
-            <h1>Alege un robot sau fă un selfie</h1>
-            <p class="lead">Cât aștepți în Lobby, îți personalizezi avatarul care apare live pe ecranul mare în dueluri, clasament și pe podiumul final.</p>
-            <div class="fact-list">
-              <div class="fact-item">
-                <span class="fact-key">16 ROBOȚI</span>
-                <span class="fact-val">Personaje ilustrate gata de ales instant</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">SELFIE</span>
-                <span class="fact-val">Poză direct din camera telefonului, compresie locală rapidă</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="visual-panel">
-            <div class="mock-device phone-mock">
-              <div class="mock-hdr">
-                <span>TELEFON · LOBBY</span>
-                <span class="oled-val">BOT #04</span>
-              </div>
-              <div class="avatar-demo">
-                <div class="av-ring">
-                  <img src="/assets/sprites/avatars/avatar_3_sq.webp" alt="Robot avatar" />
-                </div>
-                <div class="av-strip">
-                  <img src="/assets/sprites/avatars/avatar_0_sq.webp" alt="" />
-                  <img src="/assets/sprites/avatars/avatar_1_sq.webp" alt="" />
-                  <img class="selected" src="/assets/sprites/avatars/avatar_3_sq.webp" alt="" />
-                  <img src="/assets/sprites/avatars/avatar_5_sq.webp" alt="" />
-                  <img src="/assets/sprites/avatars/avatar_7_sq.webp" alt="" />
-                </div>
-                <div class="mini-btn cyan">FĂ UN SELFIE</div>
-              </div>
-            </div>
-          </div>
+      <section class="slide beat" data-title="START" data-script="START">
+        <header class="beat-head">
+          <div class="beat-kicker">PASUL 3 · PORNIȚI JOCUL</div>
+          <h1>Cine apasă START?</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>Așteptați să intre toată lumea</span></li>
+          <li data-step="2"><b>2</b><span>Primul jucător intrat (VIP) are butonul START JOC</span></li>
+          <li data-step="3"><b>3</b><span>Ecranul mare anunță finaliștii și începe turneul</span></li>
+          </ol>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">START</span></div><div class="tv-display" data-real="screen"></div></div>
         </div>
       </section>
-
-      <!-- 04: WRITING + CLASSIC HINT -->
-      <section class="slide" data-title="SCRIERE">
-        <div class="slide-grid">
-          <div class="copy-panel">
-            <h1>Scrie cel mai amuzant răspuns</h1>
-            <p class="lead">Primești o întrebare pe telefon și ai un timp limitat să trimiți un răspuns scurt și memorabil (maxim 64 de caractere).</p>
-            <div class="fact-list">
-              <div class="fact-item">
-                <span class="fact-key">INDICIU</span>
-                <span class="fact-val">Dacă rămâi în pană de idei, apasă VEZI INDICIU pentru răspunsul clasic</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">FĂRĂ DUBLU</span>
-                <span class="fact-val">Răspunsurile identice sau prea apropiate sunt respinse automat</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="visual-panel">
-            <div class="mock-device phone-mock">
-              <div class="mock-hdr">
-                <span>SCRIE RĂSPUNSUL</span>
-                <span class="oled-val gold">38s</span>
-              </div>
-              <div class="write-demo">
-                <div class="write-q">Două bomboane stau pe acoperiș. Care sare prima?</div>
-                <div class="write-hint-box"><strong>Indiciu:</strong> Aia de mentă.</div>
-                <div class="mini-oled write-input">Aia care n-are rate la bancă</div>
-                <div class="mini-btn magenta">TRIMITE RĂSPUNSUL</div>
-              </div>
-            </div>
-          </div>
+      <section class="slide chapter" data-title="PARTEA 2" data-steps="150,600">
+        <div class="ch-band top" data-show="1"></div>
+        <div class="ch-num" data-show="1">PARTEA 2</div>
+        <div class="ch-name" data-show="2">RUNDA</div>
+        <div class="ch-sub" data-show="2">Scrii, votezi, câștigi</div>
+        <div class="ch-band bottom" data-show="1"></div>
+      </section>
+      <section class="slide beat" data-title="SCRIERE" data-script="SCRIERE">
+        <header class="beat-head">
+          <div class="beat-kicker">PASUL 4 · SCRIE</div>
+          <h1>Scrie un răspuns amuzant</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>Întrebarea apare pe ecranul mare și pe telefon</span></li>
+          <li data-step="2"><b>2</b><span>N-ai idei? Cumperi un indiciu cu bani din joc</span></li>
+          <li data-step="3"><b>3</b><span>Scrie un răspuns scurt: cele scurte sunt cele mai amuzante</span></li>
+          <li data-step="4"><b>4</b><span>Apasă BLOCHEAZĂ RĂSPUNSUL înainte să expire timpul</span></li>
+          </ol>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">SCRIEȚI!</span></div><div class="tv-display" data-real="screen"></div></div>
         </div>
       </section>
-
-      <!-- 05: STAGE 1 PODS (>32 PLAYERS) -->
-      <section class="slide" data-title="ETAPA 1">
-        <div class="slide-grid">
-          <div class="copy-panel">
-            <h1>Calificări pe grupe și vot încrucișat</h1>
-            <p class="lead">Când sunt peste 32 de jucători, arena se împarte în grupe de 2-6 persoane. Fiecare grupă scrie la întrebarea ei, apoi votează răspunsurile altei grupe.</p>
-            <div class="fact-list">
-              <div class="fact-item">
-                <span class="fact-key">FĂRĂ AUTO-VOT</span>
-                <span class="fact-val">Nu poți vota propriul răspuns; jurizezi întotdeauna o altă grupă</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">CALIFICARE</span>
-                <span class="fact-val">Câștigătorii fiecărei grupe intră în Finala Mare; restul devin Public VIP</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="visual-panel">
-            <div class="mock-device tv-mock">
-              <div class="mock-hdr">
-                <span>ETAPA 1 · GRUPE ACTIVE</span>
-                <span class="oled-val">4 / 4 GATA</span>
-              </div>
-              <div class="pod-grid-demo">
-                <div class="pod-box done">
-                  <div class="pod-top"><span>GRUPA A</span><span>5 / 5</span></div>
-                  <div class="pod-q">Cel mai slab motiv să întârzii la ședință</div>
-                  <div class="pod-bar"><div class="pod-fill" style="width:100%"></div></div>
-                </div>
-                <div class="pod-box done">
-                  <div class="pod-top"><span>GRUPA B</span><span>5 / 5</span></div>
-                  <div class="pod-q">Ce nu vrei să auzi de la pilotul avionului</div>
-                  <div class="pod-bar"><div class="pod-fill" style="width:100%"></div></div>
-                </div>
-                <div class="pod-box">
-                  <div class="pod-top"><span>GRUPA C</span><span>4 / 5</span></div>
-                  <div class="pod-q">Un cadou groaznic pentru prima întâlnire</div>
-                  <div class="pod-bar"><div class="pod-fill" style="width:80%"></div></div>
-                </div>
-                <div class="pod-box done">
-                  <div class="pod-top"><span>GRUPA D</span><span>5 / 5</span></div>
-                  <div class="pod-q">Numele unui robot care face doar cafea proastă</div>
-                  <div class="pod-bar"><div class="pod-fill" style="width:100%"></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section class="slide beat" data-title="PARIURI" data-script="PARIURI">
+        <header class="beat-head">
+          <div class="beat-kicker">PASUL 5 · PARIAZĂ</div>
+          <h1>Pariază pe câștigător</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>Vezi toate răspunsurile care intră în turneu</span></li>
+          <li data-step="2"><b>2</b><span>Apasă pe cel care crezi că va câștiga tot</span></li>
+          <li data-step="3"><b>3</b><span>Dacă ghicești, primești bani bonus la final</span></li>
+          </ol>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">ZONA DE PARIURI</span></div><div class="tv-display" data-real="screen"></div></div>
         </div>
       </section>
-
-      <!-- 06: PREDICTION ZONE & AUDIENCE VIP -->
-      <section class="slide" data-title="PARIURI">
-        <div class="slide-grid">
-          <div class="copy-panel">
-            <h1>Zona de Pariuri și Publicul VIP</h1>
-            <p class="lead">Înainte de primul duel din Bracket 1, toți jucătorii pariază pe răspunsul care cred că va câștiga întregul bracket.</p>
-            <div class="fact-list">
-              <div class="fact-item">
-                <span class="fact-key">+$1000</span>
-                <span class="fact-val">Bonus în bani dacă răspunsul pe care ai pariat câștigă finala</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">30% PUBLIC</span>
-                <span class="fact-val">Votul Publicului VIP poate răsturna duelurile strânse (Valul Publicului)</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">MINI-QUIZ</span>
-                <span class="fact-val">Cât scriu finaliștii, publicul câștigă +$250 la mini-quiz</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="visual-panel">
-            <div class="mock-device pred-mock">
-              <div class="mock-hdr">
-                <span>ZONA DE PARIURI</span>
-                <span class="oled-val gold">+$1000 BONUS</span>
-              </div>
-              <img class="pred-img" src="/assets/sprites/ui/pred_table.webp" alt="Masa de pariuri" />
-              <div class="pred-choices">
-                <div class="pred-chip selected">Șaorma cu de toate</div>
-                <div class="pred-chip">Pisica pe tastatură</div>
-                <div class="pred-chip">Bateria la un procent</div>
-              </div>
-            </div>
-          </div>
+      <section class="slide beat" data-title="VOT" data-script="VOT">
+        <header class="beat-head">
+          <div class="beat-kicker">PASUL 6 · VOTEAZĂ</div>
+          <h1>Votează răspunsul mai amuzant</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>Ecranul mare arată două răspunsuri față în față</span></li>
+          <li data-step="2"><b>2</b><span>Pe telefon apeși pe cel care ți-a plăcut mai mult</span></li>
+          <li data-step="3"><b>3</b><span>Procentele se mișcă live, pe măsură ce votează toți</span></li>
+          <li data-step="4"><b>4</b><span>Câștigătorul merge mai departe în turneu</span></li>
+          </ol>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">DUEL</span></div><div class="tv-display" data-real="screen"></div></div>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
         </div>
       </section>
-
-      <!-- 07: BLIND & TRIPLE BLIND TWIST (SIGNATURE BRACKETEERING MECHANIC) -->
-      <section class="slide" data-title="TWIST BLIND">
-        <div class="slide-grid">
-          <div class="copy-panel">
-            <h1>Surpriza Bracketeering: Blind și Triple Blind</h1>
-            <p class="lead">Exact ca în Bracketeering-ul clasic, în Bracket 2 și Bracket 3 scrii răspunsul pentru o întrebare, dar înainte de dueluri întrebarea se schimbă complet.</p>
-            <div class="fact-list">
-              <div class="fact-item">
-                <span class="fact-key">BRACKET 2</span>
-                <span class="fact-val">Blind Bracket: răspunsul tău e judecat sub o întrebare nouă</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">BRACKET 3</span>
-                <span class="fact-val">Triple Blind: întrebarea se schimbă în Sferturi, Semifinale și Finală</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="visual-panel">
-            <div class="mock-device tv-mock">
-              <div class="mock-hdr">
-                <span>BLIND TWIST REVEAL</span>
-                <span class="oled-val gold">BRACKET 2 &amp; 3</span>
-              </div>
-              <div class="twist-demo">
-                <div class="twist-card old">
-                  <span class="twist-lbl">AI SCRIS PENTRU</span>
-                  <div class="twist-q">Cel mai bun lucru pe care îl găsești în frigider la 3 noaptea</div>
-                </div>
-                <div class="twist-arrow">TWIST NOU</div>
-                <div class="twist-card live">
-                  <span class="twist-lbl">SE VOTEAZĂ PENTRU</span>
-                  <div class="twist-q">Cel mai dubios lucru pe care îl poți aduce la un interviu</div>
-                  <div class="twist-ans">Răspunsul tău rămâne: <strong>Șaorma cu de toate</strong></div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section class="slide beat" data-title="EGALITATE" data-script="EGALITATE">
+        <header class="beat-head">
+          <div class="beat-kicker">PASUL 7 · EGALITATE</div>
+          <h1>50/50? Apăsați cât de repede puteți!</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>La egalitate începe prelungirea</span></li>
+          <li data-step="2"><b>2</b><span>Apasă de cât mai multe ori pe răspunsul tău preferat</span></li>
+          <li data-step="3"><b>3</b><span>Partea cu mai multe apăsări câștigă duelul</span></li>
+          </ol>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">PRELUNGIRI</span></div><div class="tv-display" data-real="screen"></div></div>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
         </div>
       </section>
-
-      <!-- 08: VS BATTLE, OVERTIME & PODIUM -->
-      <section class="slide" data-title="DUEL & PODIUM">
-        <div class="slide-grid">
-          <div class="copy-panel">
-            <h1>Duelul VS, Prelungiri și Podiumul Final</h1>
-            <p class="lead">Votezi roz sau cyan pe telefon. Când au votat toți jucătorii activi, se blochează în 3 secunde. La egalitate 50/50, intră Prelungirile cu apăsări rapide.</p>
-            <div class="fact-list">
-              <div class="fact-item">
-                <span class="fact-key">LOCK 3S</span>
-                <span class="fact-val">Maxim 3 schimbări per duel; timer-ul nu poate fi prelungit</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">OVERTIME</span>
-                <span class="fact-val">La egalitate, apeși rapid 10 secunde pentru favoritul tău</span>
-              </div>
-              <div class="fact-item">
-                <span class="fact-key">PODIUM</span>
-                <span class="fact-val">Câștigătorii avansează în arbore până la Marele Campion</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="visual-panel">
-            <div class="mock-device tv-mock">
-              <div class="mock-hdr">
-                <span>FINALA · DUEL LIVE</span>
-                <span class="oled-val gold">+$1000</span>
-              </div>
-              <div class="vs-demo">
-                <div class="vs-side left">
-                  <div class="vs-ans">Șaorma cu de toate</div>
-                  <div class="vs-pct">64%</div>
-                </div>
-                <div class="vs-medallion">VS</div>
-                <div class="vs-side right">
-                  <div class="vs-ans">Pisica pe tastatură</div>
-                  <div class="vs-pct">36%</div>
-                </div>
-              </div>
-              <div class="podium-strip">
-                <div class="pod-mini">#2 ELENA · <span>$3400</span></div>
-                <div class="pod-mini win">#1 ALEX · <span>$4950</span></div>
-                <div class="pod-mini">#3 RADU · <span>$2800</span></div>
-              </div>
-            </div>
-          </div>
+      <section class="slide chapter" data-title="PARTEA 3" data-steps="150,600">
+        <div class="ch-band top" data-show="1"></div>
+        <div class="ch-num" data-show="1">PARTEA 3</div>
+        <div class="ch-name" data-show="2">EXTRA</div>
+        <div class="ch-sub" data-show="2">Surprize și grupe mari</div>
+        <div class="ch-band bottom" data-show="1"></div>
+      </section>
+      <section class="slide beat" data-title="SURPRIZĂ" data-script="SURPRIZĂ">
+        <header class="beat-head">
+          <div class="beat-kicker">EXTRA · SURPRIZA</div>
+          <h1>Întrebarea se schimbă!</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>În runda a doua scrii la o întrebare, ca de obicei</span></li>
+          <li data-step="2"><b>2</b><span>Înainte de dueluri, ecranul anunță o SURPRIZĂ</span></li>
+          <li data-step="3"><b>3</b><span>Răspunsurile voastre se votează la o întrebare nouă</span></li>
+          </ol>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">SURPRIZĂ</span></div><div class="tv-display" data-real="screen"></div></div>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
         </div>
+      </section>
+      <section class="slide beat" data-title="GRUPE" data-script="GRUPE">
+        <header class="beat-head">
+          <div class="beat-kicker">EXTRA · PESTE 32 DE JUCĂTORI</div>
+          <h1>Când sunteți foarte mulți</h1>
+        </header>
+        <div class="beat-stage">
+          <ol class="callouts">
+          <li data-step="1"><b>1</b><span>Întâi vă împărțim în grupe mici, de 2-6 jucători</span></li>
+          <li data-step="2"><b>2</b><span>Fiecare grupă scrie la întrebarea ei</span></li>
+          <li data-step="3"><b>3</b><span>Votezi răspunsurile altei grupe, niciodată pe al tău</span></li>
+          <li data-step="4"><b>4</b><span>Cei mai buni intră în turneul final</span></li>
+          </ol>
+          <div class="phone"><div class="phone-screen" data-real="phone"></div></div>
+          <div class="tv"><div class="tv-hdr"><span>ECRAN MARE</span><span class="gold">ETAPA 1</span></div><div class="tv-display" data-real="screen"></div></div>
+        </div>
+      </section>
+      <section class="slide final" data-title="FINAL" data-steps="300,1000,1600,2200,3000">
+        <h1 class="final-title" data-show="1">Și câștigătorul este...</h1>
+        <div class="podium">
+          <div class="pod-col p2" data-show="3"><img src="/assets/sprites/avatars/avatar_5_sq.webp" alt="" /><span>ELENA</span><div class="pod-step">2</div></div>
+          <div class="pod-col p1" data-show="4"><img class="selfie" src="/assets/sprites/avatars/demo-selfie.jpg" alt="" /><span>ALEX</span><div class="pod-step">1</div></div>
+          <div class="pod-col p3" data-show="2"><img src="/assets/sprites/avatars/avatar_1_sq.webp" alt="" /><span>MIHAI</span><div class="pod-step">3</div></div>
+        </div>
+        <div class="final-cta" data-show="5">Gata! Scoateți telefoanele și scanați codul.</div>
       </section>
     </main>
 
-    <footer class="dock">
-      <button id="btn-prev" type="button" class="keycap">ÎNAPOI</button>
-      <div class="dock-center">
-        <div id="dots" class="dots" role="tablist" aria-label="Pași tutorial"></div>
-        <div class="prog-well">
-          <div id="prog-fill" class="prog-fill"></div>
+    <!-- Start menu (same role as the Tee K.O. start card): pick auto or manual before anything plays -->
+    <div id="start-overlay" class="start-overlay">
+      <div class="start-card">
+        <img class="start-logo" src="/assets/sprites/ui/vip_banner.webp" alt="Bracketeering" />
+        <div class="start-kicker">TUTORIAL · 14 PAȘI · FĂRĂ VOCE</div>
+        <p class="start-sub">Tot jocul, explicat pas cu pas: telefonul și ecranul mare</p>
+        <div class="start-actions">
+          <button id="btn-start-auto" class="start-btn primary" type="button">PORNEȘTE TUTORIALUL</button>
+          <button id="btn-start-manual" class="start-btn secondary" type="button">PAS CU PAS</button>
         </div>
       </div>
-      <button id="btn-next" type="button" class="keycap primary">ÎNAINTE</button>
-    </footer>
+    </div>
+
+    <!-- Presenter control bar (same layout and shortcuts as the Tee K.O. tutorial; H hides it for recording) -->
+    <div id="presenter-bar" class="presenter-bar">
+      <div class="bar-left">
+        <button id="btn-prev" type="button" class="ctrl-btn" title="Pasul anterior (←)">PREV</button>
+        <button id="btn-play" type="button" class="ctrl-btn accent" title="Pauză / Pornește (Space)">PAUSE</button>
+        <button id="btn-next" type="button" class="ctrl-btn" title="Pasul următor (→)">NEXT</button>
+        <button id="btn-replay" type="button" class="ctrl-btn" title="Reia pasul (R)">REPLAY</button>
+        <button id="btn-mode" type="button" class="ctrl-pill" title="Trecere automată sau manuală">AUTO</button>
+      </div>
+      <div class="bar-center">
+        <div id="dots" class="beat-dots" role="tablist" aria-label="Pași tutorial"></div>
+        <div class="beat-meta">
+          <span id="chapter-readout" class="beat-label">01 / 08 · INTRO</span>
+          <div class="beat-progress-track"><div id="prog-fill" class="beat-progress-fill"></div></div>
+        </div>
+      </div>
+      <div class="bar-right">
+        <button id="btn-hide" type="button" class="ctrl-pill" title="Ascunde bara pentru înregistrare (H)">HIDE</button>
+        <button id="btn-fs" type="button" class="ctrl-btn" title="Ecran complet (F)">FS</button>
+      </div>
+    </div>
   </div>
 
-  <script type="module" src="/tutorial/tutorial.js?v=20261214"></script>
+  <script type="module" src="/tutorial/tutorial.js?v=20261215"></script>
 </body>
 </html>

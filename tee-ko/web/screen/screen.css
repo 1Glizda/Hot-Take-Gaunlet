@@ -9,6 +9,11 @@
 :root {
   --dojo-night: #0b1220;
   --dojo-slate: #162033;
+  --dojo-panel-top: #1d2a42;
+  --dojo-panel-bot: #111a2b;
+  --dojo-well: #070c16;
+  --dojo-well-border: #04070e;
+  --dojo-rim: rgba(255, 232, 184, 0.16);
   --dojo-paper: #f7f0df;
   --ko-crimson: #f32938;
   --sunburst-gold: #ffd23f;
@@ -42,19 +47,22 @@ html, body {
 .tv-viewport {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: manipulation;
 }
 
 .tv-stage {
   position: relative;
-  width: 1280px;
-  height: 720px;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  flex-shrink: 0;
   background: var(--dojo-night);
   overflow: hidden;
   transform-origin: center center;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
 }
 
 .tv-stage.shake {
@@ -69,11 +77,29 @@ html, body {
 
 .bg-layer {
   position: absolute;
-  inset: 0;
+  inset: -4%;
   background-size: cover;
   background-position: center;
   opacity: 0.94;
+  will-change: transform;
+  animation: dojoKenBurns 28s ease-in-out infinite alternate;
   transition: background-image 0.45s ease;
+}
+@keyframes dojoKenBurns {
+  0% { transform: scale(1.02) translate3d(-0.8%, -0.5%, 0); }
+  50% { transform: scale(1.06) translate3d(0.6%, 0.4%, 0); }
+  100% { transform: scale(1.03) translate3d(1.0%, -0.4%, 0); }
+}
+.dojo-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-layer { animation: none; inset: 0; }
 }
 .bg-layer::after {
   content: "";
@@ -179,26 +205,32 @@ html, body {
   gap: 14px;
 }
 .qr-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 16px;
   width: 100%;
-  background: rgba(11, 18, 32, 0.9);
-  border: 3px solid var(--sunburst-gold);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 2px solid var(--sunburst-gold);
   border-radius: 20px;
-  padding: 14px 16px;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  padding: 16px 18px;
+  box-shadow:
+    inset 0 1px 0 var(--dojo-rim),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 18px 40px rgba(0, 0, 0, 0.65);
 }
 .qr-white {
   background: #ffffff;
   border-radius: 12px;
-  padding: 6px;
+  padding: 8px;
   width: 196px;
   height: 196px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 .qr-white svg {
   width: 100%;
@@ -231,25 +263,30 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: rgba(11, 18, 32, 0.9);
-  border: 2.5px solid var(--round2-lime);
-  border-radius: 999px;
-  padding: 9px 22px;
+  background: var(--dojo-well);
+  border: 2px solid var(--round2-lime);
+  border-radius: 12px;
+  padding: 9px 20px;
   font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .crowd-panel {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   height: 556px;
-  background: rgba(11, 18, 32, 0.78);
-  border: 2.5px solid rgba(143, 248, 255, 0.24);
-  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(29, 42, 66, 0.92) 0%, rgba(15, 23, 39, 0.95) 100%);
+  border: 1.5px solid rgba(255, 232, 184, 0.22);
+  border-radius: 20px;
   padding: 14px 18px 16px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 0 var(--dojo-rim),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 18px 42px rgba(0, 0, 0, 0.58);
 }
 .crowd-header {
   display: flex;
@@ -326,12 +363,12 @@ html, body {
   font-variant-numeric: tabular-nums;
   font-size: 20px;
   font-weight: 900;
-  background: rgba(11, 18, 32, 0.88);
-  border: 2.5px solid var(--round2-lime);
-  border-radius: 14px;
+  background: var(--dojo-well);
+  border: 2px solid var(--round2-lime);
+  border-radius: 12px;
   padding: 10px 16px;
   color: var(--round2-lime);
-  box-shadow: 0 5px 0 var(--dojo-night);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 4px 0 #060a12;
 }
 .timer-badge {
   font-variant-numeric: tabular-nums;
@@ -339,12 +376,12 @@ html, body {
   font-weight: 900;
   min-width: 112px;
   text-align: center;
-  background: var(--dojo-slate);
-  border: 3px solid var(--sunburst-gold);
-  border-radius: 16px;
+  background: var(--dojo-well);
+  border: 2.5px solid var(--sunburst-gold);
+  border-radius: 14px;
   padding: 4px 18px;
   color: var(--sunburst-gold);
-  box-shadow: 0 6px 0 var(--dojo-night);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.88), 0 5px 0 #060a12;
 }
 .timer-badge.urgent {
   border-color: var(--ko-crimson);
@@ -360,12 +397,12 @@ html, body {
 .progress-bar-wrap {
   width: 100%;
   height: 36px;
-  background: rgba(11, 18, 32, 0.88);
-  border: 3px solid var(--dojo-night);
+  background: var(--dojo-well);
+  border: 2px solid var(--dojo-well-border);
   border-radius: 999px;
   overflow: hidden;
   position: relative;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .progress-bar-fill {
   height: 100%;
@@ -395,10 +432,10 @@ html, body {
 .spotlight-card {
   width: 256px;
   padding: 14px 12px 10px;
-  border-radius: 22px;
-  background: rgba(11, 18, 32, 0.72);
-  border: 2.5px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 1.5px solid rgba(255, 232, 184, 0.22);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 16px 34px rgba(0, 0, 0, 0.55);
   animation: popIn 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
@@ -418,14 +455,14 @@ html, body {
   gap: 5px;
   padding: 10px 14px;
   border-radius: 16px;
-  background: rgba(11, 18, 32, 0.86);
-  border: 3px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.2);
   transition: border-color 0.2s, transform 0.2s;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 8px 18px rgba(0, 0, 0, 0.48);
 }
 .finalist-chip.done {
   border-color: var(--round2-lime);
-  box-shadow: 0 0 20px rgba(184, 255, 97, 0.45);
+  box-shadow: inset 0 1px 0 rgba(184, 255, 97, 0.3), 0 12px 24px rgba(0, 0, 0, 0.58);
   transform: translateY(-4px);
 }
 .finalist-status {
@@ -483,9 +520,9 @@ html, body {
   gap: 10px;
   padding: 6px 16px 6px 8px;
   border-radius: 999px;
-  background: rgba(11, 18, 32, 0.88);
-  border: 2.5px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 8px 18px rgba(0, 0, 0, 0.55);
 }
 .fighter-plate.left { border-color: var(--round1-cyan); }
 .fighter-plate.right { border-color: var(--ko-crimson); }
@@ -518,7 +555,7 @@ html, body {
 
 .battle-shirt-wrap.winner-pop {
   transform: scale(1.08);
-  filter: drop-shadow(0 0 26px rgba(255, 210, 63, 0.85));
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.72));
   animation: winnerPunch 0.45s cubic-bezier(0.22, 1.5, 0.36, 1);
 }
 @keyframes winnerPunch {
@@ -582,7 +619,7 @@ html, body {
   height: 12px;
   background: linear-gradient(90deg, transparent 0%, #ffffff 30%, var(--sunburst-gold) 50%, var(--ko-crimson) 75%, transparent 100%);
   transform: rotate(-32deg);
-  box-shadow: 0 0 22px #ffffff, 0 0 36px var(--ko-crimson);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
   animation: slashSweep 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes slashSweep {
@@ -596,7 +633,7 @@ html, body {
   color: var(--ko-crimson);
   -webkit-text-stroke: 6px var(--sunburst-gold);
   paint-order: stroke fill;
-  text-shadow: 0 10px 0 var(--dojo-night), 0 0 32px rgba(243, 41, 56, 0.75);
+  text-shadow: 0 10px 0 var(--dojo-night), 0 14px 28px rgba(0, 0, 0, 0.72);
   transform: rotate(-12deg);
   animation: stampSlam 0.32s cubic-bezier(0.22, 1.5, 0.36, 1);
 }
@@ -618,7 +655,7 @@ html, body {
   height: 106%;
   width: 96px;
   pointer-events: none;
-  filter: drop-shadow(0 0 12px rgba(143, 248, 255, 0.85));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
   animation: boltPulse 1.4s ease-in-out infinite alternate;
 }
 @keyframes boltPulse {
@@ -634,7 +671,7 @@ html, body {
   color: var(--ko-crimson);
   -webkit-text-stroke: 6px var(--sunburst-gold);
   paint-order: stroke fill;
-  text-shadow: 0 8px 0 var(--dojo-night), 0 0 28px rgba(243, 41, 56, 0.7);
+  text-shadow: 0 8px 0 var(--dojo-night), 0 12px 26px rgba(0, 0, 0, 0.68);
   text-align: center;
   animation: vsPop 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
@@ -650,17 +687,29 @@ html, body {
   margin-top: 6px;
 }
 .tug-bar {
+  position: relative;
   flex: 1;
   height: 46px;
-  background: var(--dojo-night);
-  border: 3px solid var(--ink-white);
+  background: var(--dojo-well);
+  border: 2.5px solid rgba(255, 255, 255, 0.82);
   border-radius: 14px;
   display: flex;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
   font-size: 22px;
   font-weight: 900;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.82), 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+.tug-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.8);
+  pointer-events: none;
 }
 .tug-left {
   background: linear-gradient(90deg, #3bd6ff, var(--round1-cyan));
@@ -697,7 +746,7 @@ html, body {
   color: var(--ko-crimson);
   -webkit-text-stroke: 8px var(--sunburst-gold);
   paint-order: stroke fill;
-  text-shadow: 0 12px 0 var(--dojo-night), 0 0 42px rgba(243, 41, 56, 0.9);
+  text-shadow: 0 12px 0 var(--dojo-night), 0 16px 34px rgba(0, 0, 0, 0.78);
   transform: rotate(-8deg);
   animation: vsPop 0.35s cubic-bezier(0.22, 1.5, 0.36, 1);
 }
@@ -715,10 +764,10 @@ html, body {
   align-items: center;
   gap: 12px;
   padding: 10px 18px 10px 12px;
-  border-radius: 18px;
-  background: rgba(11, 18, 32, 0.88);
-  border: 2.5px solid rgba(255, 210, 63, 0.55);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 2px solid rgba(255, 210, 63, 0.65);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 12px 26px rgba(0, 0, 0, 0.58);
 }
 
 /* Shared 5-Layer T-Shirt Renderer (Container-Scaled Intact & Sliced) */
@@ -785,12 +834,69 @@ html, body {
   text-shadow: 0 0.05em 0 rgba(255, 255, 255, 0.6);
 }
 
-/* Room Bug & Overlays */
+/* Room Bug, Top-Left Broadcast Controls & Overlays */
+.screen-controls {
+  position: absolute;
+  top: 12px;
+  left: 20px;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 1.5px solid rgba(255, 232, 184, 0.22);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+.scr-ctrl-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #060a12;
+  background: linear-gradient(180deg, #2b3a59 0%, #1c273e 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 #070b14;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+.scr-ctrl-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 #070b14;
+}
+.scr-ctrl-btn.is-active {
+  background: linear-gradient(180deg, #ffe066 0%, #e6b21a 100%);
+  color: var(--dojo-night);
+}
+.scr-ctrl-btn.is-muted {
+  background: linear-gradient(180deg, #ff4b58 0%, #c71825 100%);
+  color: #ffffff;
+}
+.tut-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 22px;
+  z-index: 90;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 2px solid var(--sunburst-gold);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  color: var(--sunburst-gold);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 8px 22px rgba(0, 0, 0, 0.72);
+}
+.tut-close-btn:active { transform: translateY(2px); }
+
 .room-bug {
   position: absolute;
   top: 12px;
   right: 20px;
-  background: rgba(11, 18, 32, 0.9);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
   border: 2px solid var(--round1-cyan);
   border-radius: 14px;
   padding: 6px 10px;
@@ -800,7 +906,7 @@ html, body {
   align-items: center;
   gap: 8px;
   z-index: 20;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 8px 18px rgba(0, 0, 0, 0.55);
 }
 .bug-qr {
   width: 46px;
@@ -877,25 +983,38 @@ html, body {
   justify-content: center;
 }
 .gate-card {
+  position: relative;
+  overflow: hidden;
   text-align: center;
-  padding: 40px 48px;
-  background: var(--dojo-slate);
-  border: 4px solid var(--sunburst-gold);
-  border-radius: 28px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  padding: 40px 52px;
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 2px solid var(--sunburst-gold);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 var(--dojo-rim),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 24px 64px rgba(0, 0, 0, 0.78);
 }
 .gate-sub { font-size: 20px; font-weight: 700; color: var(--round1-cyan); margin: 8px 0 24px; }
 .gate-btn {
   font-family: var(--font-display);
   font-size: 32px;
   letter-spacing: 0.04em;
-  padding: 16px 36px;
-  border-radius: 16px;
-  border: 4px solid var(--dojo-night);
-  background: var(--sunburst-gold);
+  padding: 16px 38px;
+  border-radius: 14px;
+  border: 2px solid #060a12;
+  background: linear-gradient(180deg, #ffe066 0%, #e6b21a 100%);
   color: var(--dojo-night);
   cursor: pointer;
-  box-shadow: 0 6px 0 var(--dojo-night);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 6px 0 #070b14,
+    0 12px 26px rgba(0, 0, 0, 0.55);
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+.gate-btn:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 0 #070b14;
 }
 .gate-hints { font-size: 14px; color: var(--ink-muted); margin-top: 18px; }
 
@@ -910,9 +1029,9 @@ html, body {
   gap: 12px;
   padding: 10px 18px 10px 10px;
   border-radius: 999px;
-  background: rgba(11, 18, 32, 0.94);
-  border: 3px solid var(--round2-lime);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 2px solid var(--round2-lime);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 12px 28px rgba(0, 0, 0, 0.65);
   animation: popIn 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 .challenger-kicker {
@@ -938,11 +1057,22 @@ html, body {
 .float-react {
   position: absolute;
   bottom: 26px;
-  font-size: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, 0.94);
+  border: 2px solid var(--rc, var(--sunburst-gold));
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
   will-change: transform, opacity;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
   animation: floatUp 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+.float-react .r-em { font-size: 22px; line-height: 1; flex-shrink: 0; }
 @keyframes floatUp {
   0% { transform: translateY(0) scale(0.5); opacity: 0; }
   15% { transform: translateY(-48px) scale(1.15); opacity: 1; }

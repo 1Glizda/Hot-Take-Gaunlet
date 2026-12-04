@@ -1,5 +1,7 @@
 import { loadShirtAssets, renderAvatarMedallion, renderShirt } from "./shared/shirt-renderer.mjs";
 import { drawStrokesToCanvas } from "./shared/stroke-codec.mjs";
+import { mountDojoFx } from "./shared/dojo-fx.mjs";
+import { applyBg } from "./shared/bg-scenes.mjs";
 import { TutorialSfx } from "./sfx.js";
 
 const stageEl = document.getElementById("stage");
@@ -26,15 +28,22 @@ const btnHide = document.getElementById("btn-hide");
 const btnFs = document.getElementById("btn-fs");
 
 const sfx = new TutorialSfx("./assets/audio/audio-manifest.json");
+const dojoFx = mountDojoFx(document.getElementById("dojo-fx-canvas"));
 let assets = null;
 
-// Clean responsive 1920x1080 scaling
+// Full-bleed viewport: background covers 100vw x 100dvh, inner 1920x1080 scene scales cleanly
 function fitStage() {
-  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-  stageEl.style.setProperty("--stage-scale", `scale(${scale})`);
-  stageEl.style.transform = `scale(${scale})`;
+  const vw = window.visualViewport?.width || window.innerWidth;
+  const vh = window.visualViewport?.height || window.innerHeight;
+  const scale = Math.min(vw / 1920, vh / 1080);
+  stageEl.style.setProperty("--stage-scale", "scale(1)");
+  stageEl.style.transform = "none";
+  sceneRoot.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+  if (startOverlay) startOverlay.style.setProperty("--ui-scale", `${Math.min(1, scale * 1.15).toFixed(4)}`);
 }
 window.addEventListener("resize", fitStage);
+window.addEventListener("orientationchange", fitStage);
+window.visualViewport?.addEventListener("resize", fitStage);
 fitStage();
 
 // Crisp hand-inked SVG helper graphics
@@ -57,36 +66,10 @@ const CORNER_CLOUDS_SVG = `
   </svg>
 `;
 
-const DEMO_QR_SVG = `
-  <svg viewBox="0 0 21 21" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
-    <rect width="21" height="21" fill="#ffffff"/>
-    <path fill="#0b1220" d="
-      M1,1 h7v7h-7z M2,2 v5h5v-5z M3,3 h3v3h-3z
-      M13,1 h7v7h-7z M14,2 v5h5v-5z M15,3 h3v3h-3z
-      M1,13 h7v7h-7z M2,14 v5h5v-5z M3,15 h3v3h-3z
-      M9,2 h2v1h-2z M10,4 h2v2h-2z M9,7 h1v2h-1z M11,7 h1v3h-1z
-      M2,9 h2v2h-2z M5,9 h3v1h-3z M6,11 h3v1h-3z M10,10 h3v2h-3z
-      M14,9 h2v2h-2z M17,9 h3v2h-3z M15,12 h2v2h-2z M18,12 h2v1h-2z
-      M9,13 h2v2h-2z M12,13 h2v3h-2z M10,16 h2v2h-2z M13,17 h3v3h-3z
-      M17,15 h3v2h-3z M18,18 h2v2h-2z M9,19 h3v1h-3z M15,15 h1v1h-1z
-    "/>
-  </svg>
-`;
+const DEMO_QR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><path fill="#FFFFFF" d="M0 0h37v37H0z"/><path stroke="#0B1220" d="M2 2.5h7m2 0h1m1 0h2m1 0h1m3 0h4m1 0h1m2 0h7M2 3.5h1m5 0h1m3 0h3m2 0h1m2 0h1m1 0h2m4 0h1m5 0h1M2 4.5h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h2m3 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1M2 5.5h1m1 0h3m1 0h1m1 0h3m7 0h1m2 0h1m1 0h2m1 0h1m1 0h3m1 0h1M2 6.5h1m1 0h3m1 0h1m1 0h1m4 0h5m2 0h1m1 0h1m3 0h1m1 0h3m1 0h1M2 7.5h1m5 0h1m1 0h1m1 0h1m1 0h3m2 0h1m1 0h1m2 0h3m1 0h1m5 0h1M2 8.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 9.5h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h5M2 10.5h1m1 0h5m2 0h2m1 0h3m2 0h1m1 0h1m2 0h2m2 0h5M4 11.5h2m1 0h1m2 0h4m1 0h2m1 0h5m1 0h2m2 0h2m1 0h3M4 12.5h1m3 0h3m1 0h8m4 0h1m1 0h2m2 0h1m1 0h2M2 13.5h1m1 0h1m2 0h1m1 0h1m3 0h1m1 0h1m3 0h4m2 0h1m1 0h2m1 0h3M2 14.5h2m4 0h2m1 0h2m1 0h1m1 0h3m2 0h7m3 0h1m1 0h1M2 15.5h2m2 0h2m2 0h4m1 0h1m1 0h1m1 0h2m2 0h1m2 0h1m1 0h1m3 0h3M2 16.5h1m1 0h1m3 0h1m7 0h3m3 0h3m2 0h2m2 0h3M3 17.5h3m1 0h1m1 0h1m4 0h4m5 0h2m1 0h7M2 18.5h1m1 0h1m1 0h4m4 0h4m1 0h2m3 0h1m1 0h2m1 0h3m2 0h1M2 19.5h1m1 0h4m4 0h1m2 0h2m1 0h1m1 0h2m1 0h7m1 0h2m1 0h1M4 20.5h2m1 0h3m3 0h1m1 0h1m1 0h1m2 0h1m1 0h2m3 0h1m1 0h2m1 0h2M2 21.5h3m2 0h1m1 0h1m3 0h1m1 0h1m1 0h2m3 0h4m1 0h7M2 22.5h2m1 0h1m1 0h2m1 0h1m2 0h1m3 0h1m2 0h1m2 0h1m3 0h1m2 0h2m1 0h2M2 23.5h3m2 0h1m1 0h3m2 0h6m2 0h3m2 0h1m1 0h1m1 0h2m1 0h1M2 24.5h1m5 0h2m2 0h1m3 0h1m2 0h1m1 0h1m1 0h2m2 0h1m2 0h2m1 0h1M2 25.5h1m2 0h1m3 0h2m2 0h3m2 0h1m2 0h3m1 0h4m3 0h3M2 26.5h1m2 0h2m1 0h1m1 0h4m4 0h2m1 0h1m2 0h1m1 0h6m2 0h1M10 27.5h4m4 0h2m1 0h2m1 0h3m3 0h1m1 0h3M2 28.5h7m2 0h1m1 0h2m1 0h4m4 0h3m1 0h1m1 0h1m1 0h1M2 29.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h3m3 0h2m3 0h3m1 0h1M2 30.5h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h2m3 0h3m1 0h6m1 0h1M2 31.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m2 0h1m2 0h1m1 0h1m1 0h1m2 0h3m1 0h1M2 32.5h1m1 0h3m1 0h1m1 0h4m2 0h4m2 0h8m2 0h1M2 33.5h1m5 0h1m3 0h1m2 0h1m1 0h1m5 0h2m3 0h1m1 0h3M2 34.5h7m1 0h3m2 0h3m1 0h1m4 0h3m2 0h1m1 0h1m1 0h1"/></svg>`;
 
-const DEMO_SELFIE_DATA_URL =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-      <rect width="128" height="128" fill="#1F5A3D"/>
-      <ellipse cx="64" cy="118" rx="46" ry="30" fill="#F32938"/>
-      <circle cx="64" cy="54" r="38" fill="#231915"/>
-      <circle cx="64" cy="60" r="31" fill="#F2C6A0"/>
-      <path d="M32 54 C36 24 92 24 96 54 C84 42 44 42 32 54 Z" fill="#231915"/>
-      <circle cx="52" cy="58" r="4.5" fill="#0B1220"/>
-      <circle cx="76" cy="58" r="4.5" fill="#0B1220"/>
-      <path d="M51 71 Q64 83 77 71" stroke="#8C2630" stroke-width="4" fill="none" stroke-linecap="round"/>
-    </svg>
-  `);
+// Sample selfie shown wherever the tutorial demonstrates "you" / a selfie avatar.
+const DEMO_SELFIE_DATA_URL = "./assets/selfie/demo-selfie.jpg";
 
 function arrowSvg(color = "#FFD23F", rotateDeg = 0, width = 128) {
   return `
@@ -180,17 +163,146 @@ function after(ms, fn) {
   activeTimers.push(id);
 }
 
+// iPhone-style selfie camera that overlays a .phone-frame: opens, snaps, then crops into the avatar.
+function selfieCamHtml() {
+  const icon = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  return `
+    <div class="phone-cam" aria-hidden="true">
+      <div class="cam-top">
+        ${icon('<circle cx="12" cy="12" r="10"/><path d="M13 5l-5 8h4l-1 6 5-8h-4z"/>')}
+        <span class="cam-chev">${icon('<path d="M7 14l5-5 5 5"/>')}</span>
+        ${icon('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" stroke-dasharray="1.6 1.6"/><circle cx="12" cy="12" r="10"/>')}
+      </div>
+      <div class="cam-finder">
+        <img src="${DEMO_SELFIE_DATA_URL}" alt="" />
+        <div class="cam-face"></div>
+        <div class="cam-zoom">1×</div>
+      </div>
+      <div class="cam-caption">LOOKING GOOD, ALEX!</div>
+      <div class="cam-modes"><span>SLO-MO</span><span>VIDEO</span><span class="on">PHOTO</span><span>PORTRAIT</span><span>PANO</span></div>
+      <div class="cam-bar">
+        <div class="cam-thumb"><img src="${DEMO_SELFIE_DATA_URL}" alt="" /></div>
+        <div class="cam-shutter"></div>
+        <div class="cam-flip">${icon('<path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/>')}</div>
+      </div>
+      <div class="cam-blink"></div>
+    </div>`;
+}
+// Schedules the camera sequence from t0 (ms into the beat); returns when the avatar is shown.
+// Places a .pointer-arrow next to its data-aim target (scene coordinates), pointing at it from data-side
+const ARROW_DIR = { right: [-1, 0], left: [1, 0], top: [0, 1], bottom: [0, -1] }; // direction the arrow points
+function aimArrow(arrow) {
+  const target = sceneRoot.querySelector(arrow.dataset.aim);
+  const svg = arrow.querySelector("svg");
+  if (!target || !svg) return;
+  const root = sceneRoot.getBoundingClientRect();
+  const k = root.width / 1920;
+  const r = target.getBoundingClientRect();
+  const side = arrow.dataset.side || "right";
+  const [dx, dy] = ARROW_DIR[side];
+  const w = svg.getBoundingClientRect().width / k || 120;
+  const h = (w * 84) / 140;
+  // edge midpoint of the target, then back off along the pointing direction so the tip lands just short of it
+  const ex = (side === "left" ? r.left : side === "right" ? r.right : r.left + r.width / 2) - root.left;
+  const ey = (side === "top" ? r.top : side === "bottom" ? r.bottom : r.top + r.height / 2) - root.top;
+  const gap = 14 + w / 2;
+  const cx = ex / k - dx * gap, cy = ey / k - dy * gap;
+  svg.style.transform = `rotate(${Math.atan2(dy, dx) * (180 / Math.PI)}deg)`;
+  arrow.style.left = `${cx - w / 2}px`;
+  arrow.style.top = `${cy - h / 2}px`;
+  arrow.style.setProperty("--bx", `${dx * 12}px`);
+  arrow.style.setProperty("--by", `${dy * 12}px`);
+}
+new MutationObserver((muts) => {
+  for (const m of muts) {
+    const el = m.target;
+    if (el.classList?.contains("pointer-arrow") && el.classList.contains("show") && el.dataset.aim) aimArrow(el);
+  }
+}).observe(sceneRoot, { subtree: true, attributes: true, attributeFilter: ["class"] });
+
+function runSelfieCam(cam, t0) {
+  after(t0, () => {
+    // the camera covers the phone: drop pointers and spotlights aimed at what is underneath
+    sceneRoot.querySelectorAll(".spotlight-ring.show, .pointer-arrow.show").forEach((el) => el.classList.remove("show"));
+    cam?.classList.add("on");
+    sfx.play("whoosh", { gain: 0.5 });
+  });
+  after(t0 + 1000, () => cam?.querySelector(".cam-shutter")?.classList.add("press"));
+  after(t0 + 1130, () => {
+    cam?.querySelector(".cam-shutter")?.classList.remove("press");
+    cam?.classList.add("shot");
+    sfx.play("votePop", { gain: 0.9 });
+  });
+  after(t0 + 1900, () => cam?.classList.add("avatar"));
+  return t0 + 1900;
+}
+
 let pendingPausedFns = [];
 
 function setBg(url, mode = "scrim") {
   sceneBg.className = `scene-bg ${mode}`;
-  sceneBg.style.backgroundImage = url ? `url("${url}")` : "none";
+  applyBg(sceneBg, url);
+  if (!url) {
+    dojoFx.setMood("none");
+    return;
+  }
+  const u = String(url);
+  if (mode === "arena-scrim" || u.includes("arena")) dojoFx.setMood("arena");
+  else if (u.includes("snow")) dojoFx.setMood("snow");
+  else if (u.includes("swamp") || u.includes("jungle") || u.includes("spirit")) dojoFx.setMood("jade");
+  else dojoFx.setMood("sakura");
 }
 
 function triggerWipe() {
   wipeFx.classList.remove("active");
   void wipeFx.offsetWidth;
   wipeFx.classList.add("active");
+}
+
+// Leaving the title card: the TEE shirt is torn in two along a jagged seam, over the next beat.
+const RIP_SEAM = [[52, 0], [47, 9], [55, 19], [45, 30], [54, 41], [46, 53], [55, 64], [47, 76], [53, 88], [49, 100]];
+function ripTitleShirt() {
+  const shirt = sceneRoot.querySelector(".hero-shirt-emblem");
+  if (!shirt || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  document.querySelector(".rip-layer")?.remove();
+  // Position in the 1920x1080 scene, so the layer can reuse the scene's own scaling.
+  const root = sceneRoot.getBoundingClientRect();
+  const r = shirt.getBoundingClientRect();
+  const k = root.width / 1920;
+  const cx = (r.left + r.width / 2 - root.left) / k;
+  const cy = (r.top + r.height / 2 - root.top) / k;
+  const layer = document.createElement("div");
+  layer.className = "scene-root rip-layer";
+  layer.style.transform = sceneRoot.style.transform;
+  const seam = RIP_SEAM.map(([x, y]) => `${x}% ${y}%`).join(", ");
+  const back = [...RIP_SEAM].reverse().map(([x, y]) => `${x}% ${y}%`).join(", ");
+  for (const side of ["left", "right"]) {
+    const half = shirt.cloneNode(true);
+    half.removeAttribute("id");
+    half.classList.add("rip-half", side);
+    half.style.left = `${cx - shirt.offsetWidth / 2}px`;
+    half.style.top = `${cy - shirt.offsetHeight / 2}px`;
+    half.style.clipPath = side === "left" ? `polygon(0 0, ${seam}, 0 100%)` : `polygon(100% 0, 100% 100%, ${back})`;
+    layer.appendChild(half);
+  }
+  for (let i = 0; i < 9; i++) {
+    const bit = document.createElement("div");
+    bit.className = "rip-scrap";
+    const a = (i / 9) * Math.PI * 2 + 0.4;
+    bit.style.cssText = `left:${cx}px;top:${cy - 120 + i * 30}px;--dx:${Math.cos(a) * 520}px;--dy:${Math.sin(a) * 380 + 160}px;--r:${(i % 2 ? 1 : -1) * (240 + i * 50)}deg;--s:${0.6 + (i % 3) * 0.35};animation-delay:${0.32 + (i % 4) * 0.02}s`;
+    layer.appendChild(bit);
+  }
+  const pow = document.createElement("div");
+  pow.className = "rip-pow";
+  pow.textContent = "RIIIP!";
+  pow.style.left = `${cx}px`;
+  pow.style.top = `${cy}px`;
+  layer.appendChild(pow);
+  sceneRoot.after(layer);
+  shirt.style.visibility = "hidden";
+  sfx.play("shirtSlice", { gain: 0.9 });
+  setTimeout(() => layer.remove(), 1500);
+  return true;
 }
 
 function triggerFlashAndShake() {
@@ -267,14 +379,19 @@ const BEATS = [
           <div class="speed-band bottom" id="speed-bot"></div>
         </div>
       `;
-      const topBand = document.getElementById("speed-top");
-      const botBand = document.getElementById("speed-bot");
-      for (const p of DEMO_PLAYERS.slice(0, 5)) {
-        topBand.appendChild(renderAvatarMedallion(p, { assetBase: "./assets", size: 112 }));
-      }
-      for (const p of DEMO_PLAYERS.slice(5, 10)) {
-        botBand.appendChild(renderAvatarMedallion(p, { assetBase: "./assets", size: 112 }));
-      }
+      // Endless marquee: two identical halves scrolled by exactly one half (-50%).
+      // Each half holds the roster 3x (~4300px) so it always covers the ~3100px band.
+      const fillBand = (band, players) => {
+        const track = document.createElement("div");
+        track.className = "band-track";
+        const half = [...players, ...players, ...players];
+        for (const p of [...half, ...half]) {
+          track.appendChild(renderAvatarMedallion(p, { assetBase: "./assets", size: 112 }));
+        }
+        band.appendChild(track);
+      };
+      fillBand(document.getElementById("speed-top"), DEMO_PLAYERS.slice(0, 10));
+      fillBand(document.getElementById("speed-bot"), [...DEMO_PLAYERS.slice(5, 10), ...DEMO_PLAYERS.slice(0, 5)]);
     },
   },
 
@@ -284,7 +401,7 @@ const BEATS = [
   {
     id: "lobby-join",
     title: "LOBBY · QR & ROOM CODE",
-    durationMs: 6200,
+    durationMs: 8200,
     showBug: false,
     render() {
       setBg("./assets/backgrounds/lobby.webp", "scrim");
@@ -300,12 +417,18 @@ const BEATS = [
           <div class="mini-tv-card">
             <div style="display:flex;flex-direction:column;gap:22px;">
               <div style="display:flex;align-items:center;gap:22px;">
-                <div class="qr-demo-box" id="demo-qr-el">${DEMO_QR_SVG}</div>
+                <div class="qr-demo-box" id="demo-qr-el" style="position:relative;">
+                  ${DEMO_QR_SVG}
+                  <div id="spot-qr" class="spotlight-ring" style="inset:-6px;border-radius:20px;"></div>
+                </div>
                 <div>
                   <div style="font-size:16px;font-weight:900;letter-spacing:0.08em;color:var(--ink-muted);">SCAN OR VISIT</div>
                   <div style="font-size:21px;font-weight:800;color:#fff;margin-top:4px;">teeko.local/play</div>
                   <div style="font-size:16px;font-weight:900;letter-spacing:0.08em;color:var(--ink-muted);margin-top:16px;">ROOM CODE</div>
-                  <div id="demo-code-el" style="font-family:var(--font-display);font-size:84px;line-height:0.92;color:var(--round1-cyan);-webkit-text-stroke:4px var(--dojo-night);paint-order:stroke fill;letter-spacing:0.08em;">DOJO</div>
+                  <div id="demo-code-el" style="position:relative;display:inline-block;padding:4px 10px 2px;margin-left:-10px;font-family:var(--font-display);font-size:84px;line-height:0.92;color:var(--round1-cyan);-webkit-text-stroke:4px var(--dojo-night);paint-order:stroke fill;letter-spacing:0.08em;">
+                    DOJO
+                    <div id="spot-code" class="spotlight-ring cyan" style="inset:-4px;border-radius:16px;"></div>
+                  </div>
                 </div>
               </div>
               <div style="display:inline-flex;align-items:center;gap:14px;background:var(--dojo-slate);border:3px solid var(--round2-lime);border-radius:999px;padding:10px 26px;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;align-self:flex-start;">
@@ -320,10 +443,6 @@ const BEATS = [
               </div>
               <div id="lobby-mini-crowd" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-content:center;flex:1;"></div>
             </div>
-
-            <!-- Spotlight Rings inside Lobby Card -->
-            <div id="spot-qr" class="spotlight-ring" style="left:28px;top:128px;width:264px;height:264px;"></div>
-            <div id="spot-code" class="spotlight-ring cyan" style="left:294px;top:268px;width:214px;height:102px;"></div>
           </div>
 
           <!-- Right: Presenter Open Space + Sliding Phone Join -->
@@ -340,15 +459,16 @@ const BEATS = [
                   <div id="phone-join-btn" style="background:var(--sunburst-gold);color:var(--dojo-night);text-align:center;font-weight:900;font-size:18px;padding:14px;border-radius:14px;border:3px solid var(--dojo-night);transition:transform 0.15s;">ENTER THE DOJO</div>
                 </div>
               </div>
+              ${selfieCamHtml()}
             </div>
           </div>
         </div>
 
         <!-- Animated Presenter Pointers & Kinetic Tags -->
-        <div id="arrow-qr" class="pointer-arrow" style="left:165px;top:210px;">${arrowSvg("#FFD23F", 72, 118)}</div>
+        <div id="arrow-qr" class="pointer-arrow" data-aim="#demo-qr-el" data-side="top">${arrowSvg("#FFD23F", 0, 118)}</div>
         <div id="tag-qr" class="kinetic-tag" style="position:absolute;left:95px;top:855px;">1. SCAN QR CODE</div>
 
-        <div id="arrow-code" class="pointer-arrow" style="left:450px;top:315px;">${arrowSvg("#8FF8FF", 105, 118)}</div>
+        <div id="arrow-code" class="pointer-arrow" data-aim="#demo-code-el" data-side="top">${arrowSvg("#8FF8FF", 0, 118)}</div>
         <div id="tag-code" class="kinetic-tag cyan" style="position:absolute;left:470px;top:855px;">2. ROOM CODE</div>
 
         <div id="tag-joined" class="kinetic-tag lime" style="position:absolute;right:165px;top:855px;">3. TAP TO JOIN!</div>
@@ -399,10 +519,23 @@ const BEATS = [
         if (btn) {
           btn.style.transform = "scale(1)";
           btn.style.background = "var(--round2-lime)";
-          btn.textContent = "YOU'RE IN! ✓";
+          btn.textContent = "YOU'RE IN!";
         }
         const cnt = document.getElementById("lobby-demo-count");
         if (cnt) cnt.textContent = "143";
+        sfx.play("taskDone", { gain: 0.7 });
+      });
+      // Selfie: camera opens, shutter, photo crops into the avatar.
+      const cam = document.querySelector("#phone-join .phone-cam");
+      after(4900, () => {
+        const tag = document.getElementById("tag-joined");
+        if (tag) {
+          tag.textContent = "3. SNAP A SELFIE!";
+          tag.classList.add("show");
+        }
+      });
+      runSelfieCam(cam, 4900);
+      after(7400, () => {
         const d = document.createElement("div");
         d.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;animation:heroPop 0.35s;";
         d.appendChild(makeSelfieMedallion(78, "#B8FF61"));
@@ -411,7 +544,6 @@ const BEATS = [
         nm.textContent = "ALEX";
         d.appendChild(nm);
         crowd.appendChild(d);
-        document.getElementById("tag-joined")?.classList.add("show");
         sfx.play("joinPop", { gain: 0.85 });
       });
     },
@@ -423,7 +555,7 @@ const BEATS = [
   {
     id: "avatar-selfie",
     title: "LOBBY · YOKAI & SELFIE",
-    durationMs: 5600,
+    durationMs: 8400,
     showBug: true,
     render() {
       setBg("./assets/backgrounds/lobby.webp", "scrim");
@@ -461,11 +593,12 @@ const BEATS = [
               <div id="view-selfie" hidden style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--dojo-slate);border:2px solid rgba(255,255,255,0.14);border-radius:20px;padding:24px;">
                 <div id="selfie-med-big"></div>
                 <div style="font-size:15px;font-weight:700;color:var(--ink-muted);text-align:center;">Snap a front-camera photo! Appears on the Big Screen!</div>
-                <div style="width:100%;text-align:center;padding:15px;border-radius:14px;background:var(--sunburst-gold);color:var(--dojo-night);font-weight:900;font-size:17px;border:3px solid var(--dojo-night);">📷 TAKE SELFIE</div>
+                <div style="width:100%;text-align:center;padding:15px;border-radius:14px;background:var(--sunburst-gold);color:var(--dojo-night);font-weight:900;font-size:17px;border:3px solid var(--dojo-night);">TAKE SELFIE</div>
               </div>
 
               <div id="spot-av-area" class="spotlight-ring" style="left:10px;top:64px;right:10px;bottom:14px;"></div>
             </div>
+            ${selfieCamHtml()}
           </div>
 
           <!-- Right: Open Presenter Callout Stage -->
@@ -482,7 +615,7 @@ const BEATS = [
           </div>
         </div>
 
-        <div id="arrow-av" class="pointer-arrow" style="left:755px;top:375px;">${arrowSvg("#FFD23F", 180, 134)}</div>
+        <div id="arrow-av" class="pointer-arrow" data-aim="#view-yokai" data-side="right">${arrowSvg("#FFD23F", 0, 134)}</div>
       `;
 
       const hdr = document.getElementById("ph-av-hdr");
@@ -525,16 +658,22 @@ const BEATS = [
         }
         document.getElementById("view-yokai").hidden = true;
         document.getElementById("view-selfie").hidden = false;
+
+        document.getElementById("tag-selfie")?.classList.add("show");
+      });
+      // Tapping TAKE SELFIE opens the camera; it closes onto the selfie card once the avatar is set.
+      const cam = sceneRoot.querySelector(".phone-cam");
+      const done = runSelfieCam(cam, 3300);
+      after(done + 1100, () => {
+        cam?.classList.remove("on");
         hdr.innerHTML = "";
         hdr.appendChild(makeSelfieMedallion(42, "#B8FF61"));
-
         const zc = document.getElementById("selfie-zoom-card");
         if (zc) {
           zc.style.opacity = "1";
           zc.style.transform = "scale(1)";
         }
-        document.getElementById("tag-selfie")?.classList.add("show");
-        document.getElementById("spot-av-area")?.classList.add("lime");
+        document.getElementById("spot-av-area")?.classList.add("show", "lime");
         sfx.play("taskDone", { gain: 0.8 });
       });
     },
@@ -576,7 +715,7 @@ const BEATS = [
           </div>
         </div>
 
-        <div id="arrow-pod" class="pointer-arrow" style="left:600px;top:730px;">${arrowSvg("#FFD23F", -140, 126)}</div>
+        <div id="arrow-pod" class="pointer-arrow" data-aim="#pod-a" data-side="bottom">${arrowSvg("#FFD23F", 0, 126)}</div>
 
         <div style="position:absolute;bottom:92px;left:84px;right:84px;display:flex;justify-content:center;gap:28px;z-index:20;">
           <div id="tag-gt32" class="kinetic-tag crimson">&gt; 32 PLAYERS</div>
@@ -657,18 +796,18 @@ const BEATS = [
               <div id="tut-tpl-strip" style="display:flex;gap:10px;padding:4px 0;"></div>
 
               <!-- 320x320 Live Canvas over Teal Shirt Backdrop -->
-              <div style="position:relative;width:324px;height:324px;margin:4px auto;border-radius:18px;background:#1A6B73;border:3px solid rgba(255,255,255,0.3);overflow:hidden;">
-                <canvas id="tut-base-cvs" width="320" height="320" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
-                <canvas id="tut-draw-cvs" width="320" height="320" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+              <div style="position:relative;width:324px;height:324px;margin:4px auto;">
+                <div style="position:relative;width:100%;height:100%;border-radius:18px;background:#1A6B73;border:3px solid rgba(255,255,255,0.3);overflow:hidden;">
+                  <canvas id="tut-base-cvs" width="320" height="320" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+                  <canvas id="tut-draw-cvs" width="320" height="320" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+                </div>
+                <div id="spot-cvs" class="spotlight-ring cyan" style="inset:-5px;border-radius:21px;"></div>
               </div>
 
               <!-- 8 Inks + S/M/L -->
               <div id="tut-inks-bar" style="display:flex;align-items:center;justify-content:space-between;padding:4px 2px;"></div>
 
               <div style="background:var(--sunburst-gold);color:var(--dojo-night);text-align:center;font-weight:900;font-size:16px;padding:13px;border-radius:14px;border:3px solid var(--dojo-night);margin-top:auto;">NEXT: PICK SLOGAN →</div>
-
-              <div id="spot-tpl" class="spotlight-ring" style="left:12px;top:60px;width:96px;height:86px;border-radius:16px;"></div>
-              <div id="spot-cvs" class="spotlight-ring cyan" style="left:14px;top:156px;width:342px;height:342px;"></div>
             </div>
           </div>
 
@@ -677,25 +816,35 @@ const BEATS = [
             <div id="tag-tpl" class="kinetic-tag">1. PICK A BASE IMAGE</div>
             <div id="tag-brush" class="kinetic-tag cyan">2. DRAW OVER IT!</div>
             <div style="background:rgba(11,18,32,0.86);border:3px solid rgba(255,255,255,0.2);border-radius:22px;padding:24px 28px;font-size:28px;font-weight:800;line-height:1.35;color:var(--dojo-paper);box-shadow:0 16px 36px rgba(0,0,0,0.5);">
-              Fast &amp; funny — every player starts with a curated base drawing so Stage 1 stays super snappy!
+              Fast and funny: every player starts with a curated base drawing so Stage 1 stays super snappy!
             </div>
           </div>
         </div>
 
-        <div id="arrow-tpl" class="pointer-arrow" style="left:585px;top:270px;">${arrowSvg("#FFD23F", 180, 126)}</div>
-        <div id="arrow-brush" class="pointer-arrow" style="left:755px;top:465px;">${arrowSvg("#8FF8FF", 180, 134)}</div>
+        <div id="arrow-tpl" class="pointer-arrow" data-aim="#tut-tpl-strip" data-side="right">${arrowSvg("#FFD23F", 0, 126)}</div>
+        <div id="arrow-brush" class="pointer-arrow" data-aim="#tut-inks-bar" data-side="right">${arrowSvg("#8FF8FF", 0, 134)}</div>
       `;
 
       // Render 3 real extracted template thumbnails (tid 3, 2, 6)
       const strip = document.getElementById("tut-tpl-strip");
       for (const [idx, tid] of [3, 2, 6].entries()) {
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "position:relative;width:72px;height:72px;flex-shrink:0;";
         const c = document.createElement("canvas");
         c.width = 72;
         c.height = 72;
-        c.style.cssText = `width:72px;height:72px;border-radius:12px;background:#626060;border:3px solid ${idx === 0 ? "var(--sunburst-gold)" : "rgba(255,255,255,0.2)"};`;
+        c.style.cssText = `display:block;width:72px;height:72px;border-radius:12px;background:#626060;border:3px solid ${idx === 0 ? "var(--sunburst-gold)" : "rgba(255,255,255,0.2)"};`;
         const tpl = assets?.templatesById?.get(tid);
         if (tpl?.s) drawStrokesToCanvas(c.getContext("2d"), tpl.s, 72, 72, 1.0);
-        strip.appendChild(c);
+        wrap.appendChild(c);
+        if (idx === 0) {
+          const ring = document.createElement("div");
+          ring.id = "spot-tpl";
+          ring.className = "spotlight-ring";
+          ring.style.cssText = "inset:-5px;border-radius:15px;";
+          wrap.appendChild(ring);
+        }
+        strip.appendChild(wrap);
       }
 
       // Render 8 ink swatches
@@ -780,8 +929,6 @@ const BEATS = [
                 <div class="s1-demo-chip" style="padding:12px 14px;border-radius:12px;background:var(--dojo-paper);color:var(--dojo-night);font-weight:900;font-size:14px;">I WOKE UP LIKE THIS.</div>
               </div>
               <div id="s1-lock-btn" style="background:var(--round2-lime);color:var(--dojo-night);text-align:center;font-weight:900;font-size:16px;padding:14px;border-radius:14px;border:3px solid var(--dojo-night);margin-top:auto;">SUBMIT SHIRT</div>
-
-              <div id="spot-chip" class="spotlight-ring" style="left:12px;top:314px;right:12px;height:52px;border-radius:14px;"></div>
             </div>
           </div>
 
@@ -795,7 +942,7 @@ const BEATS = [
           </div>
         </div>
 
-        <div id="arrow-chip" class="pointer-arrow" style="left:785px;top:525px;">${arrowSvg("#FFD23F", 180, 126)}</div>
+        <div id="arrow-chip" class="pointer-arrow" data-aim="#chip-picked" data-side="right">${arrowSvg("#FFD23F", 0, 126)}</div>
       `;
 
       const phShirt = document.getElementById("ph-mini-shirt");
@@ -810,7 +957,8 @@ const BEATS = [
         const ch = document.getElementById("chip-picked");
         if (ch) {
           ch.style.background = "var(--sunburst-gold)";
-          ch.style.transform = "scale(1.03)";
+          ch.style.boxShadow = "0 0 0 3px var(--dojo-night), 0 0 0 6px var(--sunburst-gold), 0 8px 18px rgba(0,0,0,0.5)";
+          ch.style.transform = "scale(1.02)";
         }
         renderShirt(
           phShirt,
@@ -1096,17 +1244,18 @@ const BEATS = [
         </div>
 
         <!-- Bottom Live Vote Meter -->
-        <div class="tug-bar-tut">
+        <div class="tug-bar-tut" style="margin-bottom:46px;">
           <div id="tug-av-l"></div>
-          <div class="tug-track">
-            <div id="tug-l" class="tug-l" style="width:50%;">KAI · 50%</div>
-            <div id="tug-r" class="tug-r" style="width:50%;">50% · ECHO</div>
+          <div class="tug-track" style="position:relative;overflow:visible;">
+            <div style="display:flex;width:100%;height:100%;border-radius:14px;overflow:hidden;">
+              <div id="tug-l" class="tug-l" style="width:50%;">KAI · 50%</div>
+              <div id="tug-r" class="tug-r" style="width:50%;">50% · ECHO</div>
+            </div>
+            <div id="spot-tug" class="spotlight-ring" style="inset:-6px;border-radius:19px;"></div>
           </div>
           <div id="tug-av-r"></div>
         </div>
-
-        <div id="spot-tug" class="spotlight-ring" style="left:165px;right:165px;bottom:62px;height:82px;border-radius:22px;"></div>
-        <div id="tag-bat-vote" class="kinetic-tag" style="position:absolute;left:760px;bottom:164px;z-index:25;">ALL 150 VOTE LIVE!</div>
+        <div id="tag-bat-vote" class="kinetic-tag" style="position:absolute;left:760px;bottom:206px;z-index:25;">ALL 150 VOTE LIVE!</div>
         <div id="tag-bat-ko" class="kinetic-tag lime" style="position:absolute;left:185px;top:245px;z-index:25;">WINNER STAYS ON!</div>
       `;
 
@@ -1253,10 +1402,10 @@ function buildDots() {
 function updateBarUi() {
   const b = BEATS[currentIdx];
   beatLabelEl.textContent = `${String(currentIdx + 1).padStart(2, "0")} / ${BEATS.length} · ${b.title}${manualMode ? " (MANUAL HOLD)" : ""}`;
-  btnPlay.textContent = isPlaying && !isPaused ? "⏸" : "▶";
+  btnPlay.textContent = isPlaying && !isPaused ? "PAUSE" : "PLAY";
   btnMode.textContent = manualMode ? "MANUAL" : "AUTO";
   btnMode.classList.toggle("manual", manualMode);
-  btnMute.textContent = sfx.muted ? "🔇" : "🔊";
+  btnMute.textContent = sfx.muted ? "MUTE" : "SFX";
 
   beatDotsEl.querySelectorAll(".beat-dot").forEach((el, idx) => {
     el.classList.toggle("active", idx === currentIdx);
@@ -1264,8 +1413,25 @@ function updateBarUi() {
   });
 }
 
+// Leaving the title card: tear the shirt first, show the next beat once the halves are off screen.
+const RIP_MS = 1150;
+let ripTimer = null;
 function goToBeat(idx, withWipe = true) {
-  currentIdx = Math.max(0, Math.min(BEATS.length - 1, idx));
+  idx = Math.max(0, Math.min(BEATS.length - 1, idx));
+  if (ripTimer) return; // tear in progress: ignore extra presses and the auto-advance tick
+  if (BEATS[currentIdx]?.id === "title" && idx !== currentIdx && ripTitleShirt()) {
+    clearInterval(tickInterval);
+    ripTimer = setTimeout(() => {
+      ripTimer = null;
+      showBeat(idx, false);
+    }, RIP_MS);
+    return;
+  }
+  showBeat(idx, withWipe);
+}
+
+function showBeat(idx, withWipe) {
+  currentIdx = idx;
   clearBeatWork();
   pendingPausedFns = [];
   sfx.stopAll();

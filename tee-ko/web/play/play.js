@@ -11,6 +11,7 @@ import {
   SHIRT_COLORS,
   traceSmoothPointPairs,
 } from "../shared/stroke-codec.mjs";
+import { DEMO, demoSocket } from "../shared/demo-socket.mjs";
 
 const SESSION_KEY = "teeko_session_v1";
 
@@ -22,6 +23,7 @@ const headerPhase = document.getElementById("header-phase");
 const headerTimer = document.getElementById("header-timer");
 const connDot = document.getElementById("conn-dot");
 const toastEl = document.getElementById("toast");
+const pauseVeil = document.getElementById("pause-veil");
 
 let ws = null;
 let reconnectTimer = null;
@@ -88,6 +90,7 @@ const appState = {
 };
 
 function loadSession() {
+  if (DEMO) return null; // never touch the real player session
   try {
     return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
   } catch {
@@ -96,6 +99,7 @@ function loadSession() {
 }
 function saveSession(s) {
   appState.session = s;
+  if (DEMO) return;
   try {
     if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
     else localStorage.removeItem(SESSION_KEY);
@@ -141,7 +145,7 @@ function connectWs() {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const base = getBasePathPrefix();
   const url = `${proto}//${window.location.host}${base}/ws?role=play`;
-  ws = new WebSocket(url);
+  ws = DEMO ? demoSocket() : new WebSocket(url);
 
   ws.addEventListener("open", () => {
     connDot.classList.remove("offline");
@@ -224,6 +228,7 @@ function onServerState(st) {
   }
 
   updateHeader(st);
+  if (pauseVeil) pauseVeil.hidden = !Boolean(st.paused);
   renderActivePhase(st, phaseChanged);
 }
 
@@ -281,11 +286,11 @@ function renderJoinScreen(defaultCode = "") {
   rootEl.innerHTML = `
     <div style="margin:auto 0;">
       <h1 class="display-title">TEE K.O.</h1>
-      <p class="subtitle">100% Offline LAN Edition — Join the Dojo</p>
+      <p class="subtitle">100% Offline LAN Edition · Join the Dojo</p>
       <form id="join-form" class="card" style="display:flex;flex-direction:column;gap:12px;">
         <div>
           <label class="field-label" for="room-input">Room Code</label>
-          <input id="room-input" class="text-input" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" value="${codePrefill}" required />
+          <input id="room-input" class="text-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:0.14em;" placeholder="ABCD" value="${codePrefill}" required />
         </div>
         <div>
           <label class="field-label" for="name-input">Your Name (Max 12)</label>
@@ -295,6 +300,11 @@ function renderJoinScreen(defaultCode = "") {
       </form>
     </div>
   `;
+  const roomInp = document.getElementById("room-input");
+  roomInp?.addEventListener("input", () => {
+    const clean = roomInp.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+    if (roomInp.value !== clean) roomInp.value = clean;
+  });
   const form = document.getElementById("join-form");
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -366,17 +376,27 @@ function renderActivePhase(st, phaseChanged) {
   return renderWaitCard(title, sub, allowReact);
 }
 
+const REACT_META = [
+  { key: "fire", label: "HYPE", color: "#fb7185", emoji: "🔥" },
+  { key: "laugh", label: "HAHA", color: "#ffd23f", emoji: "😂" },
+  { key: "ko", label: "K.O.", color: "#f32938", emoji: "💀" },
+  { key: "clap", label: "BRAVO", color: "#b8ff61", emoji: "👏" },
+  { key: "wow", label: "GENIAL", color: "#8ff8ff", emoji: "🤯" },
+  { key: "boo", label: "NOPE", color: "#fda4af", emoji: "👎" },
+];
+
 function attachReactionBar(container) {
   const bar = document.createElement("div");
   bar.className = "reaction-bar";
-  for (const emoji of ["🔥", "😂", "💀", "👏"]) {
+  for (const r of REACT_META) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "react-btn";
-    b.textContent = emoji;
+    b.style.setProperty("--rc", r.color);
+    b.innerHTML = `<span class="r-em" aria-hidden="true">${r.emoji}</span><span>${r.label}</span>`;
     b.onclick = () => {
       vibrate(10);
-      send({ type: "reaction", emoji });
+      send({ type: "reaction", emoji: r.key });
     };
     bar.appendChild(b);
   }
@@ -1329,6 +1349,12 @@ function renderStage2BattleVote(st) {
     renderShirt(mount, sh, { assetBase: "./assets", showShadow: false });
   }
 }
+
+window.addEventListener("pagehide", () => {
+  if (ws && ws.readyState === 1) {
+    try { ws.close(1000, "pagehide"); } catch {}
+  }
+});
 
 (async function init() {
   assets = await loadShirtAssets("./assets");

@@ -9,6 +9,11 @@
 :root {
   --dojo-night: #0b1220;
   --dojo-slate: #162033;
+  --dojo-panel-top: #1d2a42;
+  --dojo-panel-bot: #111a2b;
+  --dojo-well: #070c16;
+  --dojo-well-border: #04070e;
+  --dojo-rim: rgba(255, 232, 184, 0.16);
   --dojo-card: #1d2a42;
   --dojo-paper: #f7f0df;
   --ko-crimson: #f32938;
@@ -25,15 +30,25 @@
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
+[hidden] { display: none !important; }
 
+html {
+  color-scheme: dark;
+  background-color: #0b1220;
+  height: 100%;
+  width: 100%;
+}
 html, body {
   margin: 0;
   padding: 0;
+  min-height: 100svh;
+  min-height: 100dvh;
   height: 100dvh;
   width: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  background: radial-gradient(circle at 50% 0%, #1d2b48 0%, var(--dojo-night) 75%);
+  background-color: #0b1220;
+  background-image: radial-gradient(circle at 50% 0%, #1d2b48 0%, #0b1220 75%);
   color: var(--ink-white);
   font-family: var(--font-ui);
 }
@@ -45,17 +60,28 @@ html, body {
   max-width: 520px;
   margin: 0 auto;
   padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
 
 .status-bar {
-  flex: 0 0 54px;
+  position: relative;
+  flex: 0 0 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 6px 14px;
-  background: rgba(11, 18, 32, 0.9);
-  border-bottom: 2px solid rgba(143, 248, 255, 0.18);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border-bottom: 1px solid #050912;
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.status-bar::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ko-crimson) 0%, var(--sunburst-gold) 50%, var(--round1-cyan) 100%);
 }
 
 .status-left {
@@ -113,8 +139,13 @@ html, body {
   font-variant-numeric: tabular-nums;
   font-size: 18px;
   font-weight: 800;
-  min-width: 44px;
-  text-align: right;
+  min-width: 50px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--dojo-well);
+  border: 1px solid var(--dojo-well-border);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: center;
   color: var(--sunburst-gold);
 }
 .status-timer.urgent {
@@ -174,11 +205,14 @@ html, body {
 }
 
 .card {
-  background: var(--dojo-slate);
-  border: 2px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 1px solid #050912;
   border-radius: 16px;
-  padding: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 15px;
+  box-shadow:
+    inset 0 1px 0 var(--dojo-rim),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 12px 28px rgba(0, 0, 0, 0.48);
 }
 
 .field-label {
@@ -197,10 +231,11 @@ html, body {
   font-size: 17px; /* >= 16px prevents iOS Safari auto-zoom */
   font-weight: 700;
   padding: 10px 14px;
-  border-radius: 12px;
-  border: 2px solid rgba(143, 248, 255, 0.3);
-  background: var(--dojo-night);
+  border-radius: 11px;
+  border: 1.5px solid var(--dojo-well-border);
+  background: var(--dojo-well);
   color: var(--ink-white);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
   outline: none;
 }
 .text-input:focus {
@@ -214,21 +249,24 @@ html, body {
   gap: 8px;
   min-height: 48px;
   padding: 10px 16px;
-  border-radius: 14px;
-  border: 3px solid var(--dojo-night);
+  border-radius: 12px;
+  border: 1.5px solid #060a12;
   font-family: var(--font-ui);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   cursor: pointer;
   user-select: none;
-  box-shadow: 0 4px 0 var(--dojo-night);
-  transition: transform 0.08s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 4px 0 #070b14,
+    0 8px 18px rgba(0, 0, 0, 0.4);
+  transition: transform 60ms ease, box-shadow 60ms ease;
 }
-.btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--dojo-night);
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 #070b14;
 }
 .btn:disabled {
   opacity: 0.45;
@@ -236,25 +274,67 @@ html, body {
 }
 .btn-primary {
   width: 100%;
-  background: var(--sunburst-gold);
+  background: linear-gradient(180deg, #ffe066 0%, #e6b21a 100%);
   color: var(--dojo-night);
 }
 .btn-danger {
-  background: var(--ko-crimson);
+  background: linear-gradient(180deg, #ff4b58 0%, #c71825 100%);
   color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 0 #5a0810, 0 8px 18px rgba(0, 0, 0, 0.42);
 }
 .btn-secondary {
-  background: var(--dojo-card);
+  background: linear-gradient(180deg, #2b3a59 0%, #1d2940 100%);
   color: var(--ink-white);
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: none;
+  border-color: #070c16;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 #070b14;
   min-height: 42px;
   font-size: 13px;
 }
 .btn-lime {
   width: 100%;
-  background: var(--round2-lime);
+  background: linear-gradient(180deg, #cbff80 0%, #9ce83e 100%);
   color: var(--dojo-night);
+}
+
+.pause-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: rgba(6, 10, 20, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.pause-card {
+  width: 100%;
+  max-width: 340px;
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 2px solid var(--sunburst-gold);
+  border-radius: 18px;
+  padding: 24px 20px;
+  text-align: center;
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 22px 50px rgba(0, 0, 0, 0.78);
+}
+.pause-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--round1-cyan);
+  margin-bottom: 6px;
+}
+.pause-card h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  color: var(--sunburst-gold);
+  margin: 0 0 8px;
+  letter-spacing: 0.04em;
+}
+.pause-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+  line-height: 1.45;
 }
 
 /* Dojo Medallion */
@@ -278,7 +358,9 @@ html, body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  background: var(--dojo-night);
+  background: var(--dojo-well);
+  border: 1px solid var(--dojo-well-border);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
   padding: 4px;
   border-radius: 12px;
   margin-bottom: 10px;
@@ -295,8 +377,9 @@ html, body {
   cursor: pointer;
 }
 .seg-tab.active {
-  background: var(--sunburst-gold);
+  background: linear-gradient(180deg, #ffe066 0%, #e6b21a 100%);
   color: var(--dojo-night);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 /* Lobby Avatar Grid & Active Fighter Banner */
@@ -313,16 +396,17 @@ html, body {
   gap: 4px;
   padding: 7px 3px;
   border-radius: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.08);
-  background: var(--dojo-card);
+  border: 1px solid #060a12;
+  background: linear-gradient(180deg, #253452 0%, #172236 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 0 #070b14;
   cursor: pointer;
   min-height: 70px;
-  transition: border-color 0.14s ease, transform 0.12s ease;
+  transition: border-color 0.14s ease, transform 0.08s ease;
 }
+.avatar-tile:active { transform: translateY(2px); }
 .avatar-tile.selected {
-  border-color: var(--sunburst-gold);
-  background: rgba(255, 210, 63, 0.18);
-  box-shadow: 0 0 12px rgba(255, 210, 63, 0.25);
+  border: 2px solid var(--sunburst-gold);
+  background: linear-gradient(180deg, #3c341a 0%, #241f11 100%);
 }
 .avatar-tile img {
   width: 44px;
@@ -341,9 +425,9 @@ html, body {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: var(--dojo-slate);
-  border: 2px solid rgba(143, 248, 255, 0.28);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  border: 1.5px solid rgba(143, 248, 255, 0.32);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 8px 22px rgba(0, 0, 0, 0.48);
 }
 .fighter-preview-info {
   display: flex;
@@ -414,16 +498,22 @@ html, body {
 }
 .tool-btn {
   flex: 1;
-  min-height: 38px;
+  min-height: 40px;
   padding: 6px 8px;
   border-radius: 10px;
-  border: 1.5px solid rgba(255, 255, 255, 0.18);
-  background: var(--dojo-card);
+  border: 1px solid #060a12;
+  background: linear-gradient(180deg, #2b3a59 0%, #1c273e 100%);
   color: var(--ink-white);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 #070b14;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+.tool-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 #070b14;
 }
 
 .canvas-stage {
@@ -432,8 +522,11 @@ html, body {
   height: min(86vw, 39dvh, 316px);
   margin: 2px auto;
   border-radius: 16px;
-  border: 3px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  border: 4px solid #243554;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.7),
+    0 0 0 1.5px #060a12,
+    0 12px 28px rgba(0, 0, 0, 0.58);
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -478,7 +571,8 @@ html, body {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.38);
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.28), 0 2px 5px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
@@ -491,7 +585,7 @@ html, body {
 .swatch-btn.active {
   border-color: var(--sunburst-gold);
   transform: scale(1.14);
-  box-shadow: 0 0 0 2px var(--dojo-night);
+  box-shadow: 0 0 0 2px var(--dojo-night), 0 4px 10px rgba(0, 0, 0, 0.55);
 }
 
 .brush-sizes {
@@ -500,21 +594,22 @@ html, body {
   flex-shrink: 0;
 }
 .brush-btn {
-  min-width: 30px;
-  min-height: 30px;
+  min-width: 32px;
+  min-height: 32px;
   border-radius: 8px;
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
-  background: var(--dojo-card);
+  border: 1px solid #060a12;
+  background: linear-gradient(180deg, #2b3a59 0%, #1c273e 100%);
   color: var(--ink-white);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
   padding: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 #070b14;
 }
 .brush-btn.active {
-  background: var(--round1-cyan);
+  background: linear-gradient(180deg, #a8fbff 0%, #5fd8e8 100%);
   color: var(--dojo-night);
-  border-color: var(--round1-cyan);
+  border-color: #060a12;
 }
 
 .strip-scroll {
@@ -556,17 +651,23 @@ html, body {
   text-align: left;
   padding: 10px 14px;
   border-radius: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.16);
-  background: var(--dojo-paper);
+  border: 1.5px solid #080d18;
+  background: linear-gradient(180deg, #faf4e6 0%, #e7dcc4 100%);
   color: var(--dojo-night);
   font-size: 15px;
   font-weight: 800;
   text-transform: uppercase;
   cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 0 #070b14;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+.slogan-chip:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25), 0 1px 0 #070b14;
 }
 .slogan-chip.selected {
-  border-color: var(--sunburst-gold);
-  background: var(--sunburst-gold);
+  border-color: #080d18;
+  background: linear-gradient(180deg, #ffe066 0%, #e6b21a 100%);
 }
 
 /* Shared 5-Layer T-Shirt Renderer (Container-Scaled Intact Mockup) */
@@ -661,12 +762,15 @@ html, body {
   gap: 8px;
   padding: 10px;
   border-radius: 16px;
-  border: 3px solid rgba(255, 255, 255, 0.18);
-  background: var(--dojo-slate);
+  border: 2px solid #060a12;
+  background: linear-gradient(180deg, var(--dojo-panel-top) 0%, var(--dojo-panel-bot) 100%);
+  box-shadow: inset 0 1px 0 var(--dojo-rim), 0 4px 0 #060a12, 0 10px 22px rgba(0, 0, 0, 0.45);
   cursor: pointer;
   text-align: left;
   color: var(--ink-white);
+  transition: transform 60ms ease, border-color 140ms ease;
 }
+.vote-card:active { transform: translateY(2px); }
 .vote-grid.two-up .vote-card {
   flex-direction: row;
   align-items: center;
@@ -674,8 +778,8 @@ html, body {
   padding: 14px;
 }
 .vote-grid.two-up .vote-shirt-slot {
-  flex: 0 0 172px;
-  width: 172px;
+  flex: 0 0 164px;
+  width: 164px;
 }
 .vote-meta {
   display: flex;
@@ -692,9 +796,8 @@ html, body {
   line-height: 1.25;
 }
 .vote-card.picked {
-  border-color: var(--round2-lime);
-  background: rgba(184, 255, 97, 0.14);
-  box-shadow: 0 0 18px rgba(184, 255, 97, 0.25);
+  border: 3px solid var(--round2-lime);
+  background: linear-gradient(180deg, #213426 0%, #131f18 100%);
 }
 .vote-badge {
   text-align: center;
@@ -702,21 +805,23 @@ html, body {
   font-weight: 900;
   padding: 10px 8px;
   border-radius: 10px;
-  background: var(--sunburst-gold);
+  border: 1px solid #060a12;
+  background: linear-gradient(180deg, #ffe066 0%, #e6b21a 100%);
   color: var(--dojo-night);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   width: 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 3px 0 #070b14;
 }
 .vote-card.side-left .vote-badge {
-  background: var(--round1-cyan);
+  background: linear-gradient(180deg, #a8fbff 0%, #5fd8e8 100%);
 }
 .vote-card.side-right .vote-badge {
-  background: var(--ko-crimson);
+  background: linear-gradient(180deg, #ff4b58 0%, #c71825 100%);
   color: #ffffff;
 }
 .vote-card.picked .vote-badge {
-  background: var(--round2-lime);
+  background: linear-gradient(180deg, #cbff80 0%, #9ce83e 100%);
   color: var(--dojo-night);
 }
 
@@ -740,25 +845,43 @@ html, body {
 
 .reaction-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-top: 14px;
 }
 .react-btn {
-  min-height: 48px;
-  border-radius: 14px;
-  border: 2px solid rgba(143, 248, 255, 0.25);
-  background: var(--dojo-card);
-  font-size: 22px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid #060a12;
+  border-bottom: 2.5px solid var(--rc, var(--sunburst-gold));
+  background: linear-gradient(180deg, #2b3a59 0%, #1c273e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 #070b14;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.08s ease, border-color 0.12s ease;
+  gap: 5px;
+  transition: transform 60ms ease, border-color 120ms ease;
 }
+.react-btn .r-ico { width: 16px; height: 16px; color: var(--rc, var(--sunburst-gold)); flex-shrink: 0; }
 .react-btn:active {
-  transform: scale(0.92);
+  transform: translateY(2px) scale(0.96);
   border-color: var(--sunburst-gold);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 0 #070b14;
+}
+
+@media (max-width: 400px) {
+  .screen-root { padding: 8px 10px 10px; }
+  .vote-grid.two-up .vote-card { padding: 10px; gap: 10px; }
+  .vote-grid.two-up .vote-shirt-slot { flex: 0 0 128px; width: 128px; }
+  .avatar-grid { gap: 6px; }
+  .avatar-tile { min-height: 64px; padding: 5px 2px; }
+  .avatar-tile img { width: 38px; height: 38px; }
 }
 
 .keepsake-box {

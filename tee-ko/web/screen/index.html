@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tee K.O. — Big Screen</title>
   <link rel="stylesheet" href="./screen/screen.css" />
+  <link rel="stylesheet" href="./shared/bg-motion.css" />
+  <link rel="stylesheet" href="./shared/comic.css" />
 </head>
 <body>
   <div id="viewport" class="tv-viewport">
     <div id="stage" class="tv-stage">
       <div id="bg-layer" class="bg-layer"></div>
+      <canvas id="dojo-fx-canvas" class="dojo-fx-canvas" aria-hidden="true"></canvas>
       <div class="cloud-layer" aria-hidden="true">
         <div class="cloud c1"></div>
         <div class="cloud c2"></div>
@@ -18,6 +21,12 @@
 
       <div id="action-safe" class="action-safe">
         <div id="title-safe" class="title-safe"></div>
+      </div>
+
+      <div id="screen-controls" class="screen-controls">
+        <button id="btn-scr-tutorial" class="scr-ctrl-btn" type="button">TUTORIAL</button>
+        <button id="btn-scr-mute" class="scr-ctrl-btn" type="button">SOUND ON</button>
+        <button id="btn-scr-fs" class="scr-ctrl-btn" type="button">FULLSCREEN</button>
       </div>
 
       <div id="room-bug" class="room-bug" hidden>
@@ -33,6 +42,7 @@
 
       <div id="tutorial-overlay" class="tutorial-overlay" hidden>
         <iframe id="tutorial-frame" title="Tee K.O. 1080p Tutorial"></iframe>
+        <button id="btn-close-tut" class="tut-close-btn" type="button">CLOSE TUTORIAL</button>
       </div>
 
       <div id="smoke-wipe" class="smoke-wipe"></div>
