@@ -24,6 +24,7 @@ let lastTickSecond = -1;
 let lastMatchupId = null;
 let lastQrJoinUrl = '';
 let lastLeftPct = 50;
+let lastTotalVotes = 0;
 
 function fitFrame() {
   const vw = window.visualViewport?.width || window.innerWidth;
@@ -362,6 +363,26 @@ function updateContentionBar(tally, fromLiveTick = false) {
   beamLeft.style.flexBasis = `${clampedL}%`;
   beamRight.style.flexBasis = `${100 - clampedL}%`;
 
+  // Competitive momentum states: leading side push + tight-duel VS tension
+  const isTied = Math.abs(lp - 50) <= 5;
+  beamLeft.classList.toggle('leading', lp > 55);
+  beamRight.classList.toggle('leading', rp > 55);
+  const vsEl = document.getElementById('m-vs-badge');
+  if (vsEl) vsEl.classList.toggle('tension', isTied && (tally.totalVotes || 0) > 0);
+
+  // Kinetic vote impact punch whenever a new vote lands
+  const tvNow = tally.totalVotes || 0;
+  if (fromLiveTick && tvNow > lastTotalVotes) {
+    const punchEl = lp >= rp ? document.getElementById('m-votes-left') : document.getElementById('m-votes-right');
+    for (const el of [punchEl, vsEl]) {
+      if (!el) continue;
+      el.classList.remove('vote-punch');
+      void el.offsetWidth;
+      el.classList.add('vote-punch');
+    }
+  }
+  lastTotalVotes = tvNow;
+
   // Dynamic text scaling inside beams (mirrors BattleEntryTf_leftScaling / RightScaling)
   const bias = (lp - 50) / 50; // -1..+1
   const cLeft = beamLeft.querySelector('.beam-content');
@@ -651,16 +672,37 @@ function render() {
         <h1 class="twist-headline">${esc(tree?.activePrompt?.text)}</h1>
       `;
     } else if (ph === 'STAGE2_PREDICT') {
+      const contenders = Object.values(tree?.entries || {}).filter((e) => e && e.text);
+      const betCount = tree?.predictionCount || 0;
+      const totalVoters = Math.max(1, state.connectedCount || state.playerCount || 1);
+      const betPct = Math.min(100, Math.round((betCount / totalVoters) * 100));
+      const dense = contenders.length > 8;
       ov.classList.remove('hidden');
       ov.innerHTML = `
-        <div class="pred-hdr-row">
-          <img class="spin-coin pred-coin" src="/assets/sprites/ui/icon_0.webp" alt="" />
-          <div class="chrome-title" style="font-size:52px;letter-spacing:0.06em">${ro ? 'ZONA DE PARIURI' : 'PREDICTION ZONE'}</div>
-          <img class="spin-coin pred-coin" src="/assets/sprites/ui/icon_7.webp" alt="" />
+        <div class="pred-shell">
+          <div class="pred-top">
+            <div class="pred-title-group">
+              <div class="pred-title">${ro ? 'ZONA DE PARIURI' : 'PREDICTION ZONE'}</div>
+              <div class="pred-sub">${ro ? 'Alege pe telefon răspunsul care crezi că va câștiga tot bracket-ul' : 'Pick on your phone which answer will win the entire bracket'}</div>
+            </div>
+            <div class="pred-stats">
+              <span class="pred-bonus">+$1000 BONUS</span>
+              <span class="pred-counter">${betCount} / ${totalVoters} ${ro ? 'PARIURI' : 'BETS'}</span>
+            </div>
+          </div>
+          <div class="pred-prog-well"><div class="pred-prog-fill" style="width:${betPct}%"></div></div>
+          <div class="pred-board ${dense ? 'dense' : ''}">
+            ${contenders
+              .map(
+                (c, i) => `
+              <div class="pred-ticket" style="animation-delay:${Math.min(i * 40, 320)}ms">
+                <span class="pred-seed">#${String(i + 1).padStart(2, '0')}</span>
+                <span class="pred-ans">${esc(c.text)}</span>
+              </div>`
+              )
+              .join('')}
+          </div>
         </div>
-        <div style="font-size:26px;color:#fff;margin-top:6px">${ro ? 'ALEGE CÂȘTIGĂTORUL PE TELEFON PENTRU BONUS!' : 'PICK THE BRACKET CHAMPION ON YOUR PHONE FOR BONUS CASH!'}</div>
-        <img class="pred-table-img" src="/assets/sprites/ui/pred_table.webp" alt="" />
-        <div style="font-family:var(--font-ui);font-size:20px;color:#FFEB00;letter-spacing:0.1em;margin-top:4px">${tree?.predictionCount || 0} ${ro ? 'PARIURI PE MASĂ' : 'BETS ON THE TABLE'}</div>
       `;
     } else {
       ov.classList.add('hidden');

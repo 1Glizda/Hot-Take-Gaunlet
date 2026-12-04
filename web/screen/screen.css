@@ -781,9 +781,132 @@ html, body {
   animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .b-overlay.pred-mode {
-  border: 2px solid #B91C1C;
-  background: linear-gradient(180deg, #2D171E 0%, #1C1014 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 60px rgba(0, 0, 0, 0.88);
+  inset: 74px 42px 18px;
+  border: 1.5px solid rgba(252, 211, 77, 0.45);
+  background: linear-gradient(180deg, #24193E 0%, #150F28 100%);
+  box-shadow: inset 0 1px 0 var(--rim-light), 0 24px 60px rgba(4, 2, 12, 0.88);
+  padding: 22px 28px;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+}
+.pred-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pred-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pred-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+.pred-sub {
+  font-size: 16px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.pred-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.pred-bonus {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #EAB308 0%, #CA8A04 100%);
+  color: #181202;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+.pred-counter {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--well);
+  border: 1px solid var(--well-border);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--cyan-neon);
+  font-variant-numeric: tabular-nums;
+}
+.pred-prog-well {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--well);
+  border: 1px solid var(--well-border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.pred-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #B81E74, #FCD34D);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pred-board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-content: start;
+  overflow: hidden;
+}
+.pred-board.dense {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.pred-ticket {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--well);
+  border: 1px solid var(--well-border);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.82), 0 1px 0 var(--rim-soft);
+  animation: ticketIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pred-board.dense .pred-ticket { padding: 10px 12px; gap: 8px; }
+.pred-seed {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold);
+  background: #231C3E;
+  padding: 4px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.pred-ans {
+  font-family: var(--font-body);
+  font-size: 20px;
+  color: var(--ink);
+  line-height: 1.22;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.pred-board.dense .pred-ans { font-size: 15px; }
+@keyframes ticketIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .pred-table-img {
   max-width: 560px;
@@ -920,6 +1043,19 @@ html, body {
   justify-content: flex-end;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
 }
+/* Competitive opposing kinetic sheen sweeping toward the collision seam */
+.battle-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-100%);
+}
+.battle-beam.left::after { animation: sweepRight 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.battle-beam.right::after { animation: sweepLeft 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.battle-beam.leading::after { opacity: 0.26; animation-duration: 1.6s; }
 .battle-beam.slam-left { animation: slamLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
 .battle-beam.slam-right { animation: slamRight 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
 .battle-beam.winner {
@@ -927,29 +1063,53 @@ html, body {
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.78);
   z-index: 5;
 }
+.battle-beam.winner::after {
+  opacity: 0.34;
+  background: linear-gradient(115deg, transparent 25%, rgba(252, 211, 77, 0.8) 50%, transparent 75%);
+  animation-duration: 1.4s;
+}
 .battle-beam.loser { opacity: 0.54; filter: saturate(0.45); }
+.battle-beam.loser::after { animation: none; opacity: 0; }
+
+@keyframes sweepRight {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+@keyframes sweepLeft {
+  0% { transform: translateX(120%); }
+  100% { transform: translateX(-120%); }
+}
 
 .beam-av-wrap {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   flex-shrink: 0;
-  width: 112px;
+  width: 132px;
 }
 .beam-av {
-  width: 102px;
-  height: 146px;
+  width: 118px;
+  height: 118px;
+  padding: 10px;
+  border-radius: 20px;
+  background: #090714;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.88), 0 10px 22px rgba(0, 0, 0, 0.48);
   object-fit: contain;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 10px rgba(0, 250, 255, 0.65));
+  filter: none;
 }
 .beam-av.is-selfie {
-  width: 104px;
-  height: 104px;
+  width: 118px;
+  height: 118px;
+  padding: 0;
   border-radius: 50%;
   object-fit: cover;
-  border: 4px solid #fff;
+  border: 3px solid var(--gold);
+  background: #090714;
   filter: none;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
 }
 .beam-author {
   margin-top: 8px;
@@ -1060,6 +1220,22 @@ html, body {
     inset 0 2px 0 rgba(255, 255, 255, 0.6),
     0 0 0 2px rgba(255, 255, 255, 0.85),
     0 10px 24px rgba(0, 0, 0, 0.72);
+}
+.seam-vs.tension {
+  animation: vsTension 0.7s ease-in-out infinite;
+}
+.vote-punch {
+  animation: votePunch 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes vsTension {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.06) rotate(-3deg); }
+  75% { transform: scale(1.06) rotate(3deg); }
+}
+@keyframes votePunch {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
 }
 
 .m-footer-strip {
