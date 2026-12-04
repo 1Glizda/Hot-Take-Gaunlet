@@ -829,8 +829,8 @@ function render() {
       }
     }
 
-    const avL = getAvatarSrc({ id: m.left?.authorId, avatarIndex: m.left?.avatarIndex ?? 0, hasCustomAvatar: m.left?.hasCustomAvatar, avatarVersion: m.left?.avatarVersion }, false);
-    const avR = getAvatarSrc({ id: m.right?.authorId, avatarIndex: m.right?.avatarIndex ?? 1, hasCustomAvatar: m.right?.hasCustomAvatar, avatarVersion: m.right?.avatarVersion }, false);
+    const avL = getAvatarSrc({ id: m.left?.authorId, avatarIndex: m.left?.avatarIndex ?? 0, hasCustomAvatar: m.left?.hasCustomAvatar, avatarVersion: m.left?.avatarVersion }, true);
+    const avR = getAvatarSrc({ id: m.right?.authorId, avatarIndex: m.right?.avatarIndex ?? 1, hasCustomAvatar: m.right?.hasCustomAvatar, avatarVersion: m.right?.avatarVersion }, true);
     const elAvL = document.getElementById('m-av-left');
     const elAvR = document.getElementById('m-av-right');
     elAvL.src = avL.src;
@@ -900,7 +900,7 @@ function render() {
         avatarIndex: winSide?.avatarIndex ?? 0,
         hasCustomAvatar: winSide?.hasCustomAvatar,
         avatarVersion: winSide?.avatarVersion,
-      }, false);
+      }, true);
       banner.classList.remove('hidden', 'is-overtime');
       bannerCoin.classList.add('hidden');
       winBolt.classList.add('hidden');

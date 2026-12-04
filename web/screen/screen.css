@@ -1122,20 +1122,20 @@ html, body {
   transition: width 0.2s ease-out;
 }
 .beam-av {
-  width: 110px;
-  height: 110px;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
+  width: 112px;
+  height: 112px;
+  padding: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #1C1638 0%, #090714 100%);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.78), 0 10px 24px rgba(0, 0, 0, 0.55);
   object-fit: contain;
-  filter: drop-shadow(0 8px 14px rgba(8, 4, 24, 0.72));
+  filter: none;
   transition: width 0.2s ease-out, height 0.2s ease-out;
 }
 .beam-av.is-selfie {
-  width: 110px;
-  height: 110px;
+  width: 112px;
+  height: 112px;
   padding: 0;
   border-radius: 50%;
   object-fit: cover;
@@ -1144,6 +1144,7 @@ html, body {
   filter: none;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
 }
+.battle-beam.winner .beam-av { border-color: var(--gold); }
 .battle-beam.compact .beam-av-wrap { width: 78px; }
 .battle-beam.compact .beam-av,
 .battle-beam.compact .beam-av.is-selfie { width: 74px; height: 74px; }
@@ -1394,17 +1395,19 @@ html, body {
   display: none;
 }
 .m-banner-av {
-  width: 58px;
-  height: 58px;
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #1C1638 0%, #090714 100%);
+  border: 2.5px solid var(--gold);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75), 0 4px 12px rgba(0, 0, 0, 0.55);
   object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
 }
 .m-banner-av.is-selfie {
-  border-radius: 50%;
+  padding: 0;
   object-fit: cover;
-  border: 2.5px solid var(--gold);
-  filter: none;
 }
 .m-banner-copy {
   display: flex;
