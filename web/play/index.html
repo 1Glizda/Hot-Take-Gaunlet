@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0D091F" />
   <title>Bracketeering | Play</title>
-  <link rel="stylesheet" href="/play/play.css?v=20261211" />
+  <link rel="stylesheet" href="/play/play.css?v=20261213" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -38,8 +38,18 @@
     <!-- Hidden native camera/selfie file input (works over plain HTTP LAN on iOS Safari & Android Chrome) -->
     <input id="selfie-input" class="sr-only" type="file" accept="image/*" capture="user" />
 
+    <div id="pause-veil" class="pause-veil hidden" role="status" aria-live="polite">
+      <div class="pause-card">
+        <div class="pause-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </div>
+        <h2 id="pause-title">JOC ÎN PAUZĂ</h2>
+        <p id="pause-sub">Așteptăm gazda să reia meciul.</p>
+      </div>
+    </div>
+
     <div id="toast" class="toast hidden" role="alert"></div>
   </div>
-  <script type="module" src="/play/play.js?v=20261212"></script>
+  <script type="module" src="/play/play.js?v=20261213"></script>
 </body>
 </html>

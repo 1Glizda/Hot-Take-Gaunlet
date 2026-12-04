@@ -18,6 +18,20 @@ const elTimerTrack = document.getElementById('timer-track');
 const elTimerFill = document.getElementById('timer-fill');
 const elStage = document.getElementById('stage');
 const elToast = document.getElementById('toast');
+const elPauseVeil = document.getElementById('pause-veil');
+const elPauseTitle = document.getElementById('pause-title');
+const elPauseSub = document.getElementById('pause-sub');
+
+function syncPauseOverlay() {
+  if (!elPauseVeil) return;
+  const paused = Boolean(viewState?.paused && viewState?.player);
+  elPauseVeil.classList.toggle('hidden', !paused);
+  if (paused) {
+    const ro = isRo();
+    if (elPauseTitle) elPauseTitle.textContent = ro ? 'JOC ÎN PAUZĂ' : 'GAME PAUSED';
+    if (elPauseSub) elPauseSub.textContent = ro ? 'Așteptăm gazda să reia meciul.' : 'Waiting for the host to resume.';
+  }
+}
 const elSelfieInput = document.getElementById('selfie-input');
 
 let ws = null;
@@ -193,7 +207,10 @@ function connectWs(onOpenAction) {
     } else if (msg.t === 'TIMER_SYNC' || msg.t === 'PAUSE_STATE') {
       if (viewState) {
         viewState.phaseEndsAt = msg.d.phaseEndsAt;
-        if (typeof msg.d.paused === 'boolean') viewState.paused = msg.d.paused;
+        if (typeof msg.d.paused === 'boolean') {
+          viewState.paused = msg.d.paused;
+          syncPauseOverlay();
+        }
         if (typeof msg.d.lockIn === 'boolean' && viewState.stage2) {
           viewState.stage2.lockIn = msg.d.lockIn;
           if (msg.d.lockIn) navigator.vibrate?.([15, 30, 15]);
@@ -274,6 +291,7 @@ function applyView(v) {
     hintOpen = false;
   }
   viewState = v;
+  syncPauseOverlay();
   render();
 }
 
