@@ -988,10 +988,7 @@ export function createServer(cliOpts = {}) {
           ws.send(encodeEnvelope('ERROR', { code: res.code, message: res.message }, nextSeq()));
         } else {
           sendPlayerView(pid);
-          if (!res.alreadyUnlocked) {
-            markScreenDirty();
-            markHostDirty();
-          }
+          if (!res.alreadyUnlocked) markScreenDirty();
         }
       } else if (msg.t === 'HYPE_PULSE') {
         const res = engine.handleHypePulse(pid, msg.d.kind);
