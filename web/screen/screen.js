@@ -10,6 +10,7 @@ const tutorialOverlay = document.getElementById('tutorial-overlay');
 const tutorialFrame = document.getElementById('tutorial-frame');
 const btnCloseTutorial = document.getElementById('btn-close-tutorial');
 const pauseVeil = document.getElementById('pause-veil');
+const hypeLayer = document.getElementById('hype-layer');
 const warpLayer = document.getElementById('warp-layer');
 const seamSpark = document.getElementById('seam-spark');
 const seamBolt = document.getElementById('seam-bolt');
@@ -258,6 +259,65 @@ async function loadRoomInfo() {
   } catch {}
 }
 
+const HYPE_META = {
+  fire: {
+    ro: 'HYPE', en: 'HYPE', color: '#FB7185',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 3 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1.5 3 2.5 3C11.5 7.5 11 4.5 12 2z"/></svg>',
+  },
+  zap: {
+    ro: 'BOOST', en: 'BOOST', color: '#38BDF8',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  },
+  laugh: {
+    ro: 'HAHA', en: 'HAHA', color: '#FCD34D',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+  },
+  clap: {
+    ro: 'BRAVO', en: 'BRAVO', color: '#34D399',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
+  },
+  wow: {
+    ro: 'GENIAL', en: 'GENIUS', color: '#C084FC',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  },
+  boo: {
+    ro: 'HUUU', en: 'NOPE', color: '#F43F5E',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/><path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/></svg>',
+  },
+};
+let lastHypeSfxAt = 0;
+
+function spawnHypeReaction(ev) {
+  if (!hypeLayer || !ev) return;
+  const meta = HYPE_META[ev.kind] || HYPE_META.fire;
+  while (hypeLayer.children.length >= 18) {
+    hypeLayer.firstElementChild?.remove();
+  }
+  const el = document.createElement('div');
+  el.className = 'hype-float';
+  const leftPct = 8 + Math.random() * 76;
+  const drift1 = Math.round((Math.random() - 0.5) * 34);
+  const drift2 = Math.round((Math.random() - 0.5) * 44);
+  el.style.left = `${leftPct.toFixed(1)}%`;
+  el.style.setProperty('--hc', meta.color);
+  el.style.setProperty('--hx1', `${drift1}px`);
+  el.style.setProperty('--hx2', `${drift2}px`);
+  const label = isRo() ? meta.ro : meta.en;
+  const who = ev.name ? `<span class="hype-who">${esc(ev.name)}</span>` : '';
+  el.innerHTML = `${meta.svg}<span>${label}</span>${who}`;
+  hypeLayer.appendChild(el);
+  setTimeout(() => el.remove(), 1950);
+
+  const now = Date.now();
+  if (now - lastHypeSfxAt > 180) {
+    lastHypeSfxAt = now;
+    mixer.playSfx('sfx_ui_click');
+  }
+  const bx = (leftPct / 100) * (tvFrame.clientWidth || 1280);
+  const by = (tvFrame.clientHeight || 720) - 56;
+  triggerBurst(bx, by, [meta.color, '#FFFFFF']);
+}
+
 function connectWs() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${location.host}/ws`);
@@ -278,6 +338,8 @@ function connectWs() {
       if (state.phase === 'STAGE2_OVERTIME') {
         mixer.setOvertimeIntensity(Math.min(1, (m.d.totalVotes || 0) / 80));
       }
+    } else if (m.t === 'HYPE_EVENT') {
+      spawnHypeReaction(m.d);
     } else if (m.t === 'PAUSE_STATE' && state) {
       state.paused = m.d.paused;
       state.phaseEndsAt = m.d.phaseEndsAt;
@@ -377,12 +439,15 @@ function updateContentionBar(tally, fromLiveTick = false) {
   document.getElementById('bar-left').style.width = `${lp}%`;
   document.getElementById('bar-right').style.width = `${rp}%`;
 
-  // Physically shove opposing beams across the arena (clamped 26%..74% so text stays ultra-legible!)
+  // Physically shove opposing beams across the arena (clamped 30%..70% so text & avatars stay crisp!)
   const beamLeft = document.getElementById('beam-left');
   const beamRight = document.getElementById('beam-right');
-  const clampedL = Math.max(26, Math.min(74, lp));
+  const clampedL = Math.max(30, Math.min(70, lp));
+  const clampedR = 100 - clampedL;
   beamLeft.style.flexBasis = `${clampedL}%`;
-  beamRight.style.flexBasis = `${100 - clampedL}%`;
+  beamRight.style.flexBasis = `${clampedR}%`;
+  beamLeft.classList.toggle('compact', clampedL <= 36);
+  beamRight.classList.toggle('compact', clampedR <= 36);
 
   // Competitive momentum states: leading side push + tight-duel VS tension
   const isTied = Math.abs(lp - 50) <= 5;
@@ -406,12 +471,12 @@ function updateContentionBar(tally, fromLiveTick = false) {
   }
   lastTotalVotes = tvNow;
 
-  // Dynamic text scaling inside beams (mirrors BattleEntryTf_leftScaling / RightScaling)
+  // Dynamic text scaling inside beams anchored away from the avatar
   const bias = (lp - 50) / 50; // -1..+1
   const cLeft = beamLeft.querySelector('.beam-content');
   const cRight = beamRight.querySelector('.beam-content');
-  cLeft.style.transform = `scale(${(1 + bias * 0.12).toFixed(3)})`;
-  cRight.style.transform = `scale(${(1 - bias * 0.12).toFixed(3)})`;
+  cLeft.style.transform = `scale(${(1 + bias * 0.06).toFixed(3)})`;
+  cRight.style.transform = `scale(${(1 - bias * 0.06).toFixed(3)})`;
 
   const sL = document.getElementById('m-split-left');
   const sR = document.getElementById('m-split-right');
@@ -801,30 +866,71 @@ function render() {
 
     updateContentionBar(m.tally || { leftPct: 0.5, rightPct: 0.5, isOvertime: ph === 'STAGE2_OVERTIME' }, false);
 
+    const vsBadge = document.getElementById('m-vs-badge');
+    if (vsBadge) {
+      vsBadge.classList.toggle('live', ph === 'STAGE2_MATCHUP_VOTE');
+      vsBadge.classList.toggle('overtime', ph === 'STAGE2_OVERTIME');
+    }
+
     const banner = document.getElementById('m-banner');
     const bannerText = document.getElementById('m-banner-text');
+    const bannerEyebrow = document.getElementById('m-banner-eyebrow');
+    const bannerTags = document.getElementById('m-banner-tags');
+    const bannerPayout = document.getElementById('m-banner-payout');
+    const bannerAv = document.getElementById('m-banner-av');
     const bannerCoin = document.getElementById('m-banner-coin');
     const winBolt = document.getElementById('m-win-bolt');
     if (ph === 'STAGE2_OVERTIME') {
       banner.classList.remove('hidden');
+      banner.classList.add('is-overtime');
       bannerCoin.classList.add('hidden');
-      winBolt.classList.remove('hidden');
-      bannerText.textContent = isRo() ? 'PRELUNGIRI!! APASĂ RAPID!' : 'OVERTIME!! TAP FAST!';
+      bannerAv?.classList.add('hidden');
+      bannerPayout?.classList.add('hidden');
+      winBolt.classList.add('hidden');
+      if (bannerEyebrow) bannerEyebrow.textContent = isRo() ? 'EGALITATE · PRELUNGIRI' : 'TIEBREAKER · OVERTIME';
+      bannerText.textContent = isRo() ? 'APASĂ RAPID PE TELEFON!' : 'TAP FAST ON YOUR PHONE!';
+      if (bannerTags) bannerTags.innerHTML = '';
     } else if (showResult) {
-      banner.classList.remove('hidden');
-      bannerCoin.classList.remove('hidden');
-      winBolt.classList.remove('hidden');
       const ro = isRo();
-      const tags = [];
-      if (s2.lastResult.crowdSwing) tags.push(ro ? 'VALUL PUBLICULUI' : 'CROWD SWING');
-      if (s2.lastResult.underdog) tags.push(ro ? 'SURPRIZĂ!' : 'UPSET!');
-      if (s2.lastResult.unanimous) tags.push(ro ? 'UNANIM!' : 'UNANIMOUS!');
-      if (s2.lastResult.isBracketFinal && s2.lastResult.predictionWinnersCount > 0) {
-        tags.push(`${s2.lastResult.predictionWinnersCount} ${ro ? 'PARIURI PLĂTITE!' : 'BETS PAID!'}`);
+      const lr = s2.lastResult;
+      const winSide = lr.winnerSide === 'left' ? m.left : m.right;
+      const winAv = getAvatarSrc({
+        id: winSide?.authorId,
+        avatarIndex: winSide?.avatarIndex ?? 0,
+        hasCustomAvatar: winSide?.hasCustomAvatar,
+        avatarVersion: winSide?.avatarVersion,
+      }, false);
+      banner.classList.remove('hidden', 'is-overtime');
+      bannerCoin.classList.add('hidden');
+      winBolt.classList.add('hidden');
+      if (bannerAv) {
+        bannerAv.src = winAv.src;
+        bannerAv.classList.toggle('is-selfie', winAv.isSelfie);
+        bannerAv.classList.remove('hidden');
       }
-      bannerText.textContent = `${s2.lastResult.winnerName} +$${s2.lastResult.pointsEarned} ${tags.join(' ')}`.trim();
+      if (bannerEyebrow) {
+        bannerEyebrow.textContent = lr.isBracketFinal
+          ? (ro ? 'CAMPIONUL BRACKET-ULUI' : 'BRACKET CHAMPION')
+          : (ro ? 'CÂȘTIGĂTORUL DUELULUI' : 'MATCHUP WINNER');
+      }
+      bannerText.textContent = lr.winnerName || 'PLAYER';
+      if (bannerPayout) {
+        bannerPayout.textContent = `+$${lr.pointsEarned || 0}`;
+        bannerPayout.classList.remove('hidden');
+      }
+      const tags = [];
+      if (lr.crowdSwing) tags.push(ro ? 'VALUL PUBLICULUI' : 'CROWD SWING');
+      if (lr.underdog) tags.push(ro ? 'SURPRIZĂ!' : 'UPSET!');
+      if (lr.unanimous) tags.push(ro ? 'UNANIM!' : 'UNANIMOUS!');
+      if (lr.isBracketFinal && lr.predictionWinnersCount > 0) {
+        tags.push(`${lr.predictionWinnersCount} ${ro ? 'PARIURI PLĂTITE' : 'BETS PAID'}`);
+      }
+      if (bannerTags) {
+        bannerTags.innerHTML = tags.map((t) => `<span class="m-banner-tag">${esc(t)}</span>`).join('');
+      }
     } else {
       banner.classList.add('hidden');
+      banner.classList.remove('is-overtime');
       winBolt.classList.add('hidden');
     }
     return;

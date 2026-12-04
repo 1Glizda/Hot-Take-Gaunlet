@@ -714,13 +714,13 @@ export function createServer(cliOpts = {}) {
             return;
           }
           if (
-            (msg.t === 'SUBMIT_ANSWER' || msg.t === 'CAST_VOTE' || msg.t === 'PREDICT_PICK') &&
+            (msg.t === 'SUBMIT_ANSWER' || msg.t === 'CAST_VOTE' || msg.t === 'PREDICT_PICK' || msg.t === 'BUY_HINT') &&
             !consumeRateLimit(ws, 'game_act', 12, 5000)
           ) {
             recordRateViolation(ws);
             return;
           }
-          if (msg.t === 'HYPE_PULSE' && !consumeRateLimit(ws, 'hype', 4, 3000)) {
+          if (msg.t === 'HYPE_PULSE' && !consumeRateLimit(ws, 'hype', 6, 3000)) {
             return;
           }
         }
@@ -982,10 +982,25 @@ export function createServer(cliOpts = {}) {
           sendPlayerView(pid);
           markScreenDirty();
         }
+      } else if (msg.t === 'BUY_HINT') {
+        const res = engine.handleBuyHint(pid);
+        if (!res.ok) {
+          ws.send(encodeEnvelope('ERROR', { code: res.code, message: res.message }, nextSeq()));
+        } else {
+          sendPlayerView(pid);
+          if (!res.alreadyUnlocked) {
+            markScreenDirty();
+            markHostDirty();
+          }
+        }
       } else if (msg.t === 'HYPE_PULSE') {
         const res = engine.handleHypePulse(pid, msg.d.kind);
         if (res.ok) {
-          markScreenDirty();
+          const buf = encodeEnvelope('HYPE_EVENT', res.event, nextSeq());
+          for (const sws of screenClients) {
+            if (sws.readyState === 1 && sws.bufferedAmount < 262144) sws.send(buf);
+          }
+          if (engine.phase === PHASES.STAGE2_WRITING) markScreenDirty();
         }
       }
     });

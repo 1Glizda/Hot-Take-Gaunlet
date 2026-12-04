@@ -181,11 +181,17 @@
           </div>
         </div>
 
-        <!-- Winner / Overtime Impact Overlay -->
+        <!-- Winner / Overtime Broadcast Lower-Third Overlay -->
         <div id="m-banner" class="m-banner hidden">
           <img id="m-win-bolt" class="m-win-bolt hidden" src="/assets/sprites/ui/bolt_2.webp" alt="" />
           <img id="m-banner-coin" class="spin-coin hidden" src="/assets/sprites/ui/icon_0.webp" alt="" />
-          <div id="m-banner-text" class="m-banner-text">OVERTIME!!</div>
+          <img id="m-banner-av" class="m-banner-av hidden" src="/assets/sprites/avatars/avatar_0.webp" alt="" />
+          <div class="m-banner-copy">
+            <div id="m-banner-eyebrow" class="m-banner-eyebrow">CÂȘTIGĂTORUL DUELULUI</div>
+            <div id="m-banner-text" class="m-banner-text">OVERTIME!!</div>
+            <div id="m-banner-tags" class="m-banner-tags"></div>
+          </div>
+          <div id="m-banner-payout" class="m-banner-payout hidden">+$2000</div>
         </div>
       </section>
 
@@ -223,6 +229,9 @@
         <div id="end-podium" class="end-podium"></div>
         <div id="end-footer" class="end-footer">CHAMPION CROWNED · Use Host Panel to launch a new tournament</div>
       </section>
+
+      <!-- LIVE CROWD REACTIONS OVERLAY -->
+      <div id="hype-layer" class="hype-layer" aria-hidden="true"></div>
 
       <!-- PAUSE OVERLAY -->
       <div id="pause-veil" class="pause-veil hidden">

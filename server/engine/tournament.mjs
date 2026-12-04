@@ -154,7 +154,8 @@ export class TournamentEngine {
     this.lockInActive = false;
     this.stage2AudienceChallenge = null;
     this.stage2AudienceGuesses = new Map();
-    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, total: 0 };
+    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, clap: 0, wow: 0, boo: 0, total: 0 };
+    this.unlockedHints = new Map();
     this.endStats = null;
 
     this._timer = null;
@@ -565,7 +566,7 @@ export class TournamentEngine {
     });
     // Prepare interactive Audience VIP mini-quiz & crowd hype for STAGE2_WRITING (prevents 55s idle wait)
     this.stage2AudienceGuesses = new Map();
-    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, total: 0 };
+    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, clap: 0, wow: 0, boo: 0, total: 0 };
     const quizPrompt = this.promptsDeck.draw();
     const rawOpts = Array.from(new Set([
       ...(quizPrompt?.hint ? [quizPrompt.hint] : []),
@@ -819,14 +820,54 @@ export class TournamentEngine {
     return res;
   }
 
-  handleHypePulse(playerId, kind = 'fire') {
-    if (this.phase !== PHASES.STAGE1_WRITING && this.phase !== PHASES.STAGE2_WRITING) {
-      return { ok: false };
+  getNextHintCost(player) {
+    return 250 * ((player?.hintsUsed || 0) + 1);
+  }
+
+  _getCurrentWritingHintContext(playerId) {
+    if (this.phase === PHASES.STAGE1_WRITING && this.stage1Wave) {
+      const g = this.stage1Wave.getGroupForPlayer(playerId);
+      if (!g?.prompt?.hint) return null;
+      return { key: `S1:${this.stage1WaveNum}:${g.id}`, hint: g.prompt.hint };
     }
-    const k = kind === 'zap' || kind === 'laugh' ? kind : 'fire';
-    this.stage2Hype[k]++;
+    if (this.phase === PHASES.STAGE2_WRITING && this.stage2Bracket) {
+      const slots = this.stage2Bracket.assignments.get(playerId) || [];
+      if (slots.length === 0 || !this.stage2Bracket.basePrompt?.hint) return null;
+      return { key: `S2:${this.stage2BracketIndex}`, hint: this.stage2Bracket.basePrompt.hint };
+    }
+    return null;
+  }
+
+  handleBuyHint(playerId) {
+    const p = this.players.get(playerId);
+    if (!p) return { ok: false, code: 'UNKNOWN_PLAYER', message: 'Player not found.' };
+    const ctx = this._getCurrentWritingHintContext(playerId);
+    if (!ctx) return { ok: false, code: 'NO_HINT', message: 'No hint available right now.' };
+    const unlockKey = `${playerId}:${ctx.key}`;
+    if (this.unlockedHints.has(unlockKey)) {
+      return { ok: true, alreadyUnlocked: true, cost: 0, nextCost: this.getNextHintCost(p), hint: ctx.hint, score: p.score };
+    }
+    const cost = this.getNextHintCost(p);
+    p.score -= cost;
+    p.hintsUsed = (p.hintsUsed || 0) + 1;
+    this.unlockedHints.set(unlockKey, true);
+    this._leaderboardDirty = true;
+    this.markPlayerActive(playerId);
+    return { ok: true, alreadyUnlocked: false, cost, nextCost: this.getNextHintCost(p), hint: ctx.hint, score: p.score };
+  }
+
+  handleHypePulse(playerId, kind = 'fire') {
+    const p = this.players.get(playerId);
+    if (!p) return { ok: false };
+    const allowed = new Set(['fire', 'zap', 'laugh', 'clap', 'wow', 'boo']);
+    const k = allowed.has(kind) ? kind : 'fire';
+    this.stage2Hype[k] = (this.stage2Hype[k] || 0) + 1;
     this.stage2Hype.total++;
-    return { ok: true, hype: { ...this.stage2Hype } };
+    return {
+      ok: true,
+      event: { kind: k, name: p.name, ts: Date.now() },
+      hype: { ...this.stage2Hype },
+    };
   }
 
   playAgainSamePlayers() {
@@ -852,12 +893,14 @@ export class TournamentEngine {
     this.lockInActive = false;
     this.stage2AudienceChallenge = null;
     this.stage2AudienceGuesses = new Map();
-    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, total: 0 };
+    this.stage2Hype = { fire: 0, zap: 0, laugh: 0, clap: 0, wow: 0, boo: 0, total: 0 };
+    this.unlockedHints = new Map();
     this.endStats = null;
 
     for (const p of this.players.values()) {
       p.score = 0;
       p.wins = 0;
+      p.hintsUsed = 0;
       p.role = 'PLAYER';
     }
     this._leaderboardDirty = true;
@@ -966,13 +1009,18 @@ export class TournamentEngine {
     if (this.phase === PHASES.STAGE1_WRITING && this.stage1Wave) {
       const g = this.stage1Wave.getGroupForPlayer(playerId);
       const already = g?.entries.some((e) => e.authorId === playerId);
+      const hintCtx = this._getCurrentWritingHintContext(playerId);
+      const hintUnlocked = Boolean(hintCtx && this.unlockedHints.has(`${playerId}:${hintCtx.key}`));
       base.stage1 = {
         waveNumber: this.stage1WaveNum,
         groupId: g?.id || null,
         groupSize: g?.memberIds.length || 0,
         submittedCount: g ? g.entries.filter((e) => !e.isDecoy).length : 0,
         prompt: g ? g.prompt.prompt : null,
-        hint: g?.prompt?.hint || null,
+        hasHint: Boolean(hintCtx),
+        hintUnlocked,
+        hintCost: this.getNextHintCost(p),
+        hint: hintUnlocked ? hintCtx.hint : null,
         submitted: Boolean(already),
         isBonusJudge: !g,
         audienceChallenge: !g ? this.stage1Wave.getAudienceChallengeFor(playerId) : null,
@@ -997,10 +1045,15 @@ export class TournamentEngine {
         const slots = this.stage2Bracket.assignments.get(playerId) || [];
         const pending = slots.filter((s) => this.stage2Bracket.slots[s].text === null).length;
         const audPrev = this.stage2AudienceGuesses.get(playerId) || null;
+        const hintCtx = this._getCurrentWritingHintContext(playerId);
+        const hintUnlocked = Boolean(hintCtx && this.unlockedHints.has(`${playerId}:${hintCtx.key}`));
         base.stage2 = {
           bracketName: this.stage2Bracket.bracketName,
           prompt: this.stage2Bracket.basePrompt.prompt,
-          hint: this.stage2Bracket.basePrompt.hint || null,
+          hasHint: Boolean(hintCtx),
+          hintUnlocked,
+          hintCost: this.getNextHintCost(p),
+          hint: hintUnlocked ? hintCtx.hint : null,
           isContestant: slots.length > 0,
           pendingSlots: pending,
           hypeCount: this.stage2Hype.total,

@@ -301,6 +301,9 @@ const ICONS = {
   flame: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 3 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1.5 3 2.5 3C11.5 7.5 11 4.5 12 2z"/></svg>',
   zap: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
   smile: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+  clap: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
+  star: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  boo: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/><path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/></svg>',
   lock: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
   trophy: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 5h12v5a6 6 0 0 1-12 0V5z"/><path d="M12 16v4"/><path d="M8 20h8"/></svg>',
   coin: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 4a2.5 2.5 0 0 1-5 0"/><path d="M12 6v12"/></svg>',
@@ -309,29 +312,112 @@ const ICONS = {
   refresh: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
 };
 
-function renderHintMarkup(hint) {
-  if (!hint) return '';
+const HYPE_BUTTONS = [
+  { kind: 'fire', ro: 'HYPE', en: 'HYPE', color: '#FB7185', icon: 'flame' },
+  { kind: 'zap', ro: 'BOOST', en: 'BOOST', color: '#38BDF8', icon: 'zap' },
+  { kind: 'laugh', ro: 'HAHA', en: 'HAHA', color: '#FCD34D', icon: 'smile' },
+  { kind: 'clap', ro: 'BRAVO', en: 'BRAVO', color: '#34D399', icon: 'clap' },
+  { kind: 'wow', ro: 'GENIAL', en: 'GENIUS', color: '#C084FC', icon: 'star' },
+  { kind: 'boo', ro: 'HUUU', en: 'NOPE', color: '#F43F5E', icon: 'boo' },
+];
+
+function renderHypeBar() {
+  const ro = isRo();
+  return `
+    <div class="hype-row">
+      ${HYPE_BUTTONS.map(
+        (b) => `<button type="button" class="hype-btn" data-hype="${b.kind}" style="--hc:${b.color}">${ICONS[b.icon]}<span>${ro ? b.ro : b.en}</span></button>`
+      ).join('')}
+    </div>
+  `;
+}
+
+function bindHypeBar(root = elStage) {
+  for (const hb of root.querySelectorAll('.hype-btn')) {
+    hb.addEventListener('click', () => {
+      navigator.vibrate?.(10);
+      sendMsg('HYPE_PULSE', { kind: hb.dataset.hype });
+      hb.classList.remove('hype-pop');
+      void hb.offsetWidth;
+      hb.classList.add('hype-pop');
+      const pop = document.createElement('span');
+      pop.className = 'hype-sent';
+      pop.textContent = '+1';
+      hb.appendChild(pop);
+      setTimeout(() => pop.remove(), 440);
+    });
+  }
+}
+
+function buildSubtleHint(hint, ro) {
+  const clean = String(hint || '').trim();
+  if (!clean) return '';
+  const words = clean.split(/\s+/).filter(Boolean);
+  const masked = words
+    .map((w, idx) => {
+      const m = w.match(/^([^A-Za-zÀ-ž0-9]*)([A-Za-zÀ-ž0-9]+)([^A-Za-zÀ-ž0-9]*)$/);
+      if (!m) return w;
+      const [, pre, core, post] = m;
+      const chars = Array.from(core);
+      if (chars.length <= 2) return pre + '•'.repeat(chars.length) + post;
+      if (words.length === 1 && chars.length <= 4) return pre + '•'.repeat(chars.length) + post;
+      const keep = idx === 0 || chars.length >= 5 ? 1 : 0;
+      return pre + chars.slice(0, keep).join('') + '•'.repeat(Math.max(1, chars.length - keep)) + post;
+    })
+    .join(' ');
+  const letterCount = Array.from(clean.replace(/[^A-Za-zÀ-ž0-9]/g, '')).length;
+  const meta = words.length === 1
+    ? `${letterCount} ${ro ? 'litere' : 'letters'}`
+    : `${words.length} ${ro ? 'cuvinte' : 'words'}`;
+  return `${masked} (${meta})`;
+}
+
+function renderHintMarkup(stageObj) {
+  if (!stageObj?.hasHint) return '';
+  const ro = isRo();
+  if (stageObj.hintUnlocked && stageObj.hint) {
+    const clue = buildSubtleHint(stageObj.hint, ro);
+    return `
+      <div class="hint-wrap">
+        <button type="button" id="btn-hint-toggle" class="hint-toggle ${hintOpen ? 'open' : ''}" data-unlocked="1">
+          ${hintOpen ? `${ICONS.eyeOff}${ro ? 'ASCUNDE INDICIUL' : 'HIDE CLUE'}` : `${ICONS.bulb}${ro ? 'ARATĂ INDICIUL CUMPĂRAT' : 'SHOW UNLOCKED CLUE'}`}
+        </button>
+        <div id="hint-box" class="hint-box ${hintOpen ? '' : 'hidden'}">
+          <strong>${ro ? 'Direcție (mascat):' : 'Clue (masked):'}</strong> ${escapeHtml(clue)}
+        </div>
+      </div>
+    `;
+  }
+  const cost = stageObj.hintCost || 250;
   return `
     <div class="hint-wrap">
-      <button type="button" id="btn-hint-toggle" class="hint-toggle ${hintOpen ? 'open' : ''}">
-        ${hintOpen ? `${ICONS.eyeOff}ASCUNDE INDICIUL` : `${ICONS.bulb}VEZI INDICIU`}
+      <button type="button" id="btn-hint-toggle" class="hint-toggle paid" data-unlocked="0">
+        ${ICONS.bulb}${ro ? `CUMPĂRĂ INDICIU (-$${cost})` : `BUY CLUE (-$${cost})`}
       </button>
-      <div id="hint-box" class="hint-box ${hintOpen ? '' : 'hidden'}">
-        <strong>Indiciu (răspuns clasic):</strong> ${escapeHtml(hint)}
-      </div>
     </div>
   `;
 }
 
 function bindHintToggle() {
   const btn = document.getElementById('btn-hint-toggle');
-  const box = document.getElementById('hint-box');
-  if (!btn || !box) return;
+  if (!btn) return;
   btn.addEventListener('click', () => {
+    const ro = isRo();
+    if (btn.dataset.unlocked !== '1') {
+      navigator.vibrate?.(12);
+      hintOpen = true;
+      btn.disabled = true;
+      sendMsg('BUY_HINT', {});
+      return;
+    }
+    const box = document.getElementById('hint-box');
+    if (!box) return;
     hintOpen = !hintOpen;
     navigator.vibrate?.(8);
     btn.classList.toggle('open', hintOpen);
-    btn.innerHTML = hintOpen ? `${ICONS.eyeOff}ASCUNDE INDICIUL` : `${ICONS.bulb}VEZI INDICIU`;
+    btn.innerHTML = hintOpen
+      ? `${ICONS.eyeOff}${ro ? 'ASCUNDE INDICIUL' : 'HIDE CLUE'}`
+      : `${ICONS.bulb}${ro ? 'ARATĂ INDICIUL CUMPĂRAT' : 'SHOW UNLOCKED CLUE'}`;
     box.classList.toggle('hidden', !hintOpen);
   });
 }
@@ -515,26 +601,19 @@ function render() {
           <p>${ro
             ? `Grupa ${escapeHtml(s1.groupId)}: <strong>${s1.submittedCount || 1} / ${s1.groupSize || 5}</strong> gata…`
             : `Pod ${escapeHtml(s1.groupId)}: <strong>${s1.submittedCount || 1} / ${s1.groupSize || 5}</strong> ready…`}</p>
-          <div class="hype-row">
-            <button type="button" class="hype-btn" data-hype="fire">${ICONS.flame}HYPE</button>
-            <button type="button" class="hype-btn" data-hype="zap">${ICONS.zap}BOOST</button>
-            <button type="button" class="hype-btn" data-hype="laugh">${ICONS.smile}HAHA</button>
-          </div>
+          ${renderHypeBar()}
         </div>
       `;
-      for (const hb of elStage.querySelectorAll('.hype-btn')) {
-        hb.addEventListener('click', () => {
-          navigator.vibrate?.(10);
-          sendMsg('HYPE_PULSE', { kind: hb.dataset.hype });
-        });
-      }
+      bindHypeBar();
       return;
     }
+    const prevDraft = document.getElementById('s1-ans')?.value || '';
+    if (s1.hintUnlocked) hintOpen = true;
     elStage.innerHTML = `
       <form id="s1-write-form" class="card">
         <div class="eyebrow">${ro ? `RUNDA ${s1.waveNumber || 1} · GRUPA ${escapeHtml(s1.groupId)}` : `WAVE ${s1.waveNumber || 1} · POD ${escapeHtml(s1.groupId)}`}</div>
         <h2 class="prompt-title">${escapeHtml(s1.prompt)}</h2>
-        ${renderHintMarkup(s1.hint)}
+        ${renderHintMarkup(s1)}
         <input id="s1-ans" class="text-input" maxlength="64" autocomplete="off" placeholder="${ro ? 'Scrie cel mai amuzant răspuns…' : 'Write your funniest answer…'}" required />
         <div class="char-row"><span>${ro ? 'Doar răspunsuri originale' : 'Original answers only'}</span><span id="s1-cnt">0/64</span></div>
         <div id="inline-err" class="inline-err ${inlineErrorMsg ? '' : 'hidden'}">${escapeHtml(inlineErrorMsg)}</div>
@@ -544,6 +623,10 @@ function render() {
     bindHintToggle();
     const inp = document.getElementById('s1-ans');
     const cnt = document.getElementById('s1-cnt');
+    if (prevDraft) {
+      inp.value = prevDraft;
+      cnt.textContent = `${prevDraft.length}/64`;
+    }
     inp.focus({ preventScroll: true });
     inp.addEventListener('input', () => {
       cnt.textContent = `${inp.value.length}/64`;
@@ -646,11 +729,7 @@ function render() {
                   <span class="check">${picked === opt ? '✓' : ''}</span>
                 </button>`).join('')}
             </div>
-            <div class="hype-row">
-              <button type="button" class="hype-btn" data-hype="fire">${ICONS.flame}HYPE</button>
-              <button type="button" class="hype-btn" data-hype="zap">${ICONS.zap}BOOST</button>
-              <button type="button" class="hype-btn" data-hype="laugh">${ICONS.smile}HAHA</button>
-            </div>
+            ${renderHypeBar()}
           </div>
         `;
         if (!picked) {
@@ -661,12 +740,7 @@ function render() {
             });
           }
         }
-        for (const hb of elStage.querySelectorAll('.hype-btn')) {
-          hb.addEventListener('click', () => {
-            navigator.vibrate?.(10);
-            sendMsg('HYPE_PULSE', { kind: hb.dataset.hype });
-          });
-        }
+        bindHypeBar();
         return;
       }
       elStage.innerHTML = `
@@ -674,26 +748,19 @@ function render() {
           <div class="eyebrow">${escapeHtml(s2.bracketName || 'BRACKET')}</div>
           <h2>${s2.isContestant ? (ro ? 'RĂSPUNS BLOCAT ✓' : 'ENTRY LOCKED ✓') : (ro ? 'PUBLIC VIP' : 'AUDIENCE STANDBY')}</h2>
           <p>${s2.isContestant ? (ro ? 'Așteptăm ceilalți finaliști…' : 'Waiting for the remaining finalists…') : (ro ? 'Finaliștii scriu răspunsurile. Pregătește-te pentru Zona de Pariuri!' : 'Finalists are writing their entries. Get ready to bet in the Prediction Zone!')}</p>
-          <div class="hype-row">
-            <button type="button" class="hype-btn" data-hype="fire">${ICONS.flame}HYPE</button>
-            <button type="button" class="hype-btn" data-hype="zap">${ICONS.zap}BOOST</button>
-            <button type="button" class="hype-btn" data-hype="laugh">${ICONS.smile}HAHA</button>
-          </div>
+          ${renderHypeBar()}
         </div>
       `;
-      for (const hb of elStage.querySelectorAll('.hype-btn')) {
-        hb.addEventListener('click', () => {
-          navigator.vibrate?.(10);
-          sendMsg('HYPE_PULSE', { kind: hb.dataset.hype });
-        });
-      }
+      bindHypeBar();
       return;
     }
+    const prevDraft2 = document.getElementById('s2-ans')?.value || '';
+    if (s2.hintUnlocked) hintOpen = true;
     elStage.innerHTML = `
       <form id="s2-write-form" class="card">
         <div class="eyebrow gold">${escapeHtml(s2.bracketName)} · FINALIST</div>
         <h2 class="prompt-title">${escapeHtml(s2.prompt)}</h2>
-        ${renderHintMarkup(s2.hint)}
+        ${renderHintMarkup(s2)}
         <input id="s2-ans" class="text-input" maxlength="64" autocomplete="off" placeholder="${ro ? 'Scrie un răspuns de campion…' : 'Write a champion-worthy answer…'}" required />
         <div class="char-row"><span>${s2.pendingSlots} ${ro ? 'răspuns rămas' : 'entry remaining'}</span><span id="s2-cnt">0/64</span></div>
         <div id="inline-err" class="inline-err ${inlineErrorMsg ? '' : 'hidden'}">${escapeHtml(inlineErrorMsg)}</div>
@@ -703,6 +770,10 @@ function render() {
     bindHintToggle();
     const inp = document.getElementById('s2-ans');
     const cnt = document.getElementById('s2-cnt');
+    if (prevDraft2) {
+      inp.value = prevDraft2;
+      cnt.textContent = `${prevDraft2.length}/64`;
+    }
     inp.focus({ preventScroll: true });
     inp.addEventListener('input', () => {
       cnt.textContent = `${inp.value.length}/64`;
@@ -755,8 +826,10 @@ function render() {
         <span class="stage-cue">${ICONS.tv}${ro ? 'OCHII PE ECRAN' : 'EYES ON THE BIG SCREEN'}</span>
         <h2>${ph === 'STAGE2_TWIST_REVEAL' ? (ro ? 'SURPRIZĂ ÎN BRACKET!' : 'BLIND TWIST REVEAL!') : (ro ? 'URMĂTORUL DUEL' : 'NEXT MATCHUP')}</h2>
         <p>${ro ? 'Urmărește ecranul mare înainte să înceapă votul…' : 'Check the main display before voting opens…'}</p>
+        ${renderHypeBar()}
       </div>
     `;
+    bindHypeBar();
     return;
   }
 
@@ -770,8 +843,10 @@ function render() {
           <div class="eyebrow pink">${escapeHtml(s2.roundName)}</div>
           <h2>${ro ? 'RĂSPUNSUL TĂU SE DUELEAZĂ!' : 'YOUR ANSWER IS BATTLING!'}</h2>
           <p>${ro ? 'Răbdare. Nu poți vota în propriul tău duel.' : "Sit tight. You can't vote on your own matchup."}</p>
+          ${renderHypeBar()}
         </div>
       `;
+      bindHypeBar();
       return;
     }
     elStage.innerHTML = `
@@ -849,8 +924,10 @@ function render() {
         <h2>${lr?.wonMatchup ? (ro ? 'BRAVO!' : 'VICTORY!') : (ro ? 'OCHII PE ECRAN!' : 'EYES UP!')}</h2>
         ${pills.join('')}
         <p style="margin-top:12px">${ro ? 'Scorul tău:' : 'Your Score:'} <strong style="color:#FFEB00;font-size:1.45rem">$${p.score}</strong></p>
+        ${renderHypeBar()}
       </div>
     `;
+    bindHypeBar();
     return;
   }
 
