@@ -1,6 +1,6 @@
 import { mixer } from './audio.js';
 import { renderBracketTree } from './bracket.js';
-import { triggerBurst, triggerClash, setBackdropSpeed } from './backdrop.js';
+import { triggerBurst, triggerClash, setBackdropSpeed, setBackdropMood } from './backdrop.js';
 
 const tvFrame = document.getElementById('tv-frame');
 const btnAudio = document.getElementById('btn-audio');
@@ -531,6 +531,7 @@ function render() {
   pauseVeil.classList.toggle('hidden', !state.paused);
   const nextMood = moodForPhase(state.phase);
   tvFrame.dataset.mood = nextMood;
+  setBackdropMood(nextMood);
   if (nextMood === 'overtime') setBackdropSpeed(2.8);
   else if (nextMood === 'battle') setBackdropSpeed(1.5);
   else setBackdropSpeed(1.0);

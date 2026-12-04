@@ -10,14 +10,29 @@ const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.m
 let W = 1280;
 let H = 720;
 let gridSpeedMult = 1.0;
+let currentMood = 'lobby';
 
-const stars = Array.from({ length: 110 }, () => ({
+const MOOD_PALETTES = {
+  lobby:    { beamA: 'rgba(217, 62, 157, 0.14)', beamB: 'rgba(56, 189, 248, 0.14)', gridA: 'rgba(217, 62, 157, 0.26)', gridB: [103, 232, 249] },
+  stage1:   { beamA: 'rgba(56, 189, 248, 0.16)', beamB: 'rgba(192, 132, 252, 0.14)', gridA: 'rgba(129, 140, 248, 0.28)', gridB: [103, 232, 249] },
+  writing:  { beamA: 'rgba(217, 62, 157, 0.16)', beamB: 'rgba(167, 139, 250, 0.14)', gridA: 'rgba(217, 62, 157, 0.28)', gridB: [196, 181, 253] },
+  predict:  { beamA: 'rgba(252, 211, 77, 0.15)', beamB: 'rgba(244, 63, 94, 0.16)', gridA: 'rgba(244, 63, 94, 0.28)', gridB: [252, 211, 77] },
+  twist:    { beamA: 'rgba(244, 63, 94, 0.2)',   beamB: 'rgba(192, 132, 252, 0.18)', gridA: 'rgba(244, 63, 94, 0.34)', gridB: [244, 114, 182] },
+  battle:   { beamA: 'rgba(217, 62, 157, 0.22)', beamB: 'rgba(56, 189, 248, 0.22)', gridA: 'rgba(217, 62, 157, 0.32)', gridB: [56, 189, 248] },
+  overtime: { beamA: 'rgba(244, 63, 94, 0.26)',  beamB: 'rgba(252, 211, 77, 0.24)', gridA: 'rgba(251, 113, 133, 0.38)', gridB: [252, 211, 77] },
+  winner:   { beamA: 'rgba(252, 211, 77, 0.22)', beamB: 'rgba(52, 211, 153, 0.16)', gridA: 'rgba(252, 211, 77, 0.3)', gridB: [52, 211, 153] },
+};
+
+const stars = Array.from({ length: 120 }, () => ({
   u: Math.random(),
   v: Math.random() * 0.56,
-  r: 0.8 + Math.random() * 1.8,
+  r: 0.7 + Math.random() * 1.9,
   sp: 0.25 + Math.random() * 0.65,
   hue: Math.random() < 0.2 ? '#67E8F9' : Math.random() < 0.35 ? '#F472B6' : '#FFFFFF',
 }));
+
+const comets = [];
+let nextCometAt = 2.4;
 
 function resizeCanvas() {
   const vw = window.visualViewport?.width || window.innerWidth;
@@ -39,6 +54,10 @@ const rings = [];
 
 export function setBackdropSpeed(mult = 1.0) {
   gridSpeedMult = Math.max(0.5, Math.min(3.5, Number(mult) || 1.0));
+}
+
+export function setBackdropMood(mood = 'lobby') {
+  currentMood = MOOD_PALETTES[mood] ? mood : 'lobby';
 }
 
 export function triggerClash(xRatio = 0.5, accent = '#FCD34D') {
@@ -90,7 +109,7 @@ export function triggerBurst(cx = 640, cy = 360, palette = ['#FCD34D', '#D93E9D'
   }
 }
 
-window.tvBackdrop = { burst: triggerBurst, clash: triggerClash, setSpeed: setBackdropSpeed };
+window.tvBackdrop = { burst: triggerBurst, clash: triggerClash, setSpeed: setBackdropSpeed, setMood: setBackdropMood };
 
 let t = 0;
 let lastNow = performance.now();
@@ -110,7 +129,7 @@ function frame(now) {
   for (const s of stars) {
     const alpha = reducedMotion
       ? 0.45
-      : 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.0 * s.sp + s.u * 40));
+      : 0.22 + 0.58 * (0.5 + 0.5 * Math.sin(t * 2.0 * s.sp + s.u * 40));
     ctx.globalAlpha = alpha;
     ctx.fillStyle = s.hue;
     ctx.beginPath();
@@ -119,19 +138,94 @@ function frame(now) {
   }
   ctx.globalAlpha = 1;
 
-  // Vaporwave horizon sunset & perspective grid
+  // Occasional subtle diagonal shooting star in upper galaxy
+  if (!reducedMotion && t >= nextCometAt) {
+    nextCometAt = t + 4.5 + Math.random() * 5.5;
+    comets.push({
+      x: W * (0.15 + Math.random() * 0.7),
+      y: H * (0.04 + Math.random() * 0.22),
+      vx: (Math.random() < 0.5 ? 1 : -1) * (280 + Math.random() * 180),
+      vy: 90 + Math.random() * 75,
+      life: 1.0,
+    });
+  }
+  for (let i = comets.length - 1; i >= 0; i--) {
+    const c = comets[i];
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    c.life -= dt * 1.65;
+    if (c.life <= 0) {
+      comets.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = c.life * 0.7;
+    const grad = ctx.createLinearGradient(c.x, c.y, c.x - c.vx * 0.14, c.y - c.vy * 0.14);
+    grad.addColorStop(0, '#FFFFFF');
+    grad.addColorStop(1, 'rgba(103, 232, 249, 0)');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.lineTo(c.x - c.vx * 0.14, c.y - c.vy * 0.14);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Sweeping televised arena spotlights (mood-reactive)
+  const pal = MOOD_PALETTES[currentMood] || MOOD_PALETTES.lobby;
   const hy = Math.round(H * 0.575);
   const cx = W / 2;
   ctx.save();
+  const swayA = reducedMotion ? 0.34 : 0.32 + Math.sin(t * 0.42) * 0.14;
+  const swayB = reducedMotion ? 0.66 : 0.68 - Math.cos(t * 0.38) * 0.14;
+  const drawSpot = (ox, tx, color) => {
+    const g = ctx.createLinearGradient(ox, 0, tx, H * 0.85);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(11, 8, 24, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(ox, -20);
+    ctx.lineTo(tx - W * 0.13, H * 0.88);
+    ctx.lineTo(tx + W * 0.13, H * 0.88);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawSpot(W * 0.08, W * swayA, pal.beamA);
+  drawSpot(W * 0.92, W * swayB, pal.beamB);
 
-  const sunGrad = ctx.createRadialGradient(cx, hy, 10, cx, hy, Math.max(W * 0.26, 260));
-  sunGrad.addColorStop(0, 'rgba(252, 211, 77, 0.22)');
+  // Vaporwave horizon sunset glow + crisp retro-sliced solar disc
+  const sunR = Math.min(W, H) * 0.15;
+  const sunGrad = ctx.createRadialGradient(cx, hy, 10, cx, hy, Math.max(W * 0.28, 280));
+  sunGrad.addColorStop(0, 'rgba(252, 211, 77, 0.24)');
   sunGrad.addColorStop(0.42, 'rgba(184, 30, 116, 0.2)');
   sunGrad.addColorStop(1, 'rgba(11, 8, 24, 0)');
   ctx.fillStyle = sunGrad;
-  ctx.fillRect(0, hy - 260, W, 280);
+  ctx.fillRect(0, hy - 280, W, 300);
 
-  ctx.strokeStyle = 'rgba(217, 62, 157, 0.26)';
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, hy);
+  ctx.clip();
+  const discGrad = ctx.createLinearGradient(cx, hy - sunR, cx, hy);
+  discGrad.addColorStop(0, 'rgba(252, 211, 77, 0.36)');
+  discGrad.addColorStop(0.55, 'rgba(217, 62, 157, 0.28)');
+  discGrad.addColorStop(1, 'rgba(184, 30, 116, 0.18)');
+  ctx.fillStyle = discGrad;
+  ctx.beginPath();
+  ctx.arc(cx, hy + sunR * 0.08, sunR, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  // Clean horizontal horizon slices through lower half of solar disc
+  ctx.fillStyle = '#0D091F';
+  for (let s = 0; s < 5; s++) {
+    const sy = hy - (s + 1) * (sunR * 0.115);
+    const sh = 1.6 + (4 - s) * 0.95;
+    ctx.fillRect(cx - sunR, sy, sunR * 2, sh);
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = pal.gridA;
   ctx.lineWidth = 1.3;
   const cols = 16;
   for (let i = -cols; i <= cols; i++) {
@@ -141,11 +235,12 @@ function frame(now) {
     ctx.stroke();
   }
 
+  const [gr, gg, gb] = pal.gridB;
   const scroll = (t * 0.32 * gridSpeedMult) % 1;
   for (let i = 0; i < 12; i++) {
     const p = (i + scroll) / 12;
     const y = hy + p * p * (H - hy);
-    ctx.strokeStyle = `rgba(103, 232, 249, ${(0.06 + p * 0.24).toFixed(2)})`;
+    ctx.strokeStyle = `rgba(${gr}, ${gg}, ${gb}, ${(0.06 + p * 0.25).toFixed(2)})`;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(W, y);
