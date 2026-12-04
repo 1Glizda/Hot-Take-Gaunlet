@@ -144,5 +144,17 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+// Sync live room code from server so the tutorial join preview matches the active room
+fetch('/api/info')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((info) => {
+    if (!info?.roomCode) return;
+    const hdr = document.getElementById('tut-room-hdr');
+    const code = document.getElementById('tut-room-code');
+    if (hdr) hdr.textContent = `CAMERĂ ${info.roomCode}`;
+    if (code) code.textContent = info.roomCode;
+  })
+  .catch(() => {});
+
 goTo(0);
 requestAnimationFrame(tick);

@@ -489,6 +489,120 @@ html, body {
 .pod-rank { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; color: var(--gold); }
 .pod-pts { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; color: var(--mint); font-variant-numeric: tabular-nums; }
 
+/* Slide 1: Brand Intro Hero */
+.intro-hero {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  text-align: center;
+  background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bot) 100%);
+  border: 1px solid var(--seam);
+  border-radius: 18px;
+  padding: 32px 36px;
+  box-shadow: inset 0 1px 0 var(--rim-light), 0 18px 42px rgba(4, 2, 12, 0.65);
+}
+.intro-lockup {
+  position: relative;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.intro-lines { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0.78; }
+.intro-wordmark { position: relative; z-index: 2; max-width: 86%; max-height: 76px; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75)); }
+.intro-hero h1 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  line-height: 1.08;
+}
+.intro-lead { max-width: 660px; margin: 0 auto 20px; }
+.intro-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  text-align: left;
+}
+.intro-pillars .fact-item { flex-direction: column; align-items: flex-start; gap: 6px; }
+
+/* Slide 4: Writing + Hint mockup */
+.write-demo { display: flex; flex-direction: column; gap: 10px; }
+.write-q { font-size: 1.05rem; line-height: 1.3; color: var(--ink); }
+.write-hint-box {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--well);
+  border: 1px solid rgba(252, 211, 77, 0.45);
+  color: #FEF3C7;
+  font-size: 0.9rem;
+}
+.write-hint-box strong { color: var(--gold); }
+.write-input { font-family: var(--font-body); font-size: 0.96rem; letter-spacing: 0.01em; text-align: left; color: var(--cyan); }
+
+/* Slide 7: Blind / Triple Blind Twist mockup */
+.twist-demo { display: flex; flex-direction: column; gap: 10px; }
+.twist-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--well);
+  border: 1px solid var(--well-border);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+.twist-card.old { opacity: 0.62; }
+.twist-card.live { border: 1.5px solid var(--gold); }
+.twist-lbl {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+.twist-card.live .twist-lbl { color: var(--gold); }
+.twist-q { font-size: 1.05rem; color: var(--ink); line-height: 1.3; }
+.twist-ans { margin-top: 8px; font-size: 0.9rem; color: var(--cyan); }
+.twist-ans strong { color: var(--gold); }
+.twist-arrow {
+  align-self: center;
+  padding: 4px 14px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #C21F7A 0%, #991660 100%);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+
+/* Slide 8: Compact podium strip under VS duel */
+.podium-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.pod-mini {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--well);
+  border: 1px solid var(--well-border);
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.pod-mini span { color: var(--mint); }
+.pod-mini.win { border: 1.5px solid var(--gold); color: var(--gold); }
+
+@media (max-width: 900px) {
+  .intro-pillars, .podium-strip { grid-template-columns: 1fr; }
+}
+
 /* ==================== BOTTOM TACTILE TRANSPORT DOCK ==================== */
 .dock {
   display: flex;
