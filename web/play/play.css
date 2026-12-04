@@ -759,8 +759,32 @@ input.text-input:focus {
   background: linear-gradient(180deg, #0A7494 0%, #075B75 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 0 #043647, 0 8px 16px rgba(0, 0, 0, 0.45);
 }
-.vs-btn:active { transform: translateY(3px); }
-.vs-btn.selected { border: 3px solid var(--gold); }
+.vs-btn:active { transform: translateY(3px) scale(0.98); }
+.vs-btn.selected {
+  border: 3px solid var(--gold);
+  animation: selectPop 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.tap-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: var(--gold);
+  transform: translate(-50%, -50%);
+  animation: tapFloat 420ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+@keyframes selectPop {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+@keyframes tapFloat {
+  0% { opacity: 1; transform: translate(-50%, -40%) scale(0.9); }
+  100% { opacity: 0; transform: translate(-50%, -150%) scale(1.15); }
+}
 
 .vs-side-tag {
   position: absolute;

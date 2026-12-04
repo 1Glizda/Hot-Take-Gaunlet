@@ -1,6 +1,6 @@
 import { mixer } from './audio.js';
 import { renderBracketTree } from './bracket.js';
-import { triggerBurst } from './backdrop.js';
+import { triggerBurst, triggerClash, setBackdropSpeed } from './backdrop.js';
 
 const tvFrame = document.getElementById('tv-frame');
 const btnAudio = document.getElementById('btn-audio');
@@ -25,6 +25,28 @@ let lastMatchupId = null;
 let lastQrJoinUrl = '';
 let lastLeftPct = 50;
 let lastTotalVotes = 0;
+let displayedLeftPct = 50;
+let pctRafId = null;
+
+function animatePctReadouts(targetLp) {
+  if (pctRafId) cancelAnimationFrame(pctRafId);
+  const startLp = displayedLeftPct;
+  const startTime = performance.now();
+  const dur = 180;
+  const elL = document.getElementById('m-votes-left');
+  const elR = document.getElementById('m-votes-right');
+  const step = (now) => {
+    const t = Math.min(1, (now - startTime) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const cur = Math.round(startLp + (targetLp - startLp) * eased);
+    displayedLeftPct = cur;
+    if (elL) elL.textContent = `${cur}%`;
+    if (elR) elR.textContent = `${100 - cur}%`;
+    if (t < 1) pctRafId = requestAnimationFrame(step);
+    else pctRafId = null;
+  };
+  pctRafId = requestAnimationFrame(step);
+}
 
 function fitFrame() {
   const vw = window.visualViewport?.width || window.innerWidth;
@@ -351,8 +373,7 @@ function updateContentionBar(tally, fromLiveTick = false) {
   }
   lastLeftPct = lp;
 
-  document.getElementById('m-votes-left').textContent = `${lp}%`;
-  document.getElementById('m-votes-right').textContent = `${rp}%`;
+  animatePctReadouts(lp);
   document.getElementById('bar-left').style.width = `${lp}%`;
   document.getElementById('bar-right').style.width = `${rp}%`;
 
@@ -370,9 +391,11 @@ function updateContentionBar(tally, fromLiveTick = false) {
   const vsEl = document.getElementById('m-vs-badge');
   if (vsEl) vsEl.classList.toggle('tension', isTied && (tally.totalVotes || 0) > 0);
 
-  // Kinetic vote impact punch whenever a new vote lands
+  // Kinetic vote impact punch + Canvas2D collision sparks at the live seam
   const tvNow = tally.totalVotes || 0;
   if (fromLiveTick && tvNow > lastTotalVotes) {
+    const accent = lp >= rp ? '#D93E9D' : '#38BDF8';
+    triggerClash(clampedL / 100, accent);
     const punchEl = lp >= rp ? document.getElementById('m-votes-left') : document.getElementById('m-votes-right');
     for (const el of [punchEl, vsEl]) {
       if (!el) continue;
@@ -441,7 +464,11 @@ function render() {
   document.getElementById('top-phase').textContent = labels[state.phase] || state.phase.replace(/_/g, ' ');
   document.getElementById('top-players').textContent = `${state.playerCount} ${isRo() ? (state.playerCount === 1 ? 'JUCĂTOR' : 'JUCĂTORI') : (state.playerCount === 1 ? 'PLAYER' : 'PLAYERS')}`;
   pauseVeil.classList.toggle('hidden', !state.paused);
-  tvFrame.dataset.mood = moodForPhase(state.phase);
+  const nextMood = moodForPhase(state.phase);
+  tvFrame.dataset.mood = nextMood;
+  if (nextMood === 'overtime') setBackdropSpeed(2.8);
+  else if (nextMood === 'battle') setBackdropSpeed(1.5);
+  else setBackdropSpeed(1.0);
   scanlineFx.classList.toggle('hidden', state.phase !== 'STAGE2_TWIST_REVEAL');
 
   if (state.phase === 'LOBBY' && state.playerCount > lastPlayersCount) {

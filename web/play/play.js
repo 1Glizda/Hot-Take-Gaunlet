@@ -795,11 +795,18 @@ function render() {
         </div>
       </div>
     `;
-    const fireVote = (side) => {
+    const fireVote = (side, btnEl) => {
       navigator.vibrate?.(10);
       if (isOt) {
         otBatch[side]++;
         otTotalTaps++;
+        if (btnEl) {
+          const pop = document.createElement('span');
+          pop.className = 'tap-burst';
+          pop.textContent = '+1';
+          btnEl.appendChild(pop);
+          setTimeout(() => pop.remove(), 440);
+        }
         const h = document.getElementById('ot-hint');
         if (h) h.textContent = `+${otTotalTaps} ${ro ? 'APĂSĂRI · CONTINUĂ' : 'TAPS SENT · KEEP MASHING'}`;
         if (!otFlushTimer) {
@@ -817,8 +824,10 @@ function render() {
         sendMsg('CAST_VOTE', { side });
       }
     };
-    document.getElementById('btn-vote-left')?.addEventListener('click', () => fireVote('left'));
-    document.getElementById('btn-vote-right')?.addEventListener('click', () => fireVote('right'));
+    const btnL = document.getElementById('btn-vote-left');
+    const btnR = document.getElementById('btn-vote-right');
+    btnL?.addEventListener('click', () => fireVote('left', btnL));
+    btnR?.addEventListener('click', () => fireVote('right', btnR));
     return;
   }
 
