@@ -939,7 +939,9 @@ function render() {
 
   if (ph === 'STAGE2_SCOREBOARD') {
     showView('view-scoreboard');
-    const rows = (state.leaderboard || []).slice(0, 9);
+    const sbTitle = document.querySelector('#view-scoreboard .sb-title');
+    if (sbTitle) sbTitle.textContent = isRo() ? 'CLASAMENT' : 'SCORES';
+    const rows = (state.leaderboard || []).slice(0, 8);
     document.getElementById('sb-rows').innerHTML = rows
       .map((p) => {
         const av = getAvatarSrc(p, true);
