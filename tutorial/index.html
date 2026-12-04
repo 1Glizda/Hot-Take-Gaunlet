@@ -1,659 +1,316 @@
 <!doctype html>
-<html lang="en">
+<html lang="ro">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BRACKETEERING — 150-Player Animated Tutorial</title>
-  <link rel="stylesheet" href="./tutorial.css?v=20261201b" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D091F" />
+  <title>Bracketeering | Ghid Rapid</title>
+  <link rel="stylesheet" href="/tutorial/tutorial.css?v=20261213" />
 </head>
 <body>
-  <div id="viewport" class="viewport">
-    <div id="stage" class="stage" role="region" aria-label="Bracketeering 1080p Tutorial Stage">
-      <!-- Cosmic Synthwave Backdrop (matches original Bracketeering tutorial) -->
-      <img class="bg-nebula" src="../assets/sprites/ui/bg_main.webp" alt="" />
-      <img class="bg-glow-blue" src="../assets/sprites/ui/nebula_blue.webp" alt="" />
-      <img class="bg-glow-pink" src="../assets/sprites/ui/nebula_pink.webp" alt="" />
-      <canvas id="arena-canvas" class="arena-canvas" width="1920" height="1080"></canvas>
-      <img class="bg-scanlines" src="../assets/sprites/ui/scanlines.webp" alt="" />
-
-      <!-- Hyperspace Warp Transition Overlay -->
-      <div id="warp-overlay" class="warp-overlay hidden" aria-hidden="true">
-        <img id="warp-sprite" class="warp-sprite" src="../assets/sprites/ui/warp_0.webp" alt="" />
-      </div>
-
-      <!-- Broadcast Safe-Zone Frame (1920x1080 with TV overscan padding) -->
-      <div class="safe-frame">
-        <!-- Minimal Top-Left Broadcast Bug (like JACKBOX.TV WSOI in original tutorial) -->
-        <header class="bug-bar">
-          <div class="bug-pill">
-            <span class="bug-kicker">BRACKETEERING · 150-PLAYER GUIDE</span>
-            <span id="bug-chapter" class="bug-chapter">01 / 10 · INTRO</span>
-          </div>
-          <div id="bug-mode-badge" class="bug-mode-badge">AUTO · 5S BEATS</div>
-        </header>
-
-        <!-- ==================== BEAT 01: COLD OPEN / TITLE ==================== -->
-        <section id="beat-1" class="beat" data-beat="1">
-          <div class="b1-wrap">
-            <img class="b1-starburst" src="../assets/sprites/ui/starburst.webp" alt="" />
-            <div class="b1-lockup">
-              <img class="b1-wireframe" src="../assets/sprites/ui/logo_main.webp" alt="" />
-              <img class="b1-wordmark" src="../assets/sprites/ui/vip_banner.webp" alt="BRACKETEERING" />
-            </div>
-            <div class="b1-sub-row">
-              <span class="kinetic-tag pink">150-PLAYER TOURNAMENT</span>
-              <span class="kinetic-tag cyan">HOW TO PLAY</span>
-            </div>
-            <div class="b1-presenter-hint">OFFLINE LAN EDITION · PHONE CONTROLLER + BIG SCREEN</div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 02: JOIN FLOW (QR + ROOM CODE) ==================== -->
-        <section id="beat-2" class="beat" data-beat="2">
-          <div class="split-layout">
-            <!-- Left: Holographic Big-Screen Lobby Monitor -->
-            <div class="holo-monitor b2-monitor">
-              <div class="holo-hdr">
-                <span class="holo-tag">BIG SCREEN · LOBBY</span>
-                <span id="b2-count" class="holo-counter">141 / 150</span>
-              </div>
-              <div class="b2-lobby-inner">
-                <div class="b2-join-col">
-                  <!-- Crisp geometric SVG QR Code -->
-                  <div class="b2-qr-box" id="b2-qr-target">
-                    <svg class="b2-qr-svg" viewBox="0 0 29 29" shape-rendering="crispEdges" aria-hidden="true">
-                      <rect width="29" height="29" fill="#ffffff" />
-                      <!-- Finder TL -->
-                      <path fill="#000" d="M2,2h7v7h-7zM3,3v5h5v-5zM4,4h3v3h-3z" />
-                      <!-- Finder TR -->
-                      <path fill="#000" d="M20,2h7v7h-7zM21,3v5h5v-5zM22,4h3v3h-3z" />
-                      <!-- Finder BL -->
-                      <path fill="#000" d="M2,20h7v7h-7zM3,21v5h5v-5zM4,22h3v3h-3z" />
-                      <!-- Data modules -->
-                      <path fill="#000" d="M11,2h2v1h-2zM15,2h1v3h-1zM17,3h2v2h-2zM11,5h3v1h-3zM10,7h2v2h-2zM14,7h4v1h-4zM2,11h3v1h-3zM6,10h2v3h-2zM10,11h5v2h-5zM17,11h2v3h-2zM21,11h2v1h-2zM24,11h3v2h-3zM3,14h2v2h-2zM7,14h3v2h-3zM12,14h2v3h-2zM15,15h3v2h-3zM20,14h3v3h-3zM25,15h2v2h-2zM2,17h4v1h-4zM8,17h2v2h-2zM11,18h3v2h-3zM16,18h2v2h-2zM19,19h2v2h-2zM22,19h5v1h-5zM11,21h2v3h-2zM14,21h3v2h-3zM18,22h2v3h-2zM21,22h3v2h-3zM25,21h2v3h-2zM11,25h4v2h-4zM16,25h2v2h-2zM20,25h4v2h-4zM25,25h2v2h-2z" />
-                    </svg>
-                    <div class="spotlight-ring gold qr-ring"></div>
-                  </div>
-                  <div class="b2-code-box" id="b2-code-target">
-                    <span class="b2-code-lbl">ROOM CODE</span>
-                    <span class="b2-code-val">PLAY</span>
-                    <div class="spotlight-ring cyan code-ring"></div>
-                  </div>
-                </div>
-                <div class="b2-roster-col">
-                  <div class="b2-roster-grid" id="b2-roster">
-                    <div class="mini-tile"><img src="../assets/sprites/avatars/avatar_0_sq.webp" alt="" /><span>ANDREI</span></div>
-                    <div class="mini-tile"><img src="../assets/sprites/avatars/avatar_3_sq.webp" alt="" /><span>ELENA</span></div>
-                    <div class="mini-tile"><img src="../assets/sprites/avatars/avatar_5_sq.webp" alt="" /><span>MIHAI</span></div>
-                    <div class="mini-tile"><img src="../assets/sprites/avatars/avatar_7_sq.webp" alt="" /><span>IOANA</span></div>
-                    <div class="mini-tile"><img src="../assets/sprites/avatars/avatar_2_sq.webp" alt="" /><span>RADU</span></div>
-                    <div class="mini-tile"><img src="../assets/sprites/avatars/avatar_8_sq.webp" alt="" /><span>SARA</span></div>
-                    <div class="mini-tile"><img src="../assets/sprites/avatars/avatar_11_sq.webp" alt="" /><span>VLAD</span></div>
-                    <div class="mini-tile b2-new-tile" id="b2-new-tile"><img src="../assets/sprites/avatars/avatar_1_sq.webp" alt="" /><span>ALEX ★</span></div>
-                  </div>
-                </div>
-              </div>
-              <!-- Bold Presenter Callout Pointers -->
-              <div class="callout-badge gold b2-call-qr">
-                <span class="arrow-icon">⬇</span> SCAN QR CODE
-              </div>
-              <div class="callout-badge cyan b2-call-code">
-                <span class="arrow-icon">⬅</span> 4-LETTER CODE
-              </div>
-            </div>
-
-            <!-- Right: Animated Joining Phone -->
-            <div class="phone-stage b2-phone-stage">
-              <div class="phone-shell">
-                <div class="phone-notch"></div>
-                <div class="phone-screen b2-phone-screen">
-                  <img class="ph-logo" src="../assets/sprites/ui/vip_banner.webp" alt="" />
-                  <div class="ph-card">
-                    <div class="ph-eyebrow">ENTER THE TOURNAMENT</div>
-                    <div class="ph-field-lbl">ROOM CODE</div>
-                    <div class="ph-input room">PLAY</div>
-                    <div class="ph-field-lbl">YOUR NAME</div>
-                    <div id="b2-ph-name" class="ph-input">ALEX</div>
-                    <div id="b2-ph-btn" class="ph-btn pink">JOIN ARENA</div>
-                  </div>
-                </div>
-              </div>
-              <div class="callout-badge pink b2-call-phone">PHONE JOINS INSTANTLY</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 03: CHARACTER PICKER & SELFIE ==================== -->
-        <section id="beat-3" class="beat" data-beat="3">
-          <div class="b3-layout">
-            <!-- Left: Mobile Phone Avatar Studio -->
-            <div class="phone-stage b3-phone-stage">
-              <div class="phone-shell large">
-                <div class="phone-notch"></div>
-                <div class="phone-screen b3-phone-screen">
-                  <div class="ph-eyebrow">CUSTOMIZE YOUR AVATAR</div>
-                  <div class="b3-preview-row">
-                    <span class="b3-arrow">◀</span>
-                    <div id="b3-ring" class="b3-avatar-ring">
-                      <img id="b3-bot-img" class="b3-avatar-img" src="../assets/sprites/avatars/avatar_1_sq.webp" alt="" />
-                      <!-- Crisp illustrated selfie portrait SVG (revealed on camera snap!) -->
-                      <svg id="b3-selfie-svg" class="b3-selfie-svg hidden" viewBox="0 0 128 128" aria-hidden="true">
-                        <defs>
-                          <linearGradient id="selfieBg" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#351C75" />
-                            <stop offset="100%" stop-color="#DF4FA7" />
-                          </linearGradient>
-                        </defs>
-                        <rect width="128" height="128" fill="url(#selfieBg)" />
-                        <circle cx="64" cy="52" r="24" fill="#FFD1B3" />
-                        <path d="M40,48 C40,26 88,26 88,48 C84,36 74,34 64,34 C54,34 44,36 40,48 Z" fill="#1E1438" />
-                        <circle cx="55" cy="51" r="3.4" fill="#140826" />
-                        <circle cx="73" cy="51" r="3.4" fill="#140826" />
-                        <path d="M54,62 Q64,71 74,62" fill="none" stroke="#8C2D52" stroke-width="3.6" stroke-linecap="round" />
-                        <path d="M26,128 C28,94 46,84 64,84 C82,84 100,94 102,128 Z" fill="#00FAFF" />
-                        <path d="M52,85 L64,100 L76,85" fill="#12062E" />
-                      </svg>
-                      <div id="b3-flash" class="b3-flash"></div>
-                    </div>
-                    <span class="b3-arrow">▶</span>
-                  </div>
-                  <div id="b3-caption" class="b3-caption">BOT #02 · PLASMA DUCK</div>
-                  <div class="b3-strip">
-                    <span class="b3-chip" data-idx="0"><img src="../assets/sprites/avatars/avatar_1_sq.webp" alt="" /></span>
-                    <span class="b3-chip" data-idx="1"><img src="../assets/sprites/avatars/avatar_4_sq.webp" alt="" /></span>
-                    <span class="b3-chip" data-idx="2"><img src="../assets/sprites/avatars/avatar_9_sq.webp" alt="" /></span>
-                    <span class="b3-chip" data-idx="3"><img src="../assets/sprites/avatars/avatar_14_sq.webp" alt="" /></span>
-                  </div>
-                  <div id="b3-selfie-btn" class="ph-btn cyan b3-selfie-btn">
-                    📷 TAKE A SELFIE
-                    <div id="b3-selfie-ring" class="spotlight-ring gold selfie-ring hidden"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: Clean Presenter Callout Stage + Synced Big-Screen Preview -->
-            <div class="b3-info-col">
-              <div class="section-kicker">PRE-GAME LOBBY</div>
-              <h2 class="section-headline">MAKE IT YOURS</h2>
-              <div class="b3-steps">
-                <div id="b3-step-1" class="b3-step active">
-                  <span class="step-num cyan">1</span>
-                  <div>
-                    <div class="step-title">PICK A BOT CHARACTER</div>
-                    <div class="step-sub">16 classic Bracketeering avatars</div>
-                  </div>
-                </div>
-                <div id="b3-step-2" class="b3-step">
-                  <span class="step-num gold">2</span>
-                  <div>
-                    <div class="step-title">OR SNAP A LIVE SELFIE</div>
-                    <div class="step-sub">Phone camera · works 100% offline</div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Live Synced Big-Screen Tile -->
-              <div class="b3-sync-card">
-                <div class="b3-sync-label">SHOWS LIVE ON BIG SCREEN</div>
-                <div class="b3-sync-tile">
-                  <div id="b3-sync-av" class="b3-sync-av">
-                    <img id="b3-sync-bot" src="../assets/sprites/avatars/avatar_1_sq.webp" alt="" />
-                    <svg id="b3-sync-selfie" class="hidden" viewBox="0 0 128 128" aria-hidden="true">
-                      <rect width="128" height="128" fill="url(#selfieBg)" />
-                      <circle cx="64" cy="52" r="24" fill="#FFD1B3" />
-                      <path d="M40,48 C40,26 88,26 88,48 C84,36 74,34 64,34 C54,34 44,36 40,48 Z" fill="#1E1438" />
-                      <circle cx="55" cy="51" r="3.4" fill="#140826" />
-                      <circle cx="73" cy="51" r="3.4" fill="#140826" />
-                      <path d="M54,62 Q64,71 74,62" fill="none" stroke="#8C2D52" stroke-width="3.6" stroke-linecap="round" />
-                      <path d="M26,128 C28,94 46,84 64,84 C82,84 100,94 102,128 Z" fill="#00FAFF" />
-                      <path d="M52,85 L64,100 L76,85" fill="#12062E" />
-                    </svg>
-                  </div>
-                  <div class="b3-sync-meta">
-                    <div class="b3-sync-name">ALEX</div>
-                    <div id="b3-sync-status" class="b3-sync-status">BOT AVATAR</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 04: STAGE 1 (>32 PLAYERS -> 2-6 PODS) ==================== -->
-        <section id="beat-4" class="beat" data-beat="4">
-          <div class="b4-wrap">
-            <div class="b4-top-bar">
-              <div class="b4-big-pill">
-                <span class="b4-num">150</span>
-                <span class="b4-lbl">PLAYERS</span>
-                <span class="b4-gt">&gt; 32</span>
-              </div>
-              <div class="b4-flow-arrow">➜ SPLITS INTO ➜</div>
-              <div class="b4-big-pill cyan">
-                <span class="b4-num">2–6</span>
-                <span class="b4-lbl">PER GROUP</span>
-                <span class="b4-gt">30 PODS</span>
-              </div>
-            </div>
-
-            <div class="holo-monitor b4-monitor">
-              <div class="holo-hdr">
-                <span class="holo-tag">STAGE 1 · REGIONAL QUALIFIER PODS</span>
-                <span class="holo-counter">WAVE 1 · ALL PODS LIVE</span>
-              </div>
-              <div class="b4-pod-grid">
-                <div class="b4-pod hero-pod">
-                  <div class="b4-pod-head"><span>POD A</span><span class="mint">5 PLAYERS</span></div>
-                  <div class="b4-pod-avs">
-                    <img src="../assets/sprites/avatars/avatar_0_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_2_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_4_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_6_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_8_sq.webp" alt="" />
-                  </div>
-                  <div class="b4-pod-q">Cum se numește un urs fără dinți?</div>
-                  <div class="spotlight-ring gold pod-ring"></div>
-                </div>
-                <div class="b4-pod">
-                  <div class="b4-pod-head"><span>POD B</span><span>5 PLAYERS</span></div>
-                  <div class="b4-pod-avs">
-                    <img src="../assets/sprites/avatars/avatar_1_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_3_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_5_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_7_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_9_sq.webp" alt="" />
-                  </div>
-                  <div class="b4-pod-q">Ce face o roșie la sală?</div>
-                </div>
-                <div class="b4-pod">
-                  <div class="b4-pod-head"><span>POD C</span><span>5 PLAYERS</span></div>
-                  <div class="b4-pod-avs">
-                    <img src="../assets/sprites/avatars/avatar_10_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_11_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_12_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_13_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_14_sq.webp" alt="" />
-                  </div>
-                  <div class="b4-pod-q">Ce îi spune un perete altui perete?</div>
-                </div>
-                <div class="b4-pod">
-                  <div class="b4-pod-head"><span>POD D</span><span>5 PLAYERS</span></div>
-                  <div class="b4-pod-avs">
-                    <img src="../assets/sprites/avatars/avatar_15_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_0_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_5_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_9_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_2_sq.webp" alt="" />
-                  </div>
-                  <div class="b4-pod-q">Care cer nu are niciodată stele?</div>
-                </div>
-                <div class="b4-pod">
-                  <div class="b4-pod-head"><span>POD E</span><span>5 PLAYERS</span></div>
-                  <div class="b4-pod-avs">
-                    <img src="../assets/sprites/avatars/avatar_3_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_6_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_11_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_14_sq.webp" alt="" />
-                    <img src="../assets/sprites/avatars/avatar_1_sq.webp" alt="" />
-                  </div>
-                  <div class="b4-pod-q">Cum bagi o girafă în frigider?</div>
-                </div>
-                <div class="b4-pod more-pod">
-                  <div class="more-big">+ 25 MORE PODS</div>
-                  <div class="more-sub">EVERYONE PLAYS AT ONCE · ZERO WAITING</div>
-                </div>
-              </div>
-              <div class="callout-badge gold b4-call-pod">⬆ EACH POD GETS ITS OWN QUESTION</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 05: STAGE 1 SUBMIT ANSWER (+ HINT) ==================== -->
-        <section id="beat-5" class="beat" data-beat="5">
-          <div class="split-layout b5-split">
-            <!-- Left: Big-Screen Pod Progress -->
-            <div class="b5-left-col">
-              <div class="section-kicker">STAGE 1 · WRITING</div>
-              <h2 class="section-headline">WRITE YOUR FUNNIEST ANSWER</h2>
-              <div class="holo-monitor b5-pod-monitor">
-                <div class="holo-hdr">
-                  <span class="holo-tag">POD A · LIVE STATUS</span>
-                  <span id="b5-pod-cnt" class="holo-counter">4 / 5 IN</span>
-                </div>
-                <div class="b5-pod-q">„Cum se numește un urs fără dinți?”</div>
-                <div class="b5-bar-track">
-                  <div id="b5-bar-fill" class="b5-bar-fill" style="width: 80%;"></div>
-                </div>
-                <div id="b5-pod-done" class="b5-pod-done">WAITING ON 1 PLAYER…</div>
-              </div>
-              <div class="b5-tip-row">
-                <span class="kinetic-tag hint-dark">💡 OPTIONAL HINT ON PHONE</span>
-                <span class="kinetic-tag mint">BEST ANSWER ADVANCES</span>
-              </div>
-            </div>
-
-            <!-- Right: Mobile Phone Typing + Hint Peek + Submit -->
-            <div class="phone-stage b5-phone-stage">
-              <div class="phone-shell large">
-                <div class="phone-notch"></div>
-                <div class="phone-screen b5-phone-screen">
-                  <div class="ph-eyebrow">WAVE 1 · POD A</div>
-                  <div class="ph-prompt">Cum se numește un urs fără dinți?</div>
-                  <div id="b5-hint-pill" class="ph-hint-pill">💡 VEZI INDICIU</div>
-                  <div id="b5-hint-reveal" class="ph-hint-box hidden">
-                    <strong>Indiciu:</strong> Un ursuleț gumat.
-                  </div>
-                  <div class="ph-input b5-typing-box">
-                    <span id="b5-typed"></span><span class="cursor-blink">|</span>
-                  </div>
-                  <div id="b5-submit-btn" class="ph-btn pink">SUBMIT ANSWER</div>
-                </div>
-              </div>
-              <div class="callout-badge gold b5-call-hint">⬇ NEED INSPIRATION? TAP HINT!</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 06: STAGE 1 CROSS-BRACKET VOTING ==================== -->
-        <section id="beat-6" class="beat" data-beat="6">
-          <div class="b6-wrap">
-            <div class="b6-hdr">
-              <span class="section-kicker pink">STAGE 1 · CROSS-BRACKET VOTING</span>
-              <h2 class="section-headline small">ANOTHER GROUP JUDGES YOUR ANSWERS</h2>
-            </div>
-
-            <div class="b6-diagram">
-              <!-- Left Card: POD A Answers -->
-              <div class="holo-monitor b6-card left-pod">
-                <div class="holo-hdr">
-                  <span class="holo-tag pink">POD A · ANSWERS</span>
-                  <span class="holo-counter">5 ENTRIES</span>
-                </div>
-                <div class="b6-q">„Cum se numește un urs fără dinți?”</div>
-                <div class="b6-ans-list">
-                  <div class="b6-ans">URSULEȚ CU PROTEZĂ</div>
-                  <div class="b6-ans">BALOO LA DENTIST</div>
-                  <div class="b6-ans">URSU’ GINGIE</div>
-                </div>
-              </div>
-
-              <!-- Center Animated Cross-Pod Transfer Arrow -->
-              <div class="b6-bridge">
-                <svg class="b6-arc-svg" viewBox="0 0 380 220" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stop-color="#DF4FA7" />
-                      <stop offset="50%" stop-color="#FFEB00" />
-                      <stop offset="100%" stop-color="#00FAFF" />
-                    </linearGradient>
-                  </defs>
-                  <path class="b6-arc-track" d="M 22 120 Q 190 24 344 120" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="10" stroke-linecap="round" />
-                  <path class="b6-arc-glow" d="M 22 120 Q 190 24 344 120" fill="none" stroke="url(#arcGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="18 14" />
-                  <polygon points="366,120 330,98 336,120 330,142" fill="#00FAFF" />
-                </svg>
-                <div id="b6-packet" class="b6-packet">BALLOT ✉</div>
-                <div class="callout-badge gold b6-call-mid">SENT TO POD B TO VOTE!</div>
-                <div class="b6-rule-pill">ZERO SELF-VOTING · FAIR CYCLIC ROTATION</div>
-              </div>
-
-              <!-- Right Card: POD B Voting Phone -->
-              <div class="holo-monitor b6-card right-pod">
-                <div class="holo-hdr">
-                  <span class="holo-tag">POD B · JUDGES</span>
-                  <span class="holo-counter mint">VOTING LIVE</span>
-                </div>
-                <div class="b6-q">PICK THE FUNNIEST FROM POD A:</div>
-                <div class="b6-vote-list">
-                  <div id="b6-opt-1" class="b6-vote-btn">
-                    <span>URSULEȚ CU PROTEZĂ</span>
-                    <span class="b6-chk">✓</span>
-                  </div>
-                  <div class="b6-vote-btn"><span>BALOO LA DENTIST</span><span class="b6-chk"></span></div>
-                  <div class="b6-vote-btn"><span>URSU’ GINGIE</span><span class="b6-chk"></span></div>
-                </div>
-                <div class="spotlight-ring cyan b6-vote-ring"></div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 07: STAGE 2 (<32 -> BIG SCREEN BRACKET) ==================== -->
-        <section id="beat-7" class="beat" data-beat="7">
-          <div class="b7-wrap">
-            <div class="b7-top-strip">
-              <div class="b7-drop-badge">
-                <span class="b7-old">150</span>
-                <span class="b7-arr">➜</span>
-                <span class="b7-new">&lt; 32 FINALISTS!</span>
-                <div class="spotlight-ring gold b7-ring"></div>
-              </div>
-              <div class="b7-aud-chip">
-                <img src="../assets/sprites/ui/audience_vip.webp" alt="" />
-                <div>
-                  <div class="aud-t">AUDIENCE VIP POWER</div>
-                  <div class="aud-s">Eliminated players STILL vote &amp; bet!</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Iconic Tilted Holographic Bracket Tree Monitor (direct tribute to original tutorial!) -->
-            <div class="holo-monitor b7-monitor">
-              <div class="holo-hdr">
-                <span class="holo-tag">STAGE 2 · MAIN SCREEN FINALS</span>
-                <span class="holo-counter">FULL TOURNAMENT BRACKET</span>
-              </div>
-              <div class="b7-prompt-title">CE FACE O ROȘIE LA SALĂ?</div>
-              <!-- Diagonal glowing blue Bracket Tree SVG matching reference frames 7-8 -->
-              <svg class="b7-tree-svg" viewBox="0 0 1440 480" aria-hidden="true">
-                <g class="tree-lines" stroke="#1E96FF" stroke-width="4" fill="none" stroke-linecap="round">
-                  <!-- Left R1 -> R2 -->
-                  <path d="M 90 365 H 270 V 325 H 410" />
-                  <path d="M 90 285 H 270 V 325" />
-                  <path d="M 90 195 H 270 V 155 H 410" />
-                  <path d="M 90 115 H 270 V 155" />
-                  <!-- Left R2 -> Semi -->
-                  <path d="M 410 325 H 555 V 240 H 680" />
-                  <path d="M 410 155 H 555 V 240" />
-                  <!-- Right R1 -> R2 -->
-                  <path d="M 1350 365 H 1170 V 325 H 1030" />
-                  <path d="M 1350 285 H 1170 V 325" />
-                  <path d="M 1350 195 H 1170 V 155 H 1030" />
-                  <path d="M 1350 115 H 1170 V 155" />
-                  <!-- Right R2 -> Semi -->
-                  <path d="M 1030 325 H 885 V 240 H 760" />
-                  <path d="M 1030 155 H 885 V 240" />
-                </g>
-                <!-- Nodes -->
-                <g class="tree-nodes" font-family="BracketSans, sans-serif" font-weight="700" font-size="22" fill="#FFFFFF">
-                  <text x="95" y="106">FACE KETCHUP</text>
-                  <text x="95" y="186">RIDICĂ GREUTĂȚI</text>
-                  <text x="95" y="276">SUC PROASPĂT</text>
-                  <text x="95" y="356">SE ÎNROȘEȘTE</text>
-                  <text x="1345" y="106" text-anchor="end">CARDIO MAXIM</text>
-                  <text x="1345" y="186" text-anchor="end">BULION DE LUX</text>
-                  <text x="1345" y="276" text-anchor="end">PIURE DE MUȘCHI</text>
-                  <text x="1345" y="356" text-anchor="end">SALATĂ DE FORȚĂ</text>
-                </g>
-                <!-- Center Championship Node -->
-                <rect x="655" y="206" width="130" height="68" rx="14" fill="rgba(255,235,0,0.16)" stroke="#FFEB00" stroke-width="4" />
-                <text x="720" y="249" text-anchor="middle" font-family="RevGothicBold, sans-serif" font-size="28" fill="#FFEB00" letter-spacing="2">FINAL</text>
-              </svg>
-              <div class="callout-badge cyan b7-call-tree">EVERY MATCHUP PLAYS LIVE ON THE BIG SCREEN</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 08: MATCHUP + BLIND-BRACKET TWIST ==================== -->
-        <section id="beat-8" class="beat" data-beat="8">
-          <div class="b8-wrap">
-            <!-- Prompt Bar that mutates mid-beat on Blind Twist! -->
-            <div id="b8-prompt-bar" class="b8-prompt-bar">
-              <div id="b8-round-tag" class="b8-round-tag">QUARTERFINAL · HEAD-TO-HEAD</div>
-              <div id="b8-prompt-text" class="b8-prompt-text">Ce face o roșie la sală?</div>
-              <div id="b8-twist-call" class="callout-badge gold b8-call-twist hidden">
-                ⬆ BLIND TWIST! PROMPT CHANGES!
-              </div>
-            </div>
-
-            <!-- Colliding Pink vs Cyan Battle Beam -->
-            <div class="b8-rig">
-              <div class="b8-beam left">
-                <img class="b8-av" src="../assets/sprites/avatars/avatar_4.webp" alt="" />
-                <div class="b8-ans">SE ÎNROȘEȘTE</div>
-              </div>
-              <div class="b8-seam">
-                <img class="b8-bolt" src="../assets/sprites/ui/bolt_0.webp" alt="" />
-                <div class="b8-vs">VS</div>
-              </div>
-              <div class="b8-beam right">
-                <div class="b8-ans">FACE KETCHUP</div>
-                <img class="b8-av" src="../assets/sprites/avatars/avatar_1.webp" alt="" />
-              </div>
-            </div>
-
-            <!-- Dramatic Blind Twist Overlay Banner -->
-            <div id="b8-twist-veil" class="b8-twist-veil hidden">
-              <div class="b8-twist-kicker">BLIND BRACKET TWIST!!</div>
-              <div class="b8-twist-sub">SAME ANSWERS · BRAND-NEW PROMPT!</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 09: LIVE VOTE SURGE & WINNER ADVANCES ==================== -->
-        <section id="beat-9" class="beat" data-beat="9">
-          <div class="b9-wrap">
-            <!-- Phase A: Live Surging Battle Beam + Lightning Winner Blast -->
-            <div id="b9-battle-stage" class="b9-battle-stage">
-              <div class="b9-top-label">
-                <span class="kinetic-tag cyan">LIVE VOTE METER SURGE</span>
-              </div>
-              <div id="b9-rig" class="b9-rig">
-                <div id="b9-left" class="b9-beam left" style="flex-basis: 50%;">
-                  <img class="b9-av" src="../assets/sprites/avatars/avatar_4.webp" alt="" />
-                  <div class="b9-copy">
-                    <div class="b9-ans">SE ÎNROȘEȘTE</div>
-                    <div id="b9-pct-l" class="b9-pct">50%</div>
-                  </div>
-                </div>
-                <div id="b9-seam" class="b9-seam">
-                  <img id="b9-bolt" class="b9-bolt" src="../assets/sprites/ui/bolt_1.webp" alt="" />
-                  <img id="b9-spark" class="b9-spark" src="../assets/sprites/ui/spark_0.webp" alt="" />
-                </div>
-                <div id="b9-right" class="b9-beam right" style="flex-basis: 50%;">
-                  <div class="b9-copy right">
-                    <div class="b9-ans">FACE KETCHUP</div>
-                    <div id="b9-pct-r" class="b9-pct">50%</div>
-                  </div>
-                  <img class="b9-av" src="../assets/sprites/avatars/avatar_1.webp" alt="" />
-                </div>
-                <img id="b9-laser" class="b9-laser hidden" src="../assets/sprites/ui/laser_2.webp" alt="" />
-              </div>
-              <div id="b9-win-banner" class="b9-win-banner hidden">
-                <img class="b9-coin" src="../assets/sprites/ui/icon_0.webp" alt="" />
-                <span>FACE KETCHUP WINS · ADVANCES!</span>
-                <img class="b9-coin" src="../assets/sprites/ui/icon_7.webp" alt="" />
-              </div>
-            </div>
-
-            <!-- Phase B: Bracket Advance Mini-Monitor (slides in right after winner slam!) -->
-            <div id="b9-advance-card" class="holo-monitor b9-advance-card hidden">
-              <div class="holo-hdr">
-                <span class="holo-tag">BRACKET UPDATED</span>
-                <span class="holo-counter gold">NEXT ROUND ➜</span>
-              </div>
-              <svg class="b9-mini-tree" viewBox="0 0 1120 260" aria-hidden="true">
-                <!-- Connectors attach cleanly to box outer edges (never strike through text!) -->
-                <path d="M 360 74 H 442 V 130 H 520" fill="none" stroke="#3CFFA0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M 360 184 H 442 V 130" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M 860 130 H 956" fill="none" stroke="#FFEB00" stroke-width="7" stroke-dasharray="14 10" stroke-linecap="round" />
-                <polygon points="972,130 950,118 954,130 950,142" fill="#FFEB00" />
-                <!-- Source Slot 1 (Winner) -->
-                <rect x="60" y="45" width="300" height="58" rx="12" fill="#0E173B" stroke="#00FAFF" stroke-width="3.5" />
-                <text x="210" y="83" text-anchor="middle" fill="#FFFFFF" font-family="BracketSans, sans-serif" font-size="25" font-weight="700">FACE KETCHUP</text>
-                <!-- Source Slot 2 (Eliminated) -->
-                <rect x="60" y="155" width="300" height="58" rx="12" fill="#0B0622" stroke="rgba(255,255,255,0.24)" stroke-width="2" />
-                <text x="210" y="193" text-anchor="middle" fill="rgba(255,255,255,0.42)" font-family="BracketSans, sans-serif" font-size="24" font-weight="700">SE ÎNROȘEȘTE</text>
-                <!-- Advancing Slot -->
-                <rect x="520" y="96" width="340" height="68" rx="14" fill="#1C1442" stroke="#FFEB00" stroke-width="4" />
-                <text x="690" y="140" text-anchor="middle" fill="#FFEB00" font-family="BracketSans, sans-serif" font-size="29" font-weight="700">★ FACE KETCHUP ★</text>
-                <text x="986" y="140" fill="#00FAFF" font-family="RevGothicBold, sans-serif" font-size="28">SEMIFINALS</text>
-              </svg>
-              <div class="callout-badge gold b9-call-adv">WINNER CLIMBS THE BRACKET!</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== BEAT 10: CHAMPIONSHIP & READY TO PLAY HOLD ==================== -->
-        <section id="beat-10" class="beat" data-beat="10">
-          <div class="b10-wrap">
-            <!-- Part A: Champion Celebration -->
-            <div id="b10-champ" class="b10-champ">
-              <img class="b10-starburst" src="../assets/sprites/ui/starburst.webp" alt="" />
-              <div class="b10-crown-row">
-                <img class="b10-coin" src="../assets/sprites/ui/icon_0.webp" alt="" />
-                <span class="b10-kicker">TOURNAMENT CHAMPION</span>
-                <img class="b10-coin" src="../assets/sprites/ui/icon_7.webp" alt="" />
-              </div>
-              <div class="b10-podium-card">
-                <div class="b10-champ-av">
-                  <svg viewBox="0 0 128 128" aria-hidden="true">
-                    <rect width="128" height="128" fill="url(#selfieBg)" />
-                    <circle cx="64" cy="52" r="24" fill="#FFD1B3" />
-                    <path d="M40,48 C40,26 88,26 88,48 C84,36 74,34 64,34 C54,34 44,36 40,48 Z" fill="#1E1438" />
-                    <circle cx="55" cy="51" r="3.4" fill="#140826" />
-                    <circle cx="73" cy="51" r="3.4" fill="#140826" />
-                    <path d="M54,62 Q64,71 74,62" fill="none" stroke="#8C2D52" stroke-width="3.6" stroke-linecap="round" />
-                    <path d="M26,128 C28,94 46,84 64,84 C82,84 100,94 102,128 Z" fill="#00FAFF" />
-                    <path d="M52,85 L64,100 L76,85" fill="#12062E" />
-                  </svg>
-                </div>
-                <div class="b10-champ-info">
-                  <div class="b10-champ-name">ALEX · #1</div>
-                  <div class="b10-champ-ans">„FACE KETCHUP”</div>
-                  <div class="b10-champ-pts">$24,500</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Part B: Clean "READY TO PLAY?" Hold Lockup -->
-            <div id="b10-ready" class="b10-ready hidden">
-              <div class="b10-logo-lockup">
-                <img class="b10-wire" src="../assets/sprites/ui/logo_end.webp" alt="" />
-                <img class="b10-wordmark" src="../assets/sprites/ui/vip_banner.webp" alt="BRACKETEERING" />
-              </div>
-              <div class="b10-ready-headline">READY TO PLAY?</div>
-              <div class="b10-ready-sub">GRAB YOUR PHONES · LET THE BRACKET BEGIN!</div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <!-- Unobtrusive Auto-Hiding Presenter Control Dock -->
-      <nav id="presenter-dock" class="presenter-dock" aria-label="Presenter playback controls">
-        <div class="dock-left">
-          <button id="btn-prev" class="dock-btn" type="button" title="Previous Beat (←)">⏮</button>
-          <button id="btn-play" class="dock-btn primary" type="button" title="Play / Pause (Space)">⏸</button>
-          <button id="btn-next" class="dock-btn" type="button" title="Next Beat (→)">⏭</button>
-        </div>
-
-        <div class="dock-center">
-          <div id="beat-dots" class="beat-dots"></div>
-          <div class="dwell-track">
-            <div id="dwell-fill" class="dwell-fill"></div>
-          </div>
-        </div>
-
-        <div class="dock-right">
-          <button id="btn-mode" class="dock-pill" type="button" title="Toggle Auto / Manual Step (M)">AUTO</button>
-          <button id="btn-sfx" class="dock-pill on" type="button" title="Toggle SFX (S)">SFX ON</button>
-          <button id="btn-fs" class="dock-btn" type="button" title="Fullscreen (F)">⛶</button>
-          <button id="btn-hide" class="dock-btn" type="button" title="Hide Controls (H)">✕</button>
-        </div>
-      </nav>
-    </div>
+  <div class="stage-bg" aria-hidden="true">
+    <img class="nebula nebula-blue" src="/assets/sprites/ui/nebula_blue.webp" alt="" />
+    <img class="nebula nebula-pink" src="/assets/sprites/ui/nebula_pink.webp" alt="" />
+    <canvas id="tut-canvas"></canvas>
+    <div class="vignette"></div>
   </div>
 
-  <script type="module" src="./tutorial.js?v=20261201b"></script>
+  <div class="shell">
+    <!-- Top Tactile Broadcast Console Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-tag">BRACKETEERING</span>
+        <span class="brand-sub">GHID RAPID · 3-150 JUCĂTORI</span>
+      </div>
+      <div class="top-right">
+        <div id="chapter-readout" class="oled-pill">01 / 06 · INTRARE</div>
+        <button id="btn-auto" type="button" class="keycap sm active">AUTO: ON</button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Slide Deck -->
+    <main class="deck" id="deck" aria-live="polite">
+      <!-- 01: JOIN FLOW -->
+      <section class="slide active" data-title="INTRARE">
+        <div class="slide-grid">
+          <div class="copy-panel">
+            <div class="step-badge">PASUL 01 · INTRARE ÎN ARENĂ</div>
+            <h1>Scanează codul QR de pe ecranul mare</h1>
+            <p class="lead">Fiecare jucător intră direct din browserul telefonului, fără cont și fără aplicație. Introduci codul camerei de 4 litere și numele tău.</p>
+            <div class="fact-list">
+              <div class="fact-item">
+                <span class="fact-key">3-150</span>
+                <span class="fact-val">Jucători simultan pe Wi-Fi local sau tunel securizat</span>
+              </div>
+              <div class="fact-item">
+                <span class="fact-key">VIP</span>
+                <span class="fact-val">Primul jucător intrat primește butonul de Start în Lobby</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="visual-panel">
+            <div class="mock-device tv-mock">
+              <div class="mock-hdr">
+                <span>ECRAN MARE · LOBBY</span>
+                <span class="oled-val">CAMERĂ PLAY</span>
+              </div>
+              <div class="join-demo">
+                <div class="qr-well">
+                  <svg viewBox="0 0 29 29" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect width="29" height="29" fill="#ffffff" />
+                    <path fill="#090714" d="M2,2h7v7h-7zM3,3v5h5v-5zM4,4h3v3h-3zM20,2h7v7h-7zM21,3v5h5v-5zM22,4h3v3h-3zM2,20h7v7h-7zM3,21v5h5v-5zM4,22h3v3h-3zM11,2h2v1h-2zM15,2h1v3h-1zM17,3h2v2h-2zM11,5h3v1h-3zM10,7h2v2h-2zM14,7h4v1h-4zM2,11h3v1h-3zM6,10h2v3h-2zM10,11h5v2h-5zM17,11h2v3h-2zM21,11h2v1h-2zM24,11h3v2h-3zM3,14h2v2h-2zM7,14h3v2h-3zM12,14h2v3h-2zM15,15h3v2h-3zM20,14h3v3h-3zM25,15h2v2h-2zM2,17h4v1h-4zM8,17h2v2h-2zM11,18h3v2h-3zM16,18h2v2h-2zM19,19h2v2h-2zM22,19h5v1h-5zM11,21h2v3h-2zM14,21h3v2h-3zM18,22h2v3h-2zM21,22h3v2h-3zM25,21h2v3h-2zM11,25h4v2h-4zM16,25h2v2h-2zM20,25h4v2h-4zM25,25h2v2h-2z" />
+                  </svg>
+                </div>
+                <div class="phone-mini">
+                  <div class="mini-lbl">COD CAMERĂ</div>
+                  <div class="mini-oled gold">PLAY</div>
+                  <div class="mini-lbl">NUMELE TĂU</div>
+                  <div class="mini-oled">ALEX</div>
+                  <div class="mini-btn magenta">INTRĂ ÎN ARENĂ</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02: AVATAR & SELFIE -->
+      <section class="slide" data-title="AVATAR">
+        <div class="slide-grid">
+          <div class="copy-panel">
+            <div class="step-badge">PASUL 02 · LOBBY &amp; AVATAR</div>
+            <h1>Alege un robot sau fă un selfie</h1>
+            <p class="lead">Cât aștepți în Lobby, îți personalizezi avatarul care apare pe ecranul mare în dueluri, clasament și pe podium.</p>
+            <div class="fact-list">
+              <div class="fact-item">
+                <span class="fact-key">16</span>
+                <span class="fact-val">Roboți ilustrati gata de ales instant</span>
+              </div>
+              <div class="fact-item">
+                <span class="fact-key">SELFIE</span>
+                <span class="fact-val">Foto direct din camera telefonului, compresie automată locală</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="visual-panel">
+            <div class="mock-device phone-mock">
+              <div class="mock-hdr">
+                <span>TELEFON · LOBBY</span>
+                <span class="oled-val">BOT #04</span>
+              </div>
+              <div class="avatar-demo">
+                <div class="av-ring">
+                  <img src="/assets/sprites/avatars/avatar_3_sq.webp" alt="Robot avatar" />
+                </div>
+                <div class="av-strip">
+                  <img src="/assets/sprites/avatars/avatar_0_sq.webp" alt="" />
+                  <img src="/assets/sprites/avatars/avatar_1_sq.webp" alt="" />
+                  <img class="selected" src="/assets/sprites/avatars/avatar_3_sq.webp" alt="" />
+                  <img src="/assets/sprites/avatars/avatar_5_sq.webp" alt="" />
+                  <img src="/assets/sprites/avatars/avatar_7_sq.webp" alt="" />
+                </div>
+                <div class="mini-btn cyan">FĂ UN SELFIE</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03: STAGE 1 PODS -->
+      <section class="slide" data-title="ETAPA 1">
+        <div class="slide-grid">
+          <div class="copy-panel">
+            <div class="step-badge">PASUL 03 · ETAPA 1 (CALIFICĂRI)</div>
+            <h1>Grupe rapide și votare încrucișată</h1>
+            <p class="lead">Când sunt peste 32 de jucători, arena se împarte în grupe de 2-6 persoane. Scrii cel mai bun răspuns, apoi votezi răspunsurile altei grupe.</p>
+            <div class="fact-list">
+              <div class="fact-item">
+                <span class="fact-key">FĂRĂ AUTO-VOT</span>
+                <span class="fact-val">Fiecare grupă jurizează întotdeauna o altă grupă</span>
+              </div>
+              <div class="fact-item">
+                <span class="fact-key">UNIC</span>
+                <span class="fact-val">Răspunsurile identice sau prea apropiate sunt blocate automat</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="visual-panel">
+            <div class="mock-device tv-mock">
+              <div class="mock-hdr">
+                <span>ETAPA 1 · GRUPE ACTIVE</span>
+                <span class="oled-val">4 / 4 GATA</span>
+              </div>
+              <div class="pod-grid-demo">
+                <div class="pod-box done">
+                  <div class="pod-top"><span>GRUPA A</span><span>5 / 5</span></div>
+                  <div class="pod-q">Cel mai slab motiv să întârzii la ședință</div>
+                  <div class="pod-bar"><div class="pod-fill" style="width:100%"></div></div>
+                </div>
+                <div class="pod-box done">
+                  <div class="pod-top"><span>GRUPA B</span><span>5 / 5</span></div>
+                  <div class="pod-q">Ce nu vrei să auzi de la pilotul avionului</div>
+                  <div class="pod-bar"><div class="pod-fill" style="width:100%"></div></div>
+                </div>
+                <div class="pod-box">
+                  <div class="pod-top"><span>GRUPA C</span><span>4 / 5</span></div>
+                  <div class="pod-q">Un cadou groaznic pentru prima întâlnire</div>
+                  <div class="pod-bar"><div class="pod-fill" style="width:80%"></div></div>
+                </div>
+                <div class="pod-box done">
+                  <div class="pod-top"><span>GRUPA D</span><span>5 / 5</span></div>
+                  <div class="pod-q">Numele unui robot care face doar cafea proastă</div>
+                  <div class="pod-bar"><div class="pod-fill" style="width:100%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04: STAGE 2 & PREDICTION ZONE -->
+      <section class="slide" data-title="PARIURI">
+        <div class="slide-grid">
+          <div class="copy-panel">
+            <div class="step-badge">PASUL 04 · FINALA MARE &amp; PARIURI</div>
+            <h1>Pariază pe câștigător înainte de dueluri</h1>
+            <p class="lead">Finaliștii intră pe tabloul eliminatoriu de pe ecranul mare. Restul jucătorilor devin Public VIP: votează în fiecare duel și pariază pe favorit.</p>
+            <div class="fact-list">
+              <div class="fact-item">
+                <span class="fact-key">BONUS</span>
+                <span class="fact-val">Dacă răspunsul ales de tine câștigă bracket-ul, primești bani bonus</span>
+              </div>
+              <div class="fact-item">
+                <span class="fact-key">TWIST</span>
+                <span class="fact-val">Bracket-urile 2 și 3 schimbă întrebarea pe parcurs (Blind / Triple Blind)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="visual-panel">
+            <div class="mock-device pred-mock">
+              <div class="mock-hdr">
+                <span>ZONA DE PARIURI</span>
+                <span class="oled-val gold">+$1000 BONUS</span>
+              </div>
+              <img class="pred-img" src="/assets/sprites/ui/pred_table.webp" alt="Masa de pariuri" />
+              <div class="pred-choices">
+                <div class="pred-chip selected">Șaorma cu de toate</div>
+                <div class="pred-chip">Pisica pe tastatură</div>
+                <div class="pred-chip">Bateria la un procent</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05: VS BATTLE & OVERTIME -->
+      <section class="slide" data-title="DUEL VS">
+        <div class="slide-grid">
+          <div class="copy-panel">
+            <div class="step-badge">PASUL 05 · DUELUL LIVE &amp; PRELUNGIRI</div>
+            <h1>Votează roz sau cyan pe telefon</h1>
+            <p class="lead">Două răspunsuri se înfruntă direct. Când au votat toți jucătorii activi, se blochează automat în 3 secunde. La egalitate, urmează Prelungiri cu apăsări rapide.</p>
+            <div class="fact-list">
+              <div class="fact-item">
+                <span class="fact-key">LOCK 3S</span>
+                <span class="fact-val">Odată ce toată lumea a votat, duelul nu mai poate fi amânat</span>
+              </div>
+              <div class="fact-item">
+                <span class="fact-key">OVERTIME</span>
+                <span class="fact-val">La 50% / 50%, apeși rapid pe favorit timp de 10 secunde</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="visual-panel">
+            <div class="mock-device tv-mock">
+              <div class="mock-hdr">
+                <span>FINALA · DUEL LIVE</span>
+                <span class="oled-val">LOCK 3S</span>
+              </div>
+              <div class="vs-demo">
+                <div class="vs-side left">
+                  <div class="vs-ans">Șaorma cu de toate</div>
+                  <div class="vs-pct">64%</div>
+                </div>
+                <div class="vs-medallion">VS</div>
+                <div class="vs-side right">
+                  <div class="vs-ans">Pisica pe tastatură</div>
+                  <div class="vs-pct">36%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06: PODIUM & READY -->
+      <section class="slide" data-title="PODIUM">
+        <div class="slide-grid">
+          <div class="copy-panel">
+            <div class="step-badge">PASUL 06 · CLASAMENT &amp; CAMPION</div>
+            <h1>Câștigă dueluri, adună bani, urcă pe podium</h1>
+            <p class="lead">Fiecare rundă câștigată și fiecare pariu corect îți cresc scorul total. După toate bracket-urile, Top 3 urcă pe podiumul final.</p>
+            <div class="fact-list">
+              <div class="fact-item">
+                <span class="fact-key">RECONECTARE</span>
+                <span class="fact-val">Dacă reîncarci pagina pe telefon, revii automat cu același scor</span>
+              </div>
+              <div class="fact-item">
+                <span class="fact-key">GATA</span>
+                <span class="fact-val">Scanează codul QR de pe ecranul mare și intră în joc</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="visual-panel">
+            <div class="mock-device tv-mock">
+              <div class="mock-hdr">
+                <span>PODIUM FINAL</span>
+                <span class="oled-val gold">CAMPION</span>
+              </div>
+              <div class="podium-demo">
+                <div class="pod-card p2">
+                  <span class="pod-rank">#2</span>
+                  <img src="/assets/sprites/avatars/avatar_5_sq.webp" alt="" />
+                  <strong>ELENA</strong>
+                  <span class="pod-pts">$3400</span>
+                </div>
+                <div class="pod-card p1">
+                  <span class="pod-rank">#1</span>
+                  <img src="/assets/sprites/avatars/avatar_1_sq.webp" alt="" />
+                  <strong>ALEX</strong>
+                  <span class="pod-pts">$4950</span>
+                </div>
+                <div class="pod-card p3">
+                  <span class="pod-rank">#3</span>
+                  <img src="/assets/sprites/avatars/avatar_7_sq.webp" alt="" />
+                  <strong>RADU</strong>
+                  <span class="pod-pts">$2800</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tactile Transport Dock -->
+    <footer class="dock">
+      <button id="btn-prev" type="button" class="keycap">ÎNAPOI</button>
+      <div class="dock-center">
+        <div id="dots" class="dots" role="tablist" aria-label="Pași tutorial"></div>
+        <div class="prog-well">
+          <div id="prog-fill" class="prog-fill"></div>
+        </div>
+      </div>
+      <button id="btn-next" type="button" class="keycap primary">ÎNAINTE</button>
+    </footer>
+  </div>
+
+  <script type="module" src="/tutorial/tutorial.js?v=20261213"></script>
 </body>
 </html>
