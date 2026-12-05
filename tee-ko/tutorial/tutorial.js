@@ -229,8 +229,27 @@ function triggerWipe() {
   wipeFx.classList.add("active");
 }
 
-// Leaving the title card: the TEE shirt is torn in two along a jagged seam, over the next beat.
-const RIP_SEAM = [[52, 0], [47, 9], [55, 19], [45, 30], [54, 41], [46, 53], [55, 64], [47, 76], [53, 88], [49, 100]];
+// Leaving the title card: the TEE shirt becomes the same 4-piece katana-sliced shirt as a battle K.O.
+// (assets/shirts/shirtSliced*.svg), one cut at a time; then the pieces fly off and the next beat shows.
+// Shirt units: the intact and sliced SVGs share one coordinate space; these are their viewBoxes.
+const INTACT_VB = [-191.9, -191, 418.05, 390.2];
+const SLICED_VB = [-197.1, -174.4, 446.45, 402.2];
+// Each cut: when, the blade line (shirt units), what is still whole afterwards (clip polygon, shirt units)
+const CUTS = [
+  { at: 0, line: [[-60, -205], [160, 40]], whole: [[-192, -191], [-40, -191], [140, 20], [226, 20], [226, 199], [-192, 199]] },
+  { at: 380, line: [[-215, 20], [250, 20]], whole: [[-192, 20], [226, 20], [226, 199], [-192, 199]] },
+  { at: 760, line: [[-215, -5], [175, 218]], whole: null },
+];
+// Pieces of the sliced asset: the cut that frees it, its clip (% of the sliced SVG box),
+// how far the cut pushed it from where it sat on the intact shirt, and where it flies (units, deg)
+const PIECES = [
+  { cut: 1, clip: "0 0, 37.4% 0, 77.7% 47.1%, 77.7% 48.8%, 0 48.8%", d: [-10, -12], fly: [-620, -260, -40] },
+  { cut: 0, clip: "37.4% 0, 100% 0, 100% 55.8%, 77.7% 55.8%, 77.7% 47.1%", d: [26, 0], fly: [640, -300, 46] },
+  { cut: 2, clip: "0 48.8%, 77.7% 48.8%, 77.7% 100%, 0 50.7%", d: [6, 8], fly: [560, 420, 28] },
+  { cut: 2, clip: "0 50.7%, 77.7% 100%, 0 100%", d: [-8, 45], fly: [-560, 460, -34], noText: true },
+];
+const FLY_AT = 1150;
+const RIP_MS = FLY_AT + 600;
 function ripTitleShirt() {
   const shirt = sceneRoot.querySelector(".hero-shirt-emblem");
   if (!shirt || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -241,37 +260,105 @@ function ripTitleShirt() {
   const k = root.width / 1920;
   const cx = (r.left + r.width / 2 - root.left) / k;
   const cy = (r.top + r.height / 2 - root.top) / k;
+  const w = shirt.offsetWidth;
+  const h = shirt.offsetHeight;
+  const u = w / INTACT_VB[2]; // px per shirt unit
+  const px = ([x, y]) => [(x - INTACT_VB[0]) * u, (y - INTACT_VB[1]) * u];
+  const poly = (pts) => `polygon(${pts.map((p) => px(p).map((v) => `${v}px`).join(" ")).join(", ")})`;
+
   const layer = document.createElement("div");
   layer.className = "scene-root rip-layer";
   layer.style.transform = sceneRoot.style.transform;
-  const seam = RIP_SEAM.map(([x, y]) => `${x}% ${y}%`).join(", ");
-  const back = [...RIP_SEAM].reverse().map(([x, y]) => `${x}% ${y}%`).join(", ");
-  for (const side of ["left", "right"]) {
-    const half = shirt.cloneNode(true);
-    half.removeAttribute("id");
-    half.classList.add("rip-half", side);
-    half.style.left = `${cx - shirt.offsetWidth / 2}px`;
-    half.style.top = `${cy - shirt.offsetHeight / 2}px`;
-    half.style.clipPath = side === "left" ? `polygon(0 0, ${seam}, 0 100%)` : `polygon(100% 0, 100% 100%, ${back})`;
-    layer.appendChild(half);
-  }
-  for (let i = 0; i < 9; i++) {
-    const bit = document.createElement("div");
-    bit.className = "rip-scrap";
-    const a = (i / 9) * Math.PI * 2 + 0.4;
-    bit.style.cssText = `left:${cx}px;top:${cy - 120 + i * 30}px;--dx:${Math.cos(a) * 520}px;--dy:${Math.sin(a) * 380 + 160}px;--r:${(i % 2 ? 1 : -1) * (240 + i * 50)}deg;--s:${0.6 + (i % 3) * 0.35};animation-delay:${0.32 + (i % 4) * 0.02}s`;
-    layer.appendChild(bit);
-  }
-  const pow = document.createElement("div");
-  pow.className = "rip-pow";
-  pow.textContent = "RIIIP!";
-  pow.style.left = `${cx}px`;
-  pow.style.top = `${cy}px`;
-  layer.appendChild(pow);
+  // The rig takes the emblem's place and tilt; everything inside is in unrotated shirt pixels
+  const rig = document.createElement("div");
+  rig.className = "cut-rig";
+  Object.assign(rig.style, { left: `${cx - w / 2}px`, top: `${cy - h / 2}px`, width: `${w}px`, height: `${h}px` });
+  rig.style.transform = getComputedStyle(shirt).transform.replace("none", "");
+  layer.appendChild(rig);
+
+  const whole = shirt.cloneNode(true);
+  whole.removeAttribute("id");
+  whole.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+  whole.classList.add("cut-whole");
+  rig.appendChild(whole);
+
+  const tee = shirt.querySelector(".hero-shirt-tee");
+  const pieces = PIECES.map((pc) => {
+    const el = document.createElement("div");
+    el.className = "cut-piece";
+    Object.assign(el.style, {
+      left: `${(SLICED_VB[0] - INTACT_VB[0]) * u}px`,
+      top: `${(SLICED_VB[1] - INTACT_VB[1]) * u}px`,
+      width: `${SLICED_VB[2] * u}px`,
+      height: `${SLICED_VB[3] * u}px`,
+      clipPath: `polygon(${pc.clip})`,
+      visibility: "hidden",
+    });
+    const fabric = document.createElement("div");
+    el.appendChild(fabric);
+    renderShirt(fabric, { bg: "#0B1220", s: [] }, { assetBase: "./assets", showSlogan: false, showShadow: false, sliced: true });
+    // The TEE lettering rides on its piece: placed where it sat on the intact shirt, plus the piece's push
+    const text = document.createElement("div");
+    text.className = "cut-text";
+    Object.assign(text.style, {
+      left: `${(INTACT_VB[0] - SLICED_VB[0] + pc.d[0]) * u}px`,
+      top: `${(INTACT_VB[1] - SLICED_VB[1] + pc.d[1]) * u}px`,
+      width: `${w}px`,
+      height: `${h}px`,
+    });
+    if (tee && !pc.noText) text.appendChild(tee.cloneNode(true));
+    el.appendChild(text);
+    rig.appendChild(el);
+    return el;
+  });
+
+  CUTS.forEach((cut, i) => {
+    const [[x1, y1], [x2, y2]] = cut.line.map(px);
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    const blade = document.createElement("div");
+    blade.className = "katana-slash cut-blade";
+    Object.assign(blade.style, { left: `${x1}px`, top: `${y1 - 9}px`, width: `${L}px` });
+    const rot = `rotate(${Math.atan2(y2 - y1, x2 - x1)}rad)`;
+    blade.animate(
+      [
+        { transform: `${rot} scaleX(0)`, opacity: 1 },
+        { transform: `${rot} scaleX(1.05)`, opacity: 1, offset: 0.45 },
+        { transform: `${rot} scaleX(1)`, opacity: 0 },
+      ],
+      { duration: 480, delay: cut.at, fill: "both", easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+    );
+    rig.appendChild(blade);
+    setTimeout(() => {
+      // The blade has crossed: the freed pieces swap in for the intact shirt and spring to their K.O. spots
+      if (cut.whole) whole.style.clipPath = poly(cut.whole);
+      else whole.style.visibility = "hidden";
+      PIECES.forEach((pc, j) => {
+        if (pc.cut !== i) return;
+        const el = pieces[j];
+        el.style.visibility = "visible";
+        el.animate(
+          [{ transform: `translate(${-pc.d[0] * u}px, ${-pc.d[1] * u}px)` }, { transform: "translate(0, 0)" }],
+          { duration: 260, easing: "cubic-bezier(0.22, 1.4, 0.36, 1)" }
+        );
+      });
+      sfx.play("shirtSlice", { gain: 0.9 });
+      triggerFlashAndShake();
+    }, cut.at + 90);
+  });
+
+  // Plain timers: the tear runs to the end even if the tutorial is paused, like the beat switch it leads to
+  setTimeout(() => {
+    PIECES.forEach((pc, j) =>
+      pieces[j].animate(
+        [{ transform: "none" }, { transform: `translate(${pc.fly[0] * u}px, ${pc.fly[1] * u}px) rotate(${pc.fly[2]}deg)` }],
+        { duration: RIP_MS - FLY_AT, easing: "cubic-bezier(0.4, 0, 0.9, 0.45)", fill: "forwards" }
+      )
+    );
+  }, FLY_AT);
+
   sceneRoot.after(layer);
   shirt.style.visibility = "hidden";
-  sfx.play("shirtSlice", { gain: 0.9 });
-  setTimeout(() => layer.remove(), 1500);
+  setTimeout(() => layer.remove(), RIP_MS + 200);
   return true;
 }
 
@@ -661,8 +748,7 @@ function updateBarUi() {
   });
 }
 
-// Leaving the title card: tear the shirt first, show the next beat once the halves are off screen.
-const RIP_MS = 1150;
+// Leaving the title card: cut the shirt first, show the next beat once the pieces are off screen.
 let ripTimer = null;
 function goToBeat(idx, withWipe = true) {
   idx = Math.max(0, Math.min(BEATS.length - 1, idx));

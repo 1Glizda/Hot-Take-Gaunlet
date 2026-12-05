@@ -23,7 +23,7 @@ function frame(cls, src, w, h) {
 const screen = frame("real-screen", "/screen?demo=1", SCREEN_W, SCREEN_H);
 const phone = frame("real-phone", "/play?demo=1", PHONE_W, PHONE_H - STATUS_H);
 phone.wrap.insertAdjacentHTML("afterbegin", `
-  <div class="ios-status"><span class="ios-time">9:41</span><span class="ios-island"></span><span class="ios-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div>`);
+  <div class="ios-status"><span class="ios-time">9:41</span><span class="ios-island"></span><span class="ios-icons"><svg class="sig" viewBox="0 0 18 12"><rect x="0" y="7.5" width="3.2" height="4.5" rx="1"/><rect x="4.9" y="5.2" width="3.2" height="6.8" rx="1"/><rect x="9.8" y="2.8" width="3.2" height="9.2" rx="1"/><rect x="14.7" y="0" width="3.2" height="12" rx="1"/></svg><svg class="wifi" viewBox="0 0 16 12"><path d="M8 11.6 5.5 9.1a3.5 3.5 0 0 1 5 0z"/><path d="M3.4 7a6.5 6.5 0 0 1 9.2 0l-1.5 1.5a4.4 4.4 0 0 0-6.2 0z"/><path d="M1.1 4.7a9.7 9.7 0 0 1 13.8 0l-1.5 1.5a7.6 7.6 0 0 0-10.8 0z"/></svg><svg class="bat" viewBox="0 0 27 13"><rect x="0.6" y="0.6" width="23" height="11.8" rx="3.6" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.1"/><rect x="2.3" y="2.3" width="19.6" height="8.4" rx="2"/><path d="M25 4.3v4.4a2.3 2.3 0 0 0 0-4.4z" fill-opacity="0.4"/></svg></span></div>`);
 phone.wrap.insertAdjacentHTML("beforeend", `<div class="tap-layer"></div>`);
 
 /** The tutorial's iOS camera (selfieCamHtml) is mounted into the phone overlay by the caller. */

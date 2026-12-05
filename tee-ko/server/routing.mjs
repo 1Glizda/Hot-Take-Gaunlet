@@ -108,7 +108,7 @@ export function dealStage2Hands({
     hands.set(pid, { drawingIds: [], sloganIds: [] });
   }
   const n = playerIds.length;
-  if (n === 0) return hands;
+  if (n === 0) return { hands, fallbackDrawings: [], fallbackSlogans: [] };
 
   // Helper to deal an item pool around shuffled rings without self-dealing
   function dealPool(pool, handSize, ownerKey, targetField) {

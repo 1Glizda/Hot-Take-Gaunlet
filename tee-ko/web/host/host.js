@@ -96,7 +96,7 @@ function renderPlayerList(st) {
         ${p.role === "audience" ? `<span class="pill-tag aud">AUD</span>` : ""}
       </div>
       <div style="display:flex;gap:5px;">
-        ${!p.isVIP ? `<button type="button" class="btn gold sm" data-vip="${p.id}">VIP</button>` : ""}
+        ${!p.isVIP ? `<button type="button" class="btn gold sm" data-vip="${p.id}">Make VIP</button>` : ""}
         <button type="button" class="btn secondary sm" data-ren="${p.id}">Rename</button>
         <button type="button" class="btn red sm" data-kick="${p.id}">Kick</button>
       </div>

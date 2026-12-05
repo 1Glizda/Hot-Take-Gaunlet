@@ -1,5 +1,5 @@
 /**
- * 60fps Animated Dojo Island Atmosphere (Sakura Petals, Snowflakes, Arena Embers & Sunbeams)
+ * 60fps Animated Dojo Island Atmosphere (Sakura Petals, Snowflakes, Arena Embers)
  * Shared by Tee K.O. /screen and /tutorial/ (zero external deps, respects prefers-reduced-motion)
  */
 export function mountDojoFx(canvas) {
@@ -81,50 +81,9 @@ export function mountDojoFx(canvas) {
     ctx.clearRect(0, 0, W, H);
     if (mood === "none") return;
 
-    // 1. ARENA ONLY: Rotating martial-arts sunburst speed-rays
-    if (mood === "arena") {
-      ctx.save();
-      const cx = W * 0.5;
-      const cy = H * 0.5;
-      const maxR = Math.hypot(W, H) * 0.72;
-      const rayCount = 16;
-      const baseAngle = reduced ? 0 : t * 0.14;
-      ctx.translate(cx, cy);
-      ctx.rotate(baseAngle);
-      ctx.fillStyle = "rgba(243, 41, 56, 0.12)";
-      const step = (Math.PI * 2) / rayCount;
-      for (let i = 0; i < rayCount; i++) {
-        const a0 = i * step;
-        const a1 = a0 + step * 0.4;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, maxR, a0, a1);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-    } else if (mood === "sakura" || mood === "island") {
-      // 2. SAKURA / ISLAND: Soft swaying warm sunbeams
-      ctx.save();
-      const swayA = reduced ? 0.28 : 0.24 + Math.sin(t * 0.26) * 0.09;
-      const swayB = reduced ? 0.72 : 0.76 + Math.cos(t * 0.22) * 0.09;
-      const drawShaft = (ox, tx, col) => {
-        const g = ctx.createLinearGradient(ox, 0, tx, H);
-        g.addColorStop(0, col);
-        g.addColorStop(1, "rgba(11, 18, 32, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(ox - W * 0.04, 0);
-        ctx.lineTo(ox + W * 0.08, 0);
-        ctx.lineTo(tx + W * 0.14, H);
-        ctx.lineTo(tx - W * 0.14, H);
-        ctx.closePath();
-        ctx.fill();
-      };
-      drawShaft(W * 0.16, W * swayA, "rgba(255, 210, 63, 0.075)");
-      drawShaft(W * 0.84, W * swayB, "rgba(255, 224, 236, 0.06)");
-      ctx.restore();
-    } else if (mood === "snow") {
+    // Arena: no full-screen rays here; each fighter has its own (.fighter-rays on /screen)
+    // No sunbeams in sakura/island: the pale shafts read as stray white smears on the TV
+    if (mood === "snow") {
       // 3. SNOW DOJO: Crisp diagonal icy wind streaks
       ctx.save();
       ctx.strokeStyle = "rgba(143, 248, 255, 0.09)";

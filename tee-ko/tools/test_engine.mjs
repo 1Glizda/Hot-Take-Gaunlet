@@ -118,18 +118,30 @@ assert.equal(rej.ok, true);
 assert.equal(engine.players.get(joined[10].playerId).connected, true);
 
 // Start -> Stage 1
+// Nobody is VIP until the host picks one; until then only the host can start
+assert.equal(engine.vipPlayerId, null);
+assert.equal(engine.startGame(joined[0].playerId, false).ok, false);
+assert.equal(engine.transferVip(joined[0].playerId).ok, true);
 assert.equal(engine.startGame(joined[0].playerId, false).ok, true);
 assert.equal(engine.phase, "Stage1_Intro");
 engine.skipPhase();
 assert.equal(engine.phase, "Stage1_CreateShirt");
 
-for (const j of joined) {
+{
+  // Blank shirt (no base template) is allowed in Stage 1, but not empty and not an undealt template
+  const j = joined[0];
+  const pv = engine.getPlayerView(j.playerId);
+  const undealt = [0, 1, 2, 3].find((t) => !pv.dealtTemplates.includes(t));
+  assert.equal(engine.submitStage1Shirt(j.playerId, { bg: "#1a335c", baseId: null, s: [], sloganId: pv.dealtSlogans[0].id }).ok, false);
+  assert.equal(engine.submitStage1Shirt(j.playerId, { bg: "#1a335c", baseId: undealt, s: [[1, 8, 20, 20, 120, 140]], sloganId: pv.dealtSlogans[0].id }).ok, false);
+}
+for (const [i, j] of joined.entries()) {
   const pv = engine.getPlayerView(j.playerId);
   assert.equal(pv.dealtTemplates.length, 3);
   assert.equal(pv.dealtSlogans.length, 5);
   const sub = engine.submitStage1Shirt(j.playerId, {
     bg: "#1a335c",
-    baseId: pv.dealtTemplates[0],
+    baseId: i % 2 ? pv.dealtTemplates[0] : null,
     s: [[1, 8, 20, 20, 120, 140, 220, 100]],
     sloganId: pv.dealtSlogans[0].id,
   });

@@ -182,61 +182,22 @@ html, body {
   opacity: 0;
   background: radial-gradient(circle, rgba(255, 210, 63, 0.92), rgba(11, 18, 32, 0.96));
 }
-/* Title shirt tear (ripTitleShirt in tutorial.js): sits above the wipe */
+/* Title shirt cut into the 4-piece K.O. shirt (ripTitleShirt in tutorial.js): above the wipe; motion set from JS */
 .rip-layer { z-index: 41; pointer-events: none; }
-.rip-layer .rip-half {
+.rip-layer .cut-rig {
   position: absolute;
+  filter: drop-shadow(0 24px 36px rgba(0, 0, 0, 0.55));
+}
+.rip-layer .cut-whole {
+  position: absolute;
+  inset: 0;
   margin: 0;
-  animation: ripTugL 1.15s cubic-bezier(0.5, 0, 0.75, 0) both;
+  transform: none;
+  filter: none;
 }
-.rip-layer .rip-half.right { animation-name: ripTugR; }
-@keyframes ripTugL {
-  0% { transform: rotate(-9deg); }
-  8% { transform: translateX(-10px) rotate(-11deg) scaleX(1.03); }
-  16% { transform: translateX(4px) rotate(-8deg); }
-  24% { transform: translateX(-16px) rotate(-12deg) scaleX(1.04); }
-  30% { transform: translateX(-40px) translateY(6px) rotate(-16deg); opacity: 1; }
-  100% { transform: translate(-1400px, 760px) rotate(-70deg); opacity: 0.9; }
-}
-@keyframes ripTugR {
-  0% { transform: rotate(-9deg); }
-  8% { transform: translateX(10px) rotate(-7deg) scaleX(1.03); }
-  16% { transform: translateX(-4px) rotate(-10deg); }
-  24% { transform: translateX(16px) rotate(-6deg) scaleX(1.04); }
-  30% { transform: translateX(40px) translateY(-6px) rotate(0deg); opacity: 1; }
-  100% { transform: translate(1500px, 640px) rotate(56deg); opacity: 0.9; }
-}
-.rip-scrap {
-  position: absolute;
-  width: 34px;
-  height: 22px;
-  background: #0b1220;
-  border: 3px solid #000;
-  clip-path: polygon(0 20%, 30% 0, 60% 25%, 100% 5%, 85% 60%, 100% 100%, 45% 80%, 10% 100%);
-  opacity: 0;
-  animation: ripScrap 0.9s cubic-bezier(0.2, 0.7, 0.4, 1) both;
-}
-@keyframes ripScrap {
-  0% { transform: translate(-50%, -50%) scale(var(--s)); opacity: 1; }
-  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(var(--s)); opacity: 0; }
-}
-.rip-pow {
-  position: absolute;
-  font-family: var(--font-display);
-  font-size: 150px;
-  line-height: 1;
-  color: var(--sunburst-gold);
-  -webkit-text-stroke: 10px #0b1220;
-  paint-order: stroke fill;
-  text-shadow: 10px 12px 0 #0b1220;
-  animation: ripPow 0.85s 0.3s cubic-bezier(0.22, 1.5, 0.36, 1) both;
-}
-@keyframes ripPow {
-  0% { transform: translate(-50%, -50%) scale(0) rotate(-20deg); opacity: 1; }
-  35% { transform: translate(-50%, -50%) scale(1.1) rotate(-8deg); opacity: 1; }
-  75% { transform: translate(-50%, -50%) scale(1) rotate(-6deg); opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(1.3) rotate(-6deg); opacity: 0; }
-}
+.rip-layer .cut-piece,
+.rip-layer .cut-text { position: absolute; }
+.rip-layer .cut-blade { animation: none; transform-origin: 0 50%; z-index: 2; }
 
 .wipe-fx.active {
   animation: wipeOut 0.42s ease-out;
@@ -633,7 +594,7 @@ html, body {
 .phone-frame {
   width: 392px;
   height: 760px;
-  border-radius: 52px;
+  border-radius: 40px;
   background: radial-gradient(circle at 50% 0%, #1d2b48 0%, var(--dojo-night) 76%);
   border: 10px solid #121826;
   box-shadow:
@@ -1509,9 +1470,12 @@ html, body {
   border-radius: 0 0 14px 14px; background: #121826; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
 }
 .real-phone-col { position: relative; }
-.real-phone-bezel { height: 690px; aspect-ratio: auto; width: calc((690px - 20px) * 390 / 844 + 20px); border-width: 10px; border-radius: 52px; }
+.real-phone-bezel { height: 690px; aspect-ratio: auto; width: calc((690px - 20px) * 390 / 844 + 20px); border-width: 10px; border-radius: 40px; }
+/* Same phone as the Bracketeering tutorial: black glass bezel inside a thin titanium rim */
+.real-phone-bezel, .phone-frame { border-color: #050506; box-shadow: 0 0 0 2px #4a4a52, 0 0 0 3.5px #18181c, 0 30px 60px rgba(0, 0, 0, 0.75); }
+.real-phone-bezel { background: #050506; }
 .real-slot { position: absolute; inset: 0; border-radius: 10px; }
-.real-phone-bezel .real-slot { border-radius: 42px; }
+.real-phone-bezel .real-slot { border-radius: 30px; }
 .real-label {
   position: absolute; z-index: 2; top: -46px; left: 0;
   padding: 6px 14px; border-radius: 10px; background: var(--sunburst-gold); color: var(--dojo-night);
@@ -1525,18 +1489,21 @@ html, body {
 .real-frame.on { opacity: 1; }
 .real-frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--dojo-night); }
 .real-screen { border-radius: 10px; }
-.real-phone { border-radius: 42px; background: var(--dojo-night); }
+.real-phone { border-radius: 30px; background: var(--dojo-night); }
+/* iPhone status bar: time centred in the left ear, signal / Wi-Fi / battery in the right ear,
+   both on the Dynamic Island's centre line (iPhone 15 proportions, in points x --k) */
 .ios-status {
   position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: calc(47px * var(--k, 1));
-  display: flex; align-items: center; justify-content: space-between; padding: 0 calc(30px * var(--k, 1));
-  background: var(--dojo-night); color: #fff; font: 600 calc(15px * var(--k, 1)) / 1 -apple-system, "SF Pro Text", system-ui, sans-serif;
+  display: grid; grid-template-columns: 1fr calc(126px * var(--k, 1)) 1fr; align-items: center;
+  padding-top: calc(10px * var(--k, 1));
+  background: var(--dojo-night); color: #fff; font: 600 calc(17px * var(--k, 1)) / 1 -apple-system, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  letter-spacing: -0.01em;
 }
-.ios-island { position: absolute; left: 50%; top: calc(11px * var(--k, 1)); translate: -50% 0; width: calc(120px * var(--k, 1)); height: calc(34px * var(--k, 1)); border-radius: 999px; background: #000; }
-.ios-icons { display: flex; gap: calc(5px * var(--k, 1)); align-items: center; }
-.ios-icons i { display: block; height: calc(10px * var(--k, 1)); background: #fff; border-radius: 2px; }
-.ios-icons .sig { width: calc(16px * var(--k, 1)); clip-path: polygon(0 100%, 100% 0, 100% 100%); }
-.ios-icons .wifi { width: calc(14px * var(--k, 1)); border-radius: 50% 50% 0 0; clip-path: polygon(50% 100%, 0 20%, 100% 20%); }
-.ios-icons .bat { width: calc(24px * var(--k, 1)); border-radius: 3px; box-shadow: inset 0 0 0 1.5px #fff; background: linear-gradient(90deg, #fff 70%, transparent 70%); }
+.ios-time { grid-column: 1; justify-self: center; padding-left: calc(8px * var(--k, 1)); }
+.ios-island { position: absolute; left: 50%; top: calc(11px * var(--k, 1)); translate: -50% 0; width: calc(126px * var(--k, 1)); height: calc(36px * var(--k, 1)); border-radius: 999px; background: #000; }
+.ios-icons { grid-column: 3; justify-self: center; display: flex; gap: calc(6px * var(--k, 1)); align-items: center; padding-right: calc(8px * var(--k, 1)); }
+.ios-icons svg { display: block; height: calc(12px * var(--k, 1)); width: auto; fill: currentColor; }
+.ios-icons .bat { height: calc(13px * var(--k, 1)); }
 .real-phone::after { /* home indicator */
   content: ""; position: absolute; z-index: 3; left: 50%; bottom: calc(8px * var(--k, 1)); translate: -50% 0;
   width: calc(134px * var(--k, 1)); height: calc(5px * var(--k, 1)); border-radius: 5px; background: rgba(255, 255, 255, 0.8);

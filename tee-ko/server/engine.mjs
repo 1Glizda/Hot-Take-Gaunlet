@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { createRng, dealStage2Hands, partitionGroups, routeCrossGroupBallots, shuffle } from "./routing.mjs";
+import { newReactionBudget, takeReaction } from "./reaction-limit.mjs";
 
 export const MAX_DRAWING_BYTES = 20480; // 20 KB strict cap
 export const MAX_STROKE_POINTS = 1800;
@@ -109,7 +110,7 @@ export class TeeKoEngine {
     this.pauseRemainingMs = 0;
     this._timerHandle = null;
     this._earlyTimerHandle = null;
-    this._lastReactionAt = new Map();
+    this._reactionBudgets = new Map(); // playerId -> reaction budget (kept across games on purpose)
 
     this.settings = {
       stage1GroupSize: 5,
@@ -218,12 +219,11 @@ export class TeeKoEngine {
       avatarHash: null,
       accentColor: chosenChar.controllerColor || "#5E9EF0",
       connected: true,
-      isVIP: this.vipPlayerId === null,
+      isVIP: false, // the host picks the VIP from /host
       role: lateJoinAudience ? "audience" : "active",
       points: 0,
       stats: { gamesWon: 0, roundsWon: 0, streaksWon: 0, shirtalities: 0 },
     };
-    if (this.vipPlayerId === null) this.vipPlayerId = playerId;
 
     this.players.set(playerId, player);
     this.playerOrder.push(playerId);
@@ -361,11 +361,7 @@ export class TeeKoEngine {
     if (!p) return { ok: false, error: "Player not found" };
     this.players.delete(playerId);
     this.playerOrder = this.playerOrder.filter((id) => id !== playerId);
-    if (this.vipPlayerId === playerId) {
-      const nextVip = this.playerOrder.find((id) => this.players.has(id)) || null;
-      this.vipPlayerId = nextVip;
-      if (nextVip) this.players.get(nextVip).isVIP = true;
-    }
+    if (this.vipPlayerId === playerId) this.vipPlayerId = null; // host picks a new one
     this.onChange({ checkpoint: true });
     return { ok: true };
   }
@@ -395,12 +391,11 @@ export class TeeKoEngine {
     if (!ALLOWED.includes(emoji)) return { ok: false, error: "Invalid reaction" };
     const p = this.players.get(playerId);
     if (!p) return { ok: false, error: "Not joined" };
-    const now = Date.now();
-    const last = this._lastReactionAt.get(playerId) || 0;
-    if (now - last < 750) return { ok: false, error: "Slow down" };
-    this._lastReactionAt.set(playerId, now);
+    if (!this._reactionBudgets.has(playerId)) this._reactionBudgets.set(playerId, newReactionBudget());
+    const budget = takeReaction(this._reactionBudgets.get(playerId), Date.now());
+    if (!budget.ok) return { ok: false, error: "Reactions cooling down", budget };
     this.onCue({ type: "reaction", emoji, senderName: p.name });
-    return { ok: true };
+    return { ok: true, budget };
   }
 
   _resumeCurrentPhaseTimer(ms) {
@@ -511,8 +506,9 @@ export class TeeKoEngine {
     const dealtS = this.stage1.dealtSlogans.get(playerId) || [];
     const val = validateDrawingPayload(payload, this.baseTemplates.length);
     if (!val.ok) return val;
-    if (val.drawing.baseId === null || !dealtT.includes(val.drawing.baseId)) {
-      return { ok: false, error: "Must draw over one of your dealt base templates" };
+    // null baseId = drawn from scratch on a blank shirt (validateDrawingPayload rejects it empty)
+    if (val.drawing.baseId !== null && !dealtT.includes(val.drawing.baseId)) {
+      return { ok: false, error: "Pick one of your dealt base templates or a blank shirt" };
     }
     const sloganId = Number(payload.sloganId);
     if (!Number.isInteger(sloganId) || !dealtS.includes(sloganId)) {

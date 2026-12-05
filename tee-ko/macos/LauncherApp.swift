@@ -1,8 +1,17 @@
 import Cocoa
+import CoreText
 import WebKit
 
 let FALLBACK_PROJECT_ROOT = "__PROJECT_ROOT__"
 let DEFAULT_PORT = 3001
+
+/// Label cell that centres its text vertically (plain NSTextField draws it at the top of a tall frame)
+final class CenteredTextCell: NSTextFieldCell {
+    override func drawingRect(forBounds rect: NSRect) -> NSRect {
+        let h = cellSize(forBounds: rect).height
+        return NSRect(x: rect.minX, y: rect.minY + (rect.height - h) / 2, width: rect.width, height: h)
+    }
+}
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: NSWindow!
@@ -83,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let gameItem = NSMenuItem()
         mainMenu.addItem(gameItem)
         let gameMenu = NSMenu(title: "Game")
-        gameMenu.addItem(withTitle: "Open Big Screen (TV)", action: #selector(openBigScreen), keyEquivalent: "b")
+        gameMenu.addItem(withTitle: "BIG SCREEN (TV)", action: #selector(openBigScreen), keyEquivalent: "b")
         gameMenu.addItem(withTitle: "Open 1080p Tutorial", action: #selector(openTutorial), keyEquivalent: "u")
         gameMenu.addItem(withTitle: "Open Mobile Controller", action: #selector(openPlayerTest), keyEquivalent: "p")
         gameMenu.addItem(withTitle: "Copy Join URL", action: #selector(copyJoinUrl), keyEquivalent: "l")
@@ -118,6 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.center()
         window.delegate = self
         window.appearance = NSAppearance(named: .darkAqua)
+        window.titlebarAppearsTransparent = true // title bar takes the window colour
         window.backgroundColor = NSColor(calibratedRed: 0.043, green: 0.071, blue: 0.125, alpha: 1.0) // #0B1220
 
         let root = NSView(frame: frame)
@@ -145,25 +155,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         statusLabel = makeLabel("STARTING…", size: 12, bold: true, color: NSColor(calibratedRed: 1.0, green: 0.824, blue: 0.247, alpha: 1.0))
 
-        roomLabel = makeLabel("ROOM ----", size: 14, bold: true, color: .white)
-        roomLabel.wantsLayer = true
-        roomLabel.layer?.backgroundColor = NSColor(calibratedRed: 0.953, green: 0.161, blue: 0.220, alpha: 1.0).cgColor // #F32938
-        roomLabel.layer?.cornerRadius = 6
+        roomLabel = NSTextField(labelWithString: "")
+        roomLabel.cell = CenteredTextCell(textCell: "ROOM ----")
+        roomLabel.isBordered = false
+        roomLabel.isEditable = false
+        roomLabel.drawsBackground = false
+        roomLabel.font = displayFont(19)
+        roomLabel.textColor = NSColor(calibratedRed: 1.000, green: 0.824, blue: 0.247, alpha: 1.0)
         roomLabel.alignment = .center
+        roomLabel.translatesAutoresizingMaskIntoConstraints = false
+        roomLabel.wantsLayer = true
+        roomLabel.layer?.backgroundColor = NSColor(calibratedRed: 0.027, green: 0.047, blue: 0.086, alpha: 1.0).cgColor
+        roomLabel.layer?.cornerRadius = 8
+        roomLabel.layer?.borderWidth = 1
+        roomLabel.layer?.borderColor = NSColor(white: 1, alpha: 0.12).cgColor
 
+        statusLabel.font = displayFont(16)
         urlButton = NSButton(title: "Starting Tee K.O. server…", target: self, action: #selector(copyJoinUrl))
         urlButton.bezelStyle = .inline
         urlButton.isBordered = false
         urlButton.contentTintColor = NSColor(calibratedRed: 0.561, green: 0.973, blue: 1.0, alpha: 1.0) // #8FF8FF
         urlButton.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .medium)
+        urlButton.toolTip = "Click to copy the join link"
+        urlButton.lineBreakMode = .byTruncatingMiddle // shrinks instead of running into the buttons
+        urlButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         urlButton.translatesAutoresizingMaskIntoConstraints = false
 
-        modeToggleBtn = makeActionButton("LAN Mode", accent: NSColor(calibratedRed: 0.10, green: 0.42, blue: 0.45, alpha: 1.0), action: #selector(toggleHostingMode))
-        let bigScreenBtn = makeActionButton("Open Big Screen (TV)", accent: NSColor(calibratedRed: 0.953, green: 0.161, blue: 0.220, alpha: 1.0), action: #selector(openBigScreen))
-        let tutorialBtn = makeActionButton("Tutorial", accent: NSColor(calibratedRed: 0.13, green: 0.65, blue: 0.70, alpha: 1.0), action: #selector(openTutorial))
-        let playerBtn = makeActionButton("Test Phone", accent: NSColor(calibratedRed: 0.15, green: 0.22, blue: 0.36, alpha: 1.0), action: #selector(openPlayerTest))
-        let restartBtn = makeActionButton("Restart", accent: NSColor(calibratedRed: 0.15, green: 0.22, blue: 0.36, alpha: 1.0), action: #selector(restartServer))
-        logsToggleBtn = makeActionButton("Logs", accent: NSColor(calibratedRed: 0.15, green: 0.22, blue: 0.36, alpha: 1.0), action: #selector(toggleLogs))
+        modeToggleBtn = makeActionButton("LAN MODE", accent: NSColor(calibratedRed: 0.10, green: 0.42, blue: 0.45, alpha: 1.0), action: #selector(toggleHostingMode))
+        let bigScreenBtn = makeActionButton("BIG SCREEN (TV)", accent: NSColor(calibratedRed: 0.953, green: 0.161, blue: 0.220, alpha: 1.0), action: #selector(openBigScreen))
+        let tutorialBtn = makeActionButton("TUTORIAL", accent: NSColor(calibratedRed: 1.000, green: 0.824, blue: 0.247, alpha: 1.0), text: NSColor(calibratedRed: 0.043, green: 0.071, blue: 0.125, alpha: 1.0), action: #selector(openTutorial))
+        let playerBtn = makeActionButton("TEST PHONE", accent: NSColor(calibratedRed: 0.114, green: 0.165, blue: 0.259, alpha: 1.0), action: #selector(openPlayerTest))
+        let restartBtn = makeActionButton("RESTART", accent: NSColor(calibratedRed: 0.114, green: 0.165, blue: 0.259, alpha: 1.0), action: #selector(restartServer))
+        logsToggleBtn = makeActionButton("LOGS", accent: NSColor(calibratedRed: 0.114, green: 0.165, blue: 0.259, alpha: 1.0), action: #selector(toggleLogs))
 
         for v in [statusDot!, statusLabel!, roomLabel!, urlButton!, modeToggleBtn!, bigScreenBtn, tutorialBtn, playerBtn, restartBtn, logsToggleBtn!] {
             bar.addSubview(v)
@@ -214,11 +237,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
             roomLabel.leadingAnchor.constraint(equalTo: statusLabel.trailingAnchor, constant: 14),
             roomLabel.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            roomLabel.widthAnchor.constraint(equalToConstant: 108),
-            roomLabel.heightAnchor.constraint(equalToConstant: 28),
+            roomLabel.widthAnchor.constraint(equalToConstant: 128),
+            roomLabel.heightAnchor.constraint(equalToConstant: 34),
 
             urlButton.leadingAnchor.constraint(equalTo: roomLabel.trailingAnchor, constant: 14),
             urlButton.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            urlButton.trailingAnchor.constraint(lessThanOrEqualTo: modeToggleBtn.leadingAnchor, constant: -14),
 
             logsToggleBtn.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -16),
             logsToggleBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
@@ -264,15 +288,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return lbl
     }
 
-    private func makeActionButton(_ title: String, accent: NSColor, action: Selector) -> NSButton {
+    // The game's own display face, loaded from the project for this process only
+    private lazy var displayFontLoaded: Bool = {
+        let url = resolveProjectRoot().appendingPathComponent("assets/fonts/ChineseRocks-Bold.ttf")
+        return CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }()
+
+    private func displayFont(_ size: CGFloat) -> NSFont {
+        _ = displayFontLoaded
+        return NSFontManager.shared.font(withFamily: "ChineseRocks", traits: [], weight: 5, size: size)
+            ?? NSFont.systemFont(ofSize: size, weight: .heavy)
+    }
+
+    private func makeActionButton(_ title: String, accent: NSColor, text: NSColor = .white, action: Selector) -> NSButton {
         let btn = NSButton(title: "  \(title)  ", target: self, action: action)
         btn.bezelStyle = .rounded
         btn.isBordered = false
         btn.wantsLayer = true
         btn.layer?.backgroundColor = accent.cgColor
         btn.layer?.cornerRadius = 8
-        btn.contentTintColor = .white
-        btn.font = NSFont.systemFont(ofSize: 12, weight: .bold)
+        btn.layer?.borderWidth = 1
+        btn.layer?.borderColor = NSColor(white: 1, alpha: 0.12).cgColor
+        btn.contentTintColor = text
+        btn.font = displayFont(16)
         btn.translatesAutoresizingMaskIntoConstraints = false
         return btn
     }
@@ -390,7 +428,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 DispatchQueue.main.async {
                     self.statusDot.layer?.backgroundColor = NSColor.systemTeal.cgColor
                     self.statusLabel.stringValue = "INTERNET"
-                    self.urlButton.title = "\(pubJoin)  (Click to copy)"
+                    self.urlButton.title = "\(pubJoin)"
                 }
             }
         }
@@ -402,7 +440,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.statusLabel.stringValue = self.onlineMode ? "TUNNEL…" : "LIVE"
                 self.roomLabel.stringValue = "ROOM \(self.roomCode)"
                 if !self.joinUrl.isEmpty {
-                    self.urlButton.title = "\(self.joinUrl)  (Click to copy)"
+                    self.urlButton.title = "\(self.joinUrl)"
                 }
                 if let url = URL(string: "http://127.0.0.1:\(self.serverPort)/host") {
                     self.webView.load(URLRequest(url: url))
@@ -472,7 +510,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func toggleHostingMode() {
         onlineMode.toggle()
-        modeToggleBtn.title = onlineMode ? "  Internet Mode  " : "  LAN Mode  "
+        modeToggleBtn.title = onlineMode ? "  INTERNET MODE  " : "  LAN MODE  "
         modeToggleBtn.layer?.backgroundColor = onlineMode
             ? NSColor(calibratedRed: 0.12, green: 0.56, blue: 0.34, alpha: 1.0).cgColor
             : NSColor(calibratedRed: 0.10, green: 0.42, blue: 0.45, alpha: 1.0).cgColor
@@ -483,7 +521,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         showingLogs.toggle()
         webView.isHidden = showingLogs
         logScrollView.isHidden = !showingLogs
-        logsToggleBtn.title = showingLogs ? "  Panel  " : "  Logs  "
+        logsToggleBtn.title = showingLogs ? "  PANEL  " : "  LOGS  "
     }
 
     @objc private func restartServer() {

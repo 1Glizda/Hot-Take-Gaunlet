@@ -30,8 +30,9 @@ function blob(circles, fill, line, sw = 10, extra = "") {
 function cloud(x, y, s, fill, line) {
   return blob([[x, y, 46 * s], [x + 55 * s, y - 22 * s, 58 * s], [x + 120 * s, y - 6 * s, 50 * s], [x + 170 * s, y + 8 * s, 36 * s], [x + 60 * s, y + 18 * s, 44 * s]], fill, line, 8);
 }
-function dots(id, ground, dot, top, pitch = 22) {
-  return `<defs><pattern id="${id}" width="${pitch}" height="${pitch}" patternUnits="userSpaceOnUse"><circle cx="${pitch / 2}" cy="${pitch / 2}" r="${pitch * 0.17}" fill="${dot}"/></pattern></defs>
+// Ground band with diagonal ink hatching (not halftone dots: those were everywhere).
+function hatchedGround(id, ground, line, top, pitch = 22) {
+  return `<defs><pattern id="${id}" width="${pitch}" height="${pitch}" patternUnits="userSpaceOnUse"><path d="M-2 ${pitch + 2} L${pitch + 2} -2" stroke="${line}" stroke-width="${f1(pitch * 0.14)}" stroke-linecap="round"/></pattern></defs>
   <rect x="-20" y="${top}" width="1640" height="${920 - top}" fill="${ground}"/>
   <rect class="bs-dots" x="-60" y="${top}" width="1720" height="${960 - top}" fill="url(#${id})" style="--p:${pitch}px"/>`;
 }
@@ -77,7 +78,7 @@ function sakura() {
   }
   html += `</g>`;
   html += blob([[-20, 690, 120], [200, 670, 110], [420, 700, 100], [650, 675, 120], [900, 700, 110], [1150, 680, 125], [1400, 700, 110], [1620, 680, 120]], "#9f6be0", L, 10);
-  html += dots("sk-dots", "#9466dc", "#7d4cc9", 690);
+  html += hatchedGround("sk-dots", "#9466dc", "#7d4cc9", 690);
   html += fallers(r, 26, (rr) => `<ellipse rx="${f1(7 + rr() * 6)}" ry="${f1(4 + rr() * 3)}" fill="#ffc6ef" stroke="#b5479f" stroke-width="2"/>`, 7, 13);
   return html;
 }
@@ -111,7 +112,7 @@ function jungle() {
   for (const [x, y] of bushes) {
     html += blob([[x - 80, y, 80], [x, y - 40, 100], [x + 90, y, 85], [x + 20, y + 30, 90]], "#8cbe3a", L, 10, `class="bs-breathe" ${anim(2.6 + r() * 1.6, r() * 3)}`);
   }
-  html += dots("jg-dots", "#93c142", "#addb5c", 700);
+  html += hatchedGround("jg-dots", "#93c142", "#addb5c", 700);
   html += fallers(r, 12, () => `<path d="M0 0 q14 -10 30 0 q-14 10 -30 0z" fill="#8cc63a" stroke="${L}" stroke-width="3"/>`, 9, 15);
   return html;
 }
@@ -155,7 +156,7 @@ function swamp() {
     html += `<g transform="translate(${f1(r() * 1600)} ${f1(80 + r() * 560)})"><g class="bs-firefly" ${anim(4 + r() * 4, r() * 6)}><circle r="22" fill="url(#sw-fly)"/><circle r="5" fill="#fffbd0"/></g></g>`;
   }
   html += blob([[-20, 700, 90], [260, 690, 80], [560, 710, 90], [880, 690, 80], [1180, 705, 95], [1480, 690, 85], [1660, 700, 80]], "#5e9c36", L, 10);
-  html += dots("sw-dots", "#5f9b37", "#7fbc49", 710);
+  html += hatchedGround("sw-dots", "#5f9b37", "#7fbc49", 710);
   return html;
 }
 
@@ -185,7 +186,7 @@ function snow() {
     html += `<g transform="translate(${f1(420 + r() * 760)} 540)"><ellipse class="bs-steam" rx="${f1(40 + r() * 40)}" ry="${f1(24 + r() * 16)}" fill="#ffffff" ${anim(5 + r() * 3, r() * 7)}/></g>`;
   }
   html += blob([[-40, 690, 120], [200, 660, 110], [430, 690, 100], [1170, 690, 110], [1400, 660, 120], [1640, 690, 110]], "#f8fffd", L, 10);
-  html += dots("sn-dots", "#e4f7f2", "#b5ded6", 720);
+  html += hatchedGround("sn-dots", "#e4f7f2", "#b5ded6", 720);
   html += fallers(r, 48, (rr) => `<circle r="${f1(3 + rr() * 5)}" fill="#ffffff" stroke="#9fd6cc" stroke-width="1.5"/>`, 7, 14);
   return html;
 }
@@ -233,7 +234,7 @@ function spirit() {
     html += `<g transform="translate(${f1(r() * 1600)} ${f1(80 + r() * 560)})"><path class="bs-twinkle" d="M0 -14 L4 -4 L14 0 L4 4 L0 14 L-4 4 L-14 0 L-4 -4 Z" fill="#fff0ff" ${anim(1.6 + r() * 2, r() * 3)}/></g>`;
   }
   html += blob([[-20, 720, 100], [260, 700, 90], [1340, 700, 95], [1620, 720, 100]], "#9a62e6", L, 10);
-  html += dots("sp-dots", "#9a62e6", "#b383f2", 720);
+  html += hatchedGround("sp-dots", "#9a62e6", "#b383f2", 720);
   return html;
 }
 
@@ -250,8 +251,7 @@ function dragon() {
   }
   return `<rect width="1600" height="900" fill="#0d5866"/>${glow("dr-glow", "#8ff8ff")}
   <g class="bs-spin" fill="#178a91" ${anim(36, 0)}>${rays}</g>
-  <circle class="bs-pulse" cx="800" cy="450" r="520" fill="url(#dr-glow)" ${anim(2.4, 0)}/>
-  ${dots("dr-dots", "transparent", "rgba(4,40,48,0.35)", 0, 18)}`;
+  <circle class="bs-pulse" cx="800" cy="450" r="520" fill="url(#dr-glow)" ${anim(2.4, 0)}/>`;
 }
 
 function mountDragonWarp(canvas, url) {

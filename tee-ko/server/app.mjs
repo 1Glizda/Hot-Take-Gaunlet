@@ -223,7 +223,8 @@ export function createTeeKoServer(options = {}) {
     if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
       target = path.join(target, "index.html");
     }
-    if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
+    const stat = fs.existsSync(target) ? fs.statSync(target) : null;
+    if (!stat || !stat.isFile()) {
       res.writeHead(404);
       res.end("Not Found");
       return;
@@ -231,10 +232,11 @@ export function createTeeKoServer(options = {}) {
     const ext = path.extname(target).toLowerCase();
     const mime = MIME_TYPES[ext] || "application/octet-stream";
     let entry = staticCache.get(target);
-    if (!entry) {
+    // Re-read when the file changed on disk, so edits show up on refresh without a restart
+    if (!entry || entry.mtimeMs !== stat.mtimeMs) {
       const raw = fs.readFileSync(target);
       const gz = COMPRESSIBLE.has(ext) ? zlib.gzipSync(raw) : null;
-      entry = { raw, gz };
+      entry = { raw, gz, mtimeMs: stat.mtimeMs };
       if (raw.length < 2 * 1024 * 1024) staticCache.set(target, entry);
     }
 
@@ -507,7 +509,8 @@ export function createTeeKoServer(options = {}) {
           b.c++;
           return b.c <= max;
         };
-        if (msg.type === "reaction" && !allowRate("react", 6, 3000)) return;
+        // Flood guard only; the real 10-per-burst budget lives in the engine (reaction-limit.mjs)
+        if (msg.type === "reaction" && !allowRate("react", 14, 3000)) return;
         if (msg.type !== "reaction" && !allowRate("act", 18, 5000)) return;
 
         handlePlayerMessage(ws, msg);
@@ -682,6 +685,13 @@ export function createTeeKoServer(options = {}) {
         break;
     }
 
+    if (msg.type === "reaction") {
+      // Reactions answer with the budget only: no toast, and no player_state that would rebuild the screen
+      if (res.budget && !res.budget.dropped) {
+        ws.send(JSON.stringify({ type: "reaction_state", left: res.budget.left, cooldownMs: res.budget.cooldownMs }));
+      }
+      return;
+    }
     if (!res.ok) {
       ws.send(JSON.stringify({ type: "action_error", action: msg.type, error: res.error }));
     } else {

@@ -8,8 +8,9 @@
     "extract": "python3 tools/extract_assets.py",
     "start": "node server/index.mjs",
     "start:online": "node server/index.mjs --online",
-    "test": "node tools/test_engine.mjs",
+    "test": "node tools/test_engine.mjs && node tools/test_reaction_limit.mjs",
     "loadtest": "node tools/load_test_150.mjs",
+    "bots": "node tools/bots.mjs",
     "build:mac": "bash tools/build_macos_app.sh",
     "build:win": "bash tools/build_windows_app.sh"
   },

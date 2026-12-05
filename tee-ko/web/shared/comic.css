@@ -1,9 +1,13 @@
 /*
  * Comic-print layer for Tee K.O. /screen, /play and /tutorial/.
  * Not loaded on /host, and the presenter / screen control bars are deliberately left out.
- * Art lives in assets/comic/ (halftone fades, burst, speed lines, SFX stickers, cross-hatch).
- * Overlays sit at z-index -1 under `isolation: isolate`: above each surface's background,
- * below its content. Only selectors whose pseudo-elements are otherwise unused are listed.
+ * One technique per job instead of halftone dots everywhere:
+ *   panels   -> ink hatching in the lower-right corner (shading)
+ *   buttons  -> cross-hatch only while pressed
+ *   VS / K.O. -> ink splat behind the lettering
+ *   payoffs  -> POW / BAM stickers
+ * Art lives in assets/comic/. Overlays sit at z-index -1 under `isolation: isolate`: above each
+ * surface's background, below its content. Only selectors whose pseudo-elements are otherwise unused are listed.
  */
 
 /* Surfaces that are not positioned yet need a containing block for the overlays */
@@ -13,7 +17,7 @@
   position: relative;
 }
 
-/* ---------- Cards and panels: Ben-Day fade top-left, ink fade bottom-right ---------- */
+/* ---------- Cards and panels: hatched shading in the lower-right corner ---------- */
 :is(.spotlight-card, .crowd-panel, .gate-card, .fighter-plate, .qr-card, .hurry-banner, .shirtality-banner, .challenger-toast, .timer-badge,
   .card, .vote-card, .pause-card, .fighter-preview-card, .toast,
   .start-card, .unlock-card, .group-pod, .vote-box, .mini-tv-card, .kinetic-tag, .beat-kicker) {
@@ -21,9 +25,6 @@
 }
 :is(.spotlight-card, .crowd-panel, .gate-card, .fighter-plate, .qr-card, .hurry-banner, .shirtality-banner, .challenger-toast, .timer-badge,
   .card, .vote-card, .pause-card, .fighter-preview-card, .toast,
-  .start-card, .unlock-card, .group-pod, .vote-box, .mini-tv-card, .kinetic-tag, .beat-kicker)::before,
-:is(.spotlight-card, .crowd-panel, .gate-card, .fighter-plate, .qr-card, .hurry-banner, .shirtality-banner, .challenger-toast, .timer-badge,
-  .card, .vote-card, .pause-card, .fighter-preview-card, .toast,
   .start-card, .unlock-card, .group-pod, .vote-box, .mini-tv-card, .kinetic-tag, .beat-kicker)::after {
   content: "";
   position: absolute;
@@ -31,52 +32,40 @@
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: url("../assets/comic/halftone-light.svg") 0 0 / 240px 240px no-repeat;
-  opacity: 0.3;
-}
-/* Same fade, flipped into the opposite corner, in ink */
-:is(.spotlight-card, .crowd-panel, .gate-card, .fighter-plate, .qr-card, .hurry-banner, .shirtality-banner, .challenger-toast, .timer-badge,
-  .card, .vote-card, .pause-card, .fighter-preview-card, .toast,
-  .start-card, .unlock-card, .group-pod, .vote-box, .mini-tv-card, .kinetic-tag, .beat-kicker)::after {
-  background-image: url("../assets/comic/halftone-ink.svg");
-  transform: scale(-1, -1);
-  opacity: 0.55;
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.1) 0 1.5px, transparent 1.5px 7px);
+  -webkit-mask-image: linear-gradient(315deg, #000 0%, transparent 38%);
+  mask-image: linear-gradient(315deg, #000 0%, transparent 38%);
 }
 
-/* ---------- Buttons: ink dots, cross-hatch when pressed ---------- */
+/* ---------- Buttons: plain at rest, cross-hatch when pressed ---------- */
 :is(.gate-btn, .btn, .react-btn, .seg-tab, .start-btn) {
   isolation: isolate;
 }
-:is(.gate-btn, .btn, .react-btn, .seg-tab, .start-btn)::after {
+:is(.gate-btn, .btn, .react-btn, .seg-tab, .start-btn):active::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: url("../assets/comic/halftone-ink.svg") 0 0 / 160px 160px no-repeat;
-  transform: scale(-1, -1);
-  opacity: 0.45;
-}
-:is(.gate-btn, .btn, .react-btn, .seg-tab, .start-btn):active::after {
   background: url("../assets/comic/crosshatch.svg") 0 0 / 10px 10px;
   opacity: 0.28;
 }
 
-/* ---------- Big moments: action burst behind VS / K.O. / OR ---------- */
+/* ---------- Big lettering: ink splat behind VS / K.O. / OR ---------- */
 :is(.vs-crest, .ko-stamp, .or-badge) { isolation: isolate; }
 :is(.vs-crest, .ko-stamp, .or-badge)::before {
   content: "";
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 190%;
+  width: 150%;
   aspect-ratio: 1;
   z-index: -1;
   pointer-events: none;
-  background: url("../assets/comic/burst.svg") center / contain no-repeat;
+  background: url("../assets/comic/ink-splat.svg") center / contain no-repeat;
   translate: -50% -50%;
-  animation: comicBurstThrob 1.1s ease-in-out infinite alternate, comicSpin 24s linear infinite;
+  opacity: 0.85;
 }
 
 /* ---------- Sound-effect stickers on payoff moments ---------- */
@@ -88,8 +77,8 @@
   z-index: 3;
   border-radius: 0;
   background: url("../assets/comic/sfx-pow.svg") center / contain no-repeat;
-  transform: none;
-  opacity: 1;
+  -webkit-mask-image: none;
+  mask-image: none;
   animation: comicStickerPop 0.42s cubic-bezier(0.22, 1.5, 0.36, 1) both;
 }
 /* Big screen: winner banner and challenger toast */
@@ -101,48 +90,18 @@
   z-index: 3;
   border-radius: 0;
   background: url("../assets/comic/sfx-bam.svg") center / contain no-repeat;
-  transform: none;
-  opacity: 1;
+  -webkit-mask-image: none;
+  mask-image: none;
   animation: comicStickerPop 0.5s 0.2s cubic-bezier(0.22, 1.5, 0.36, 1) both;
 }
-.ko-stamp::after {
-  content: "";
-  position: absolute;
-  right: -70%;
-  top: -55%;
-  width: 70%;
-  aspect-ratio: 400 / 340;
-  pointer-events: none;
-  background: url("../assets/comic/sfx-ko.svg") center / contain no-repeat;
-  animation: comicStickerPop 0.5s 0.25s cubic-bezier(0.22, 1.5, 0.36, 1) both;
-}
 
-/* ---------- Phone page backdrop: halftone fades in two corners ---------- */
-body:has(> .app-shell) { isolation: isolate; } /* keeps the -1 layers above the body background */
-body:has(> .app-shell)::before,
-body:has(> .app-shell)::after {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  pointer-events: none;
-  width: min(80vw, 420px);
-  aspect-ratio: 1;
-  background: url("../assets/comic/halftone-light.svg") 0 0 / contain no-repeat;
-  opacity: 0.12;
-}
-body:has(> .app-shell)::before { left: 0; top: 0; }
-body:has(> .app-shell)::after { right: 0; bottom: 0; transform: scale(-1, -1); }
-
-@keyframes comicSpin { to { rotate: 360deg; } }
-@keyframes comicBurstThrob { from { scale: 0.94; } to { scale: 1.06; } }
 @keyframes comicStickerPop {
   from { scale: 0; rotate: -25deg; opacity: 0; }
   to { scale: 1; rotate: 6deg; opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.vs-crest, .ko-stamp, .or-badge)::before,
-  .vote-card.picked::after, .shirtality-banner::after, .challenger-toast::after, .ko-stamp::after {
+  .vote-card.picked::after, .shirtality-banner::after, .challenger-toast::after {
     animation: none;
   }
 }

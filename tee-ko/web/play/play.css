@@ -480,11 +480,17 @@ html, body {
   flex-direction: column;
   min-height: 100%;
   justify-content: flex-start;
-  gap: 7px;
+  gap: 8px;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+/* Drawing screens fill exactly the space below the status bar, so the canvas can grow */
+.draw-shell:has(.canvas-fit) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.draw-shell:has(.canvas-fit) > :not(.canvas-fit) { flex-shrink: 0; }
 .draw-shell * {
   user-select: none;
   -webkit-user-select: none;
@@ -493,13 +499,15 @@ html, body {
 
 .tool-strip {
   display: flex;
-  gap: 6px;
-  justify-content: space-between;
+  gap: 8px;
+  justify-content: center;
 }
 .tool-btn {
-  flex: 1;
+  flex: 0 0 52px;
   min-height: 40px;
-  padding: 6px 8px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border-radius: 10px;
   border: 1px solid #060a12;
   background: linear-gradient(180deg, #2b3a59 0%, #1c273e 100%);
@@ -511,16 +519,25 @@ html, body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 #070b14;
   transition: transform 60ms ease, box-shadow 60ms ease;
 }
+.tool-btn svg { width: 20px; height: 20px; }
 .tool-btn:active {
   transform: translateY(2px);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 #070b14;
 }
 
+/* The canvas takes all the height the controls leave, as the largest square that fits */
+.canvas-fit {
+  flex: 1 1 auto;
+  min-height: 200px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
 .canvas-stage {
   position: relative;
-  width: min(86vw, 39dvh, 316px);
-  height: min(86vw, 39dvh, 316px);
-  margin: 2px auto;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  margin: 0;
   border-radius: 16px;
   border: 4px solid #243554;
   box-shadow:
@@ -554,7 +571,32 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+}
+/* Ink dots shrink on narrow phones so the brush sizes always fit on the same row */
+.palette-row .swatches {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: space-between;
+}
+.palette-row .swatch-btn {
+  flex: 0 1 28px;
+  width: auto;
+  min-width: 20px;
+  height: auto;
+  aspect-ratio: 1;
+}
+.shirt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shirt-row-label {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.55);
 }
 .swatches {
   display: flex;
@@ -564,7 +606,8 @@ html, body {
 }
 .swatches.shirt-swatches {
   justify-content: space-between;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   gap: 4px;
 }
 .swatch-btn {
@@ -579,8 +622,12 @@ html, body {
   transition: transform 0.1s ease;
 }
 .shirt-swatches .swatch-btn {
-  width: 30px;
-  height: 30px;
+  flex: 0 1 24px;
+  width: auto;
+  min-width: 18px;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 7px;
 }
 .swatch-btn.active {
   border-color: var(--sunburst-gold);
@@ -606,6 +653,15 @@ html, body {
   padding: 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 #070b14;
 }
+.brush-btn {
+  display: grid;
+  place-items: center;
+}
+.brush-btn i {
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
 .brush-btn.active {
   background: linear-gradient(180deg, #a8fbff 0%, #5fd8e8 100%);
   color: var(--dojo-night);
@@ -626,13 +682,19 @@ html, body {
   display: none;
 }
 .tpl-thumb {
-  flex: 0 0 58px;
-  height: 58px;
+  flex: 0 0 50px;
+  height: 50px;
   border-radius: 10px;
   border: 2px solid rgba(255, 255, 255, 0.22);
   background: #626060;
   padding: 2px;
   cursor: pointer;
+}
+.tpl-blank {
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
 }
 .tpl-thumb.active {
   border-color: var(--sunburst-gold);
@@ -869,6 +931,45 @@ html, body {
   transition: transform 60ms ease, border-color 120ms ease;
 }
 .react-btn .r-ico { width: 16px; height: 16px; color: var(--rc, var(--sunburst-gold)); flex-shrink: 0; }
+.reaction-bar.is-cooling .react-btn {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+.react-status {
+  margin-top: 12px;
+  margin-bottom: -6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--sunburst-gold);
+  font-variant-numeric: tabular-nums;
+}
+.react-status[hidden] { display: none; }
+.react-btn.react-pop {
+  border-color: var(--rc, var(--sunburst-gold));
+  animation: reactPop 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.react-sent {
+  position: absolute;
+  top: 4px;
+  right: 7px;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--rc, var(--sunburst-gold));
+  pointer-events: none;
+  animation: reactSent 420ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+@keyframes reactPop {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+@keyframes reactSent {
+  0% { opacity: 1; transform: translate(-50%, -40%) scale(0.9); }
+  100% { opacity: 0; transform: translate(-50%, -150%) scale(1.15); }
+}
 .react-btn:active {
   transform: translateY(2px) scale(0.96);
   border-color: var(--sunburst-gold);

@@ -35,12 +35,15 @@ for i in range(num_rays):
     rdraw.polygon([(cx, cy), p1, p2], fill=(255, 210, 63, 38))
 grad = Image.alpha_composite(grad, rays)
 
-glow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-gdraw = ImageDraw.Draw(glow)
-gdraw.ellipse([160, 140, 864, 840], fill=(243, 41, 56, 95))
-gdraw.ellipse([260, 220, 764, 720], fill=(255, 210, 63, 85))
-glow = glow.filter(ImageFilter.GaussianBlur(radius=90))
-grad = Image.alpha_composite(grad, glow)
+# Ink hatching in the lower-right corner, the shading the game's comic panels use (web/shared/comic.css),
+# instead of a blurred glow
+hatch = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+hd = ImageDraw.Draw(hatch)
+for k in range(-SIZE, 2 * SIZE, 26):
+    hd.line([(k, SIZE), (k + SIZE, 0)], fill=(255, 255, 255, 34), width=5)
+corner = Image.linear_gradient("L").rotate(45, expand=True).resize((SIZE, SIZE)).point(lambda v: max(0, int((v - 150) * 2.4)))
+hatch.putalpha(Image.composite(hatch.split()[3], Image.new("L", (SIZE, SIZE), 0), corner))
+grad = Image.alpha_composite(grad, hatch)
 
 # 3. Bold hand-inked Tee K.O. T-Shirt silhouette in center
 shirt_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
@@ -105,7 +108,7 @@ y2 = 495 - bb2[1]
 td.text((x2, y2 + 14), "K.O.", font=f_bot, fill=(11, 18, 32, 255), stroke_width=16, stroke_fill=(11, 18, 32, 255))
 td.text((x2, y2), "K.O.", font=f_bot, fill=(255, 210, 63, 255), stroke_width=14, stroke_fill=(11, 18, 32, 255))
 
-# 5. Apply macOS squircle mask + Sunburst Gold & Cyan rim
+# 5. Apply macOS squircle mask + Sunburst Gold rim
 pad = 92
 mask = Image.new("L", (SIZE, SIZE), 0)
 ImageDraw.Draw(mask).rounded_rectangle([pad, pad, SIZE - pad, SIZE - pad], radius=190, fill=255)
@@ -114,7 +117,6 @@ canvas.paste(grad, (0, 0), mask)
 border = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
 bd = ImageDraw.Draw(border)
 bd.rounded_rectangle([pad + 4, pad + 4, SIZE - pad - 4, SIZE - pad - 4], radius=186, outline=(255, 210, 63, 235), width=16)
-bd.rounded_rectangle([pad + 18, pad + 18, SIZE - pad - 18, SIZE - pad - 18], radius=174, outline=(143, 248, 255, 130), width=5)
 canvas = Image.alpha_composite(canvas, border)
 
 sizes = [

@@ -181,6 +181,10 @@ function connectWs() {
       onServerState(msg.state);
     } else if (msg.type === "player_state") {
       onServerState(msg.state);
+    } else if (msg.type === "reaction_state") {
+      reactLeft = msg.left;
+      reactCooldownUntil = msg.cooldownMs > 0 ? Date.now() + msg.cooldownMs : 0;
+      syncReactionBars();
     } else if (msg.type === "session_expired") {
       saveSession(null);
       appState.serverState = null;
@@ -218,7 +222,7 @@ function onServerState(st) {
     appState.redoStack = [];
     appState.stage1Step = "draw";
     appState.stage1SloganId = st.dealtSlogans?.[0]?.id ?? null;
-    appState.baseId = st.dealtTemplates?.[0] ?? null;
+    appState.baseId = null; // Stage 1 starts on a blank shirt; templates are optional
     appState.shirtBg = "#626060";
     appState.stage2DrawMode = "blank";
     appState.stage2SelectedDrawingId = st.hand?.drawings?.[0]?.id ?? null;
@@ -238,7 +242,7 @@ function updateHeader(st) {
   const labels = {
     Lobby: "LOBBY",
     Stage1_Intro: "STAGE 1",
-    Stage1_CreateShirt: "REMIX SHIRT",
+    Stage1_CreateShirt: "DESIGN SHIRT",
     Stage1_Voting: "GROUP VOTE",
     Stage1_Runoff: "TIE RUNOFF!",
     Stage1_WaveResults: "RESULTS",
@@ -318,7 +322,24 @@ function renderJoinScreen(defaultCode = "") {
 // ---------------------------------------------------------------------------
 // Phase Router
 // ---------------------------------------------------------------------------
+// Screens holding in-progress input (canvas, text box). While the key is unchanged, server
+// updates must not rebuild them: that wiped the stroke under the finger and closed the keyboard.
+function inputScreenKey(st) {
+  const p = st.phaseId;
+  const active = st.player?.role === "active";
+  if (st.phase === "Stage1_CreateShirt" && !st.spectating && !st.submitted) return `${p}:s1:${appState.stage1Step}`;
+  if (st.phase === "S2_Draw" && active && (st.drawDone || 0) < (st.drawTarget || 2)) return `${p}:s2draw:${st.drawDone || 0}`;
+  if (st.phase === "S2_Slogans" && active) {
+    return `${p}:s2sl:${st.sloganDone || 0}:${(st.dealtSlogans || []).map((c) => c.id).join(",")}`;
+  }
+  if ((st.phase === "S2_Draw" || st.phase === "S2_Slogans") && !active) return `${p}:aud`;
+  return null;
+}
+
 function renderActivePhase(st, phaseChanged) {
+  const screenKey = inputScreenKey(st);
+  if (!phaseChanged && screenKey && rootEl.dataset.screenKey === screenKey) return;
+  rootEl.dataset.screenKey = screenKey || "";
   const isDrawing =
     (st.phase === "Stage1_CreateShirt" && !st.spectating && !st.submitted && appState.stage1Step === "draw") ||
     (st.phase === "S2_Draw" && st.player?.role === "active" && (st.drawDone || 0) < (st.drawTarget || 2));
@@ -385,7 +406,43 @@ const REACT_META = [
   { key: "boo", label: "NOPE", color: "#fda4af", emoji: "👎" },
 ];
 
+// Mirror of the server's reaction budget (server/reaction-limit.mjs); the server decides.
+let reactCooldownUntil = 0;
+let reactLeft = 10;
+
+function reactStatusText() {
+  const secs = Math.ceil((reactCooldownUntil - Date.now()) / 1000);
+  if (secs > 0) {
+    const t = secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : `${secs}s`;
+    return `REACTIONS COOLING DOWN · ${t}`;
+  }
+  if (reactLeft <= 3) return `${reactLeft} ${reactLeft === 1 ? "REACTION" : "REACTIONS"} LEFT`;
+  return "";
+}
+
+function syncReactionBars() {
+  const cooling = reactCooldownUntil > Date.now();
+  if (!cooling && reactCooldownUntil) {
+    reactCooldownUntil = 0;
+    reactLeft = 10;
+  }
+  const status = reactStatusText();
+  for (const el of document.querySelectorAll(".react-status")) {
+    el.textContent = status;
+    el.hidden = !status;
+  }
+  for (const bar of document.querySelectorAll(".reaction-bar")) {
+    bar.classList.toggle("is-cooling", cooling);
+    for (const b of bar.querySelectorAll(".react-btn")) b.disabled = cooling;
+  }
+}
+setInterval(() => { if (reactCooldownUntil) syncReactionBars(); }, 500);
+
 function attachReactionBar(container) {
+  const status = document.createElement("div");
+  status.className = "react-status";
+  status.setAttribute("aria-live", "polite");
+  container.appendChild(status);
   const bar = document.createElement("div");
   bar.className = "reaction-bar";
   for (const r of REACT_META) {
@@ -397,13 +454,26 @@ function attachReactionBar(container) {
     b.onclick = () => {
       vibrate(10);
       send({ type: "reaction", emoji: r.key });
+      b.classList.remove("react-pop");
+      void b.offsetWidth; // restart the pop animation on rapid taps
+      b.classList.add("react-pop");
+      const pop = document.createElement("span");
+      pop.className = "react-sent";
+      pop.textContent = "+1";
+      b.appendChild(pop);
+      setTimeout(() => pop.remove(), 440);
     };
     bar.appendChild(b);
   }
   container.appendChild(bar);
+  syncReactionBars();
 }
 
 function renderWaitCard(title, msg, withReactions = false) {
+  // Same card already up: keep it, so a server update doesn't wipe the reaction-button pop mid-tap
+  const waitKey = `${title}|${msg}|${withReactions}`;
+  if (rootEl.dataset.waitKey === waitKey && document.getElementById("wait-card")) return;
+  rootEl.dataset.waitKey = waitKey;
   rootEl.innerHTML = `
     <div id="wait-card" class="card" style="margin:auto 0;text-align:center;padding:24px 16px;">
       <h2 class="display-title">${title}</h2>
@@ -757,6 +827,17 @@ function mountDrawingCanvas({
   return { redrawTemplate, redrawStrokes };
 }
 
+const TOOL_ICON = {
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  clear: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
+  idea: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/>',
+};
+// Icon-only button with a visible-to-screen-readers label
+function toolBtn(id, kind, label) {
+  return `<button type="button" class="tool-btn" id="${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICON[kind]}</svg></button>`;
+}
+
 function renderPaletteControls(container, { onRedraw }) {
   const inksHtml = INK_PALETTE.map(
     (c, idx) =>
@@ -774,13 +855,13 @@ function renderPaletteControls(container, { onRedraw }) {
         ${[5, 10, 14]
           .map(
             (sz, i) =>
-              `<button type="button" class="brush-btn ${appState.brushSize === sz ? "active" : ""}" data-bsz="${sz}">${["S", "M", "L"][i]}</button>`
+              `<button type="button" class="brush-btn ${appState.brushSize === sz ? "active" : ""}" data-bsz="${sz}" aria-label="Brush ${["small", "medium", "large"][i]}"><i style="width:${sz}px;height:${sz}px"></i></button>`
           )
           .join("")}
       </div>
     </div>
-    <div>
-      <span class="field-label" style="margin-bottom:4px;">Shirt Color</span>
+    <div class="shirt-row">
+      <span class="shirt-row-label">SHIRT</span>
       <div class="swatches shirt-swatches">${shirtHtml}</div>
     </div>
   `;
@@ -815,32 +896,43 @@ function renderPaletteControls(container, { onRedraw }) {
 // Stage 1: Remix Over Pre-Made Base Template + Pick Pre-Filled Slogan
 // ---------------------------------------------------------------------------
 function renderStage1Creator(st) {
+  rootEl.dataset.screenKey = inputScreenKey(st) || "";
   const step = appState.stage1Step;
   const tplIds = st.dealtTemplates || [];
-  if (appState.baseId === null || !tplIds.includes(appState.baseId)) {
-    appState.baseId = tplIds[0] ?? 0;
-  }
+  if (appState.baseId !== null && !tplIds.includes(appState.baseId)) appState.baseId = null;
 
   if (step === "draw") {
     rootEl.innerHTML = `
       <div class="draw-shell">
         <div class="seg-tabs" style="margin-bottom:0;">
-          <button type="button" class="seg-tab active" data-s1="draw">1. Remix Art</button>
+          <button type="button" class="seg-tab active" data-s1="draw">1. Draw Art</button>
           <button type="button" class="seg-tab" data-s1="slogan">2. Pick Slogan →</button>
         </div>
-        <div class="tool-strip">
-          <button type="button" class="tool-btn" id="btn-undo">Undo</button>
-          <button type="button" class="tool-btn" id="btn-redo">Redo</button>
-          <button type="button" class="tool-btn" id="btn-clear">Clear</button>
-        </div>
         <div class="strip-scroll" id="s1-tpl-strip"></div>
-        <div class="canvas-stage" id="draw-stage"></div>
+        <div class="canvas-fit"><div class="canvas-stage" id="draw-stage"></div></div>
+        <div class="tool-strip">
+          ${toolBtn("btn-undo", "undo", "Undo")}
+          ${toolBtn("btn-redo", "redo", "Redo")}
+          ${toolBtn("btn-clear", "clear", "Clear")}
+        </div>
         <div id="palette-mount"></div>
         <button type="button" id="btn-s1-next" class="btn btn-primary">NEXT: PICK SLOGAN →</button>
       </div>
     `;
 
     const strip = document.getElementById("s1-tpl-strip");
+    const blankBtn = document.createElement("button");
+    blankBtn.type = "button";
+    blankBtn.className = `tpl-thumb tpl-blank ${appState.baseId === null ? "active" : ""}`;
+    blankBtn.textContent = "BLANK";
+    blankBtn.setAttribute("aria-label", "Blank shirt, draw from scratch");
+    blankBtn.addEventListener("click", () => {
+      appState.baseId = null;
+      strip.querySelectorAll(".tpl-thumb").forEach((el) => el.classList.remove("active"));
+      blankBtn.classList.add("active");
+      canvasApi.redrawTemplate();
+    });
+    strip.appendChild(blankBtn);
     for (const tid of tplIds) {
       const btn = document.createElement("canvas");
       btn.width = 60;
@@ -859,7 +951,7 @@ function renderStage1Creator(st) {
 
     const canvasApi = mountDrawingCanvas({
       stageEl: document.getElementById("draw-stage"),
-      getBaseTemplate: () => assets.templatesById.get(appState.baseId),
+      getBaseTemplate: () => (appState.baseId === null ? null : assets.templatesById.get(appState.baseId)),
       getBg: () => appState.shirtBg,
     });
     renderPaletteControls(document.getElementById("palette-mount"), {
@@ -880,6 +972,9 @@ function renderStage1Creator(st) {
       canvasApi.redrawStrokes();
     };
     const goNext = () => {
+      if (appState.baseId === null && appState.strokes.length === 0) {
+        return showToast("Draw something first or pick a base image!");
+      }
       appState.stage1Step = "slogan";
       syncDrawWakeLock(false);
       renderStage1Creator(appState.serverState);
@@ -899,7 +994,7 @@ function renderStage1Creator(st) {
     rootEl.innerHTML = `
       <div class="draw-shell">
         <div class="seg-tabs" style="margin-bottom:0;">
-          <button type="button" class="seg-tab" data-s1="draw">← 1. Remix Art</button>
+          <button type="button" class="seg-tab" data-s1="draw">← 1. Draw Art</button>
           <button type="button" class="seg-tab active" data-s1="slogan">2. Pick Slogan</button>
         </div>
         <div id="s1-preview" class="assemble-preview"></div>
@@ -1006,6 +1101,7 @@ function renderStage1Ballot(st, isRunoff) {
 // Stage 2: Drawing (Blank OR Base Template) + Slogans (Custom OR Pre-Filled) + Assemble
 // ---------------------------------------------------------------------------
 function renderStage2Draw(st) {
+  rootEl.dataset.screenKey = inputScreenKey(st) || "";
   const mode = appState.stage2DrawMode;
   if (mode === "blank") appState.baseId = null;
   else if (appState.baseId === null) appState.baseId = 0;
@@ -1016,14 +1112,14 @@ function renderStage2Draw(st) {
         <button type="button" class="seg-tab ${mode === "blank" ? "active" : ""}" data-dm="blank">Blank Canvas</button>
         <button type="button" class="seg-tab ${mode === "template" ? "active" : ""}" data-dm="template">Base Image</button>
       </div>
-      <div class="tool-strip">
-        <button type="button" class="tool-btn" id="btn-undo">Undo</button>
-        <button type="button" class="tool-btn" id="btn-redo">Redo</button>
-        <button type="button" class="tool-btn" id="btn-clear">Clear</button>
-        <button type="button" class="tool-btn" id="btn-idea">Idea</button>
-      </div>
       <div class="strip-scroll" id="s2-tpl-strip" ${mode === "blank" ? "hidden" : ""}></div>
-      <div class="canvas-stage" id="draw-stage"></div>
+      <div class="canvas-fit"><div class="canvas-stage" id="draw-stage"></div></div>
+      <div class="tool-strip">
+        ${toolBtn("btn-undo", "undo", "Undo")}
+        ${toolBtn("btn-redo", "redo", "Redo")}
+        ${toolBtn("btn-clear", "clear", "Clear")}
+        ${toolBtn("btn-idea", "idea", "Drawing idea")}
+      </div>
       <div id="palette-mount"></div>
       <button type="button" id="btn-s2-draw-submit" class="btn btn-primary">SUBMIT DRAWING (${(st.drawDone || 0) + 1}/${st.drawTarget})</button>
     </div>

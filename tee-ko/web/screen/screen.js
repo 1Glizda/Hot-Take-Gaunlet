@@ -11,6 +11,16 @@ import { DojoAudio } from "./audio.js";
 const stageEl = document.getElementById("stage");
 const bgLayer = document.getElementById("bg-layer");
 const titleSafe = document.getElementById("title-safe");
+
+const screenControls = document.getElementById("screen-controls");
+let controlsIdleTimer = null;
+function wakeControls() {
+  screenControls.classList.remove("is-idle");
+  clearTimeout(controlsIdleTimer);
+  controlsIdleTimer = setTimeout(() => screenControls.classList.add("is-idle"), 3000);
+}
+for (const ev of ["pointermove", "pointerdown", "keydown"]) window.addEventListener(ev, wakeControls, { passive: true });
+wakeControls();
 const roomBug = document.getElementById("room-bug");
 const bugQr = document.getElementById("bug-qr");
 const bugCode = document.getElementById("bug-code");
@@ -182,7 +192,9 @@ const SCREEN_REACT = {
   boo: { label: "NOPE", color: "#fda4af", emoji: "👎" },
 };
 
-function spawnFloatingReaction(kind) {
+let lastReactSfxAt = 0;
+
+function spawnFloatingReaction(kind, senderName = "") {
   if (!reactionLayer) return;
   if (reactionLayer.children.length >= 16) {
     reactionLayer.firstElementChild?.remove();
@@ -191,12 +203,26 @@ function spawnFloatingReaction(kind) {
   const el = document.createElement("div");
   el.className = "float-react";
   el.style.setProperty("--rc", meta.color);
+  const pct = 8 + Math.random() * 76;
+  el.style.left = `${pct.toFixed(1)}%`;
+  el.style.setProperty("--hx1", `${Math.round((Math.random() - 0.5) * 34)}px`);
+  el.style.setProperty("--hx2", `${Math.round((Math.random() - 0.5) * 44)}px`);
   el.innerHTML = `<span class="r-em" aria-hidden="true">${meta.emoji}</span><span>${meta.label}</span>`;
-  const onLeft = Math.random() < 0.5;
-  const pct = onLeft ? 4 + Math.random() * 16 : 76 + Math.random() * 14;
-  el.style.left = `${pct}%`;
+  if (senderName) {
+    const who = document.createElement("span");
+    who.className = "r-who";
+    who.textContent = senderName; // player-chosen text: never via innerHTML
+    el.appendChild(who);
+  }
   reactionLayer.appendChild(el);
-  setTimeout(() => el.remove(), 2200);
+  setTimeout(() => el.remove(), 1950);
+
+  const now = performance.now();
+  if (now - lastReactSfxAt > 180) {
+    lastReactSfxAt = now;
+    audio.playSfx("votePop", { cooldownMs: 180, gain: 0.55 });
+  }
+  dojoFx.burst(pct / 100 + 0.04, 0.93, meta.color);
 }
 
 function showChallengerToast(player) {
@@ -223,7 +249,7 @@ function handleCues(cues) {
   for (const c of cues) {
     if (!c || !c.type) continue;
     if (c.type === "reaction") {
-      spawnFloatingReaction(c.emoji);
+      spawnFloatingReaction(c.emoji, c.senderName);
       continue;
     }
     if (c.type === "hurryUp") {
@@ -700,6 +726,7 @@ function renderBattle(st, phaseChanged) {
       </div>
       <div id="battle-arena" class="arena-grid">
         <div class="fighter-col">
+          <div class="fighter-rays left"></div>
           <div id="shirt-left" class="battle-shirt-wrap ${!isVote ? "slam-left" : ""}"></div>
           <div class="fighter-plate left">
             <div id="av-left"></div>
@@ -711,6 +738,7 @@ function renderBattle(st, phaseChanged) {
           <div class="vs-crest">VS</div>
         </div>
         <div class="fighter-col">
+          <div class="fighter-rays right"></div>
           <div id="shirt-right" class="battle-shirt-wrap ${!isVote ? "slam-right" : ""}"></div>
           <div class="fighter-plate right">
             <div id="av-right"></div>
@@ -759,12 +787,12 @@ function renderBattleResult(st, phaseChanged) {
         </div>
       </div>
       <div class="hud-right-group">
-        <div class="timer-badge" style="font-size:26px;padding:8px 18px;">${res.streak}x STREAK</div>
+        ${res.streak >= 2 ? `<div class="timer-badge" style="font-size:26px;padding:8px 18px;">${res.streak}x STREAK</div>` : ""}
       </div>
     </div>
     <div class="arena-grid">
       <div class="fighter-col">
-        ${leftWon ? '<div class="sunburst-halo"></div>' : ""}
+        <div class="fighter-rays left ${leftWon ? "win" : "out"}"></div>
         <div id="res-left" class="battle-shirt-wrap ${leftWon ? "winner-pop" : "loser-sliced"}"></div>
         ${!leftWon ? '<div class="ko-overlay"><div class="katana-slash"></div><div class="ko-stamp">K.O.!</div></div>' : ""}
         <div class="fighter-plate left" style="${leftWon ? "border-color:var(--sunburst-gold);" : "opacity:0.65;"}">
@@ -776,7 +804,7 @@ function renderBattleResult(st, phaseChanged) {
         <div class="vs-crest" style="font-size:56px;">${res.isShirtality ? "KO!" : "VS"}</div>
       </div>
       <div class="fighter-col">
-        ${!leftWon ? '<div class="sunburst-halo"></div>' : ""}
+        <div class="fighter-rays right ${!leftWon ? "win" : "out"}"></div>
         <div id="res-right" class="battle-shirt-wrap ${!leftWon ? "winner-pop" : "loser-sliced"}"></div>
         ${leftWon ? '<div class="ko-overlay"><div class="katana-slash"></div><div class="ko-stamp">K.O.!</div></div>' : ""}
         <div class="fighter-plate right" style="${!leftWon ? "border-color:var(--sunburst-gold);" : "opacity:0.65;"}">
