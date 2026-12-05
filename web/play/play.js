@@ -195,8 +195,14 @@ function connectWs(onOpenAction) {
     handleServerMsg(msg);
   });
 
-  ws.addEventListener('close', () => {
+  ws.addEventListener('close', (e) => {
+    if (e.target !== ws) return; // an older socket this page already replaced
     elHudConn.classList.add('reconnecting');
+    if (e.code === 4001) {
+      // the game was opened in another tab or on another device: stay quiet until this tab is used again
+      showToast(isRo() ? 'Jocul e deschis în alt tab' : 'Game opened in another tab');
+      return;
+    }
     if (session?.token) scheduleReconnect();
   });
 }

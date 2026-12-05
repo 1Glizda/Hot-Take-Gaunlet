@@ -207,8 +207,12 @@ function connectWs() {
 }
 
 function send(obj) {
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
-  else showToast("Reconnecting to host...");
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify(obj));
+    return true;
+  }
+  showToast("Reconnecting to host...");
+  return false;
 }
 
 function onServerState(st) {
@@ -784,10 +788,15 @@ function mountDrawingCanvas({
   drawCanvas.addEventListener("selectstart", (ev) => ev.preventDefault());
   drawCanvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
 
+  // One finger draws. A second finger or a resting palm used to feed the same stroke, so the
+  // line zig-zagged between the two touches (the random stripes): other pointers are ignored.
+  let strokePointerId = null;
   drawCanvas.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
+    if (activeStroke) return;
     if (shouldKeepAwake && !drawWakeLock) syncDrawWakeLock(true);
-    drawCanvas.setPointerCapture(ev.pointerId);
+    try { drawCanvas.setPointerCapture(ev.pointerId); } catch {}
+    strokePointerId = ev.pointerId;
     const pt = toLocal(ev);
     activeStroke = {
       colorIdx: appState.colorIdx,
@@ -800,7 +809,7 @@ function mountDrawingCanvas({
   });
 
   drawCanvas.addEventListener("pointermove", (ev) => {
-    if (!activeStroke) return;
+    if (!activeStroke || ev.pointerId !== strokePointerId) return;
     ev.preventDefault();
     const events = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
     for (const ce of events) {
@@ -814,7 +823,7 @@ function mountDrawingCanvas({
   });
 
   function finishPointer(ev) {
-    if (!activeStroke) return;
+    if (!activeStroke || ev.pointerId !== strokePointerId) return;
     ev.preventDefault();
     activeStroke = null;
     onStrokeEnd();
@@ -1189,9 +1198,10 @@ function renderStage2Draw(st) {
       strokes: appState.strokes,
     });
     if (bytes > 20480) return showToast("Drawing too complex — undo a few strokes");
+    // keep the drawing if the socket is down, so the player can press SUBMIT again once reconnected
+    if (!send({ type: "stage2_draw", payload })) return;
     appState.strokes = [];
     appState.redoStack = [];
-    send({ type: "stage2_draw", payload });
   };
 }
 
@@ -1238,8 +1248,7 @@ function renderStage2Slogans(st) {
   document.getElementById("btn-sl-send").onclick = () => {
     const txt = inp.value.trim();
     if (!txt) return showToast("Write a slogan or tap one below!");
-    appState.draftSloganText = "";
-    send({ type: "stage2_slogan", text: txt });
+    if (send({ type: "stage2_slogan", text: txt })) appState.draftSloganText = "";
   };
   document.getElementById("btn-sl-reroll").onclick = () => send({ type: "stage2_reroll_slogans" });
   document.getElementById("btn-sl-inspire").onclick = async () => {

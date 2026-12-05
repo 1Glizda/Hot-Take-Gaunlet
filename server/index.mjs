@@ -897,7 +897,10 @@ export function createServer(cliOpts = {}) {
         ws.playerId = p.id;
         playerSockets.set(p.id, ws);
         if (prevWs && prevWs !== ws) {
-          try { prevWs.terminate(); } catch {}
+          // 4001 tells the old tab it was replaced, so it stays down instead of reconnecting and
+          // kicking this one back (two tabs of one player used to knock each other off every second)
+          try { prevWs.close(4001, 'Opened on another tab'); } catch {}
+          setTimeout(() => { try { prevWs.terminate(); } catch {} }, 2000);
         }
         ws.send(encodeEnvelope('JOIN_OK', {
           roomCode: engine.roomCode,
