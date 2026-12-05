@@ -1,8 +1,17 @@
 import Cocoa
+import CoreText
 import WebKit
 
 let FALLBACK_PROJECT_ROOT = "__PROJECT_ROOT__"
 let DEFAULT_PORT = 3000
+
+/// Label cell that centres its text vertically (plain NSTextField draws it at the top of a tall frame)
+final class CenteredTextCell: NSTextFieldCell {
+    override func drawingRect(forBounds rect: NSRect) -> NSRect {
+        let h = cellSize(forBounds: rect).height
+        return NSRect(x: rect.minX, y: rect.minY + (rect.height - h) / 2, width: rect.width, height: h)
+    }
+}
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: NSWindow!
@@ -86,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let gameItem = NSMenuItem()
         mainMenu.addItem(gameItem)
         let gameMenu = NSMenu(title: "Game")
-        gameMenu.addItem(withTitle: "Open Big Screen (TV)", action: #selector(openBigScreen), keyEquivalent: "b")
+        gameMenu.addItem(withTitle: "BIG SCREEN (TV)", action: #selector(openBigScreen), keyEquivalent: "b")
         gameMenu.addItem(withTitle: "Open Tutorial (How to Play)", action: #selector(openTutorial), keyEquivalent: "u")
         gameMenu.addItem(withTitle: "Open Mobile Join Page", action: #selector(openPlayerTest), keyEquivalent: "p")
         gameMenu.addItem(withTitle: "Copy Join URL", action: #selector(copyJoinUrl), keyEquivalent: "l")
@@ -122,7 +131,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.center()
         window.delegate = self
         window.appearance = NSAppearance(named: .darkAqua)
-        window.backgroundColor = NSColor(calibratedRed: 0.043, green: 0.020, blue: 0.114, alpha: 1.0)
+        window.titlebarAppearsTransparent = true // title bar takes the window colour
+        window.backgroundColor = NSColor(calibratedRed: 0.043, green: 0.031, blue: 0.094, alpha: 1.0) /* --bg-void */
 
         let root = NSView(frame: frame)
         root.translatesAutoresizingMaskIntoConstraints = false
@@ -131,13 +141,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Top Control Bar
         let bar = NSView()
         bar.wantsLayer = true
-        bar.layer?.backgroundColor = NSColor(calibratedRed: 0.098, green: 0.047, blue: 0.239, alpha: 1.0).cgColor
+        bar.layer?.backgroundColor = NSColor(calibratedRed: 0.086, green: 0.071, blue: 0.161, alpha: 1.0).cgColor
         bar.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(bar)
 
         let divider = NSView()
         divider.wantsLayer = true
-        divider.layer?.backgroundColor = NSColor(calibratedRed: 0.0, green: 0.94, blue: 1.0, alpha: 0.25).cgColor
+        divider.layer?.backgroundColor = NSColor(calibratedRed: 0.404, green: 0.910, blue: 0.976, alpha: 0.25).cgColor
         divider.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(divider)
 
@@ -147,28 +157,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusDot.layer?.backgroundColor = NSColor.systemYellow.cgColor
         statusDot.translatesAutoresizingMaskIntoConstraints = false
 
-        statusLabel = makeLabel("STARTING…", size: 12, bold: true, color: NSColor(calibratedRed: 1.0, green: 0.9, blue: 0.0, alpha: 1.0))
-        roomLabel = makeLabel("ROOM ----", size: 14, bold: true, color: .white)
-        roomLabel.wantsLayer = true
-        roomLabel.layer?.backgroundColor = NSColor(calibratedRed: 1.0, green: 0.165, blue: 0.522, alpha: 1.0).cgColor
-        roomLabel.layer?.cornerRadius = 6
+        statusLabel = makeLabel("STARTING…", size: 12, bold: true, color: NSColor(calibratedRed: 0.988, green: 0.827, blue: 0.302, alpha: 1.0) /* --gold */)
+        roomLabel = NSTextField(labelWithString: "")
+        roomLabel.cell = CenteredTextCell(textCell: "ROOM ----")
+        roomLabel.isBordered = false
+        roomLabel.isEditable = false
+        roomLabel.drawsBackground = false
+        roomLabel.font = displayFont(19)
+        roomLabel.textColor = NSColor(calibratedRed: 0.988, green: 0.827, blue: 0.302, alpha: 1.0)
         roomLabel.alignment = .center
+        roomLabel.translatesAutoresizingMaskIntoConstraints = false
+        roomLabel.wantsLayer = true
+        roomLabel.layer?.backgroundColor = NSColor(calibratedRed: 0.027, green: 0.020, blue: 0.059, alpha: 1.0).cgColor
+        roomLabel.layer?.cornerRadius = 8
+        roomLabel.layer?.borderWidth = 1
+        roomLabel.layer?.borderColor = NSColor(white: 1, alpha: 0.12).cgColor
 
-        pinLabel = makeLabel("PIN ----", size: 13, bold: true, color: NSColor(calibratedRed: 0.0, green: 0.94, blue: 1.0, alpha: 1.0))
+        pinLabel = makeLabel("PIN ----", size: 13, bold: true, color: NSColor(calibratedRed: 0.404, green: 0.910, blue: 0.976, alpha: 1.0) /* --cyan-neon */)
 
+        statusLabel.font = displayFont(16)
+        pinLabel.font = displayFont(17)
         urlButton = NSButton(title: "Starting LAN server…", target: self, action: #selector(copyJoinUrl))
         urlButton.bezelStyle = .inline
         urlButton.isBordered = false
-        urlButton.contentTintColor = NSColor(calibratedRed: 0.72, green: 0.68, blue: 0.88, alpha: 1.0)
+        urlButton.contentTintColor = NSColor(calibratedRed: 0.722, green: 0.702, blue: 0.839, alpha: 1.0)
         urlButton.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .medium)
+        urlButton.toolTip = "Click to copy the join link"
+        urlButton.lineBreakMode = .byTruncatingMiddle // shrinks instead of running into the buttons
+        urlButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         urlButton.translatesAutoresizingMaskIntoConstraints = false
 
-        modeToggleBtn = makeActionButton("LAN Mode", accent: NSColor(calibratedRed: 0.0, green: 0.56, blue: 0.72, alpha: 1.0), action: #selector(toggleHostingMode))
-        let bigScreenBtn = makeActionButton("Open Big Screen (TV)", accent: NSColor(calibratedRed: 1.0, green: 0.165, blue: 0.522, alpha: 1.0), action: #selector(openBigScreen))
-        let tutorialBtn = makeActionButton("Tutorial", accent: NSColor(calibratedRed: 0.80, green: 0.58, blue: 0.0, alpha: 1.0), action: #selector(openTutorial))
-        let playerBtn = makeActionButton("Test Phone", accent: NSColor(calibratedRed: 0.17, green: 0.12, blue: 0.36, alpha: 1.0), action: #selector(openPlayerTest))
-        let restartBtn = makeActionButton("Restart", accent: NSColor(calibratedRed: 0.17, green: 0.12, blue: 0.36, alpha: 1.0), action: #selector(restartFresh))
-        logsToggleBtn = makeActionButton("Logs", accent: NSColor(calibratedRed: 0.17, green: 0.12, blue: 0.36, alpha: 1.0), action: #selector(toggleLogs))
+        modeToggleBtn = makeActionButton("LAN MODE", accent: NSColor(calibratedRed: 0.043, green: 0.498, blue: 0.659, alpha: 1.0) /* --cyan-beam */, action: #selector(toggleHostingMode))
+        let bigScreenBtn = makeActionButton("BIG SCREEN (TV)", accent: NSColor(calibratedRed: 0.722, green: 0.118, blue: 0.455, alpha: 1.0) /* --pink-beam */, action: #selector(openBigScreen))
+        let tutorialBtn = makeActionButton("TUTORIAL", accent: NSColor(calibratedRed: 0.988, green: 0.827, blue: 0.302, alpha: 1.0), text: NSColor(calibratedRed: 0.102, green: 0.071, blue: 0.031, alpha: 1.0), action: #selector(openTutorial))
+        let playerBtn = makeActionButton("TEST PHONE", accent: NSColor(calibratedRed: 0.129, green: 0.106, blue: 0.227, alpha: 1.0) /* --panel-top */, action: #selector(openPlayerTest))
+        let restartBtn = makeActionButton("RESTART", accent: NSColor(calibratedRed: 0.129, green: 0.106, blue: 0.227, alpha: 1.0) /* --panel-top */, action: #selector(restartFresh))
+        logsToggleBtn = makeActionButton("LOGS", accent: NSColor(calibratedRed: 0.129, green: 0.106, blue: 0.227, alpha: 1.0) /* --panel-top */, action: #selector(toggleLogs))
 
         for v in [statusDot!, statusLabel!, roomLabel!, pinLabel!, urlButton!, modeToggleBtn!, bigScreenBtn, tutorialBtn, playerBtn, restartBtn, logsToggleBtn!] {
             bar.addSubview(v)
@@ -186,12 +210,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         logScrollView.translatesAutoresizingMaskIntoConstraints = false
         logScrollView.hasVerticalScroller = true
         logScrollView.isHidden = true
-        logScrollView.backgroundColor = NSColor(calibratedRed: 0.03, green: 0.015, blue: 0.08, alpha: 1.0)
+        logScrollView.backgroundColor = NSColor(calibratedRed: 0.027, green: 0.020, blue: 0.071, alpha: 1.0)
 
         logTextView = NSTextView()
         logTextView.isEditable = false
         logTextView.isSelectable = true
-        logTextView.backgroundColor = NSColor(calibratedRed: 0.03, green: 0.015, blue: 0.08, alpha: 1.0)
+        logTextView.backgroundColor = NSColor(calibratedRed: 0.027, green: 0.020, blue: 0.071, alpha: 1.0)
         logTextView.textColor = NSColor(calibratedRed: 0.78, green: 0.94, blue: 0.86, alpha: 1.0)
         logTextView.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
         logTextView.autoresizingMask = [.width]
@@ -219,14 +243,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
             roomLabel.leadingAnchor.constraint(equalTo: statusLabel.trailingAnchor, constant: 14),
             roomLabel.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            roomLabel.widthAnchor.constraint(equalToConstant: 106),
-            roomLabel.heightAnchor.constraint(equalToConstant: 28),
+            roomLabel.widthAnchor.constraint(equalToConstant: 128),
+            roomLabel.heightAnchor.constraint(equalToConstant: 34),
 
             pinLabel.leadingAnchor.constraint(equalTo: roomLabel.trailingAnchor, constant: 12),
             pinLabel.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
 
             urlButton.leadingAnchor.constraint(equalTo: pinLabel.trailingAnchor, constant: 14),
             urlButton.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            urlButton.trailingAnchor.constraint(lessThanOrEqualTo: modeToggleBtn.leadingAnchor, constant: -14),
 
             logsToggleBtn.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -16),
             logsToggleBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
@@ -272,15 +297,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return lbl
     }
 
-    private func makeActionButton(_ title: String, accent: NSColor, action: Selector) -> NSButton {
+    private func displayFont(_ size: CGFloat) -> NSFont {
+        // The host deck's condensed bold; DIN Condensed ships with macOS
+        NSFont(name: "DINCondensed-Bold", size: size) ?? NSFont.systemFont(ofSize: size, weight: .heavy)
+    }
+
+    private func makeActionButton(_ title: String, accent: NSColor, text: NSColor = .white, action: Selector) -> NSButton {
         let btn = NSButton(title: "  \(title)  ", target: self, action: action)
         btn.bezelStyle = .rounded
         btn.isBordered = false
         btn.wantsLayer = true
         btn.layer?.backgroundColor = accent.cgColor
         btn.layer?.cornerRadius = 8
-        btn.contentTintColor = .white
-        btn.font = NSFont.systemFont(ofSize: 12, weight: .bold)
+        btn.layer?.borderWidth = 1
+        btn.layer?.borderColor = NSColor(white: 1, alpha: 0.12).cgColor
+        btn.contentTintColor = text
+        btn.font = displayFont(16)
         btn.translatesAutoresizingMaskIntoConstraints = false
         return btn
     }
@@ -417,7 +449,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     DispatchQueue.main.async {
                         self.statusDot.layer?.backgroundColor = NSColor.systemTeal.cgColor
                         self.statusLabel.stringValue = "INTERNET"
-                        self.urlButton.title = "\(pub)  (Click to copy)"
+                        self.urlButton.title = "\(pub)"
                     }
                 }
             }
@@ -430,7 +462,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.statusLabel.stringValue = "LIVE"
                 self.roomLabel.stringValue = "ROOM \(self.roomCode)"
                 self.pinLabel.stringValue = "PIN \(self.hostPin)"
-                self.urlButton.title = "\(self.joinUrl)  (Click to copy)"
+                self.urlButton.title = "\(self.joinUrl)"
                 if let url = URL(string: "http://127.0.0.1:\(self.serverPort)/host?pin=\(self.hostPin)") {
                     self.webView.load(URLRequest(url: url))
                 }
@@ -499,10 +531,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func toggleHostingMode() {
         onlineMode.toggle()
-        modeToggleBtn.title = onlineMode ? "  Internet Mode  " : "  LAN Mode  "
+        modeToggleBtn.title = onlineMode ? "  INTERNET MODE  " : "  LAN MODE  "
         modeToggleBtn.layer?.backgroundColor = onlineMode
-            ? NSColor(calibratedRed: 0.09, green: 0.68, blue: 0.42, alpha: 1.0).cgColor
-            : NSColor(calibratedRed: 0.0, green: 0.56, blue: 0.72, alpha: 1.0).cgColor
+            ? NSColor(calibratedRed: 0.016, green: 0.471, blue: 0.341, alpha: 1.0).cgColor
+            : NSColor(calibratedRed: 0.043, green: 0.498, blue: 0.659, alpha: 1.0).cgColor
         startServer(resume: false)
     }
 
@@ -510,7 +542,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         showingLogs.toggle()
         webView.isHidden = showingLogs
         logScrollView.isHidden = !showingLogs
-        logsToggleBtn.title = showingLogs ? "  Panel  " : "  Logs  "
+        logsToggleBtn.title = showingLogs ? "  PANEL  " : "  LOGS  "
     }
 
     @objc private func restartFresh() {

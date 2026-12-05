@@ -11,7 +11,6 @@ const tutorialFrame = document.getElementById('tutorial-frame');
 const btnCloseTutorial = document.getElementById('btn-close-tutorial');
 const pauseVeil = document.getElementById('pause-veil');
 const hypeLayer = document.getElementById('hype-layer');
-const warpLayer = document.getElementById('warp-layer');
 const seamSpark = document.getElementById('seam-spark');
 const seamBolt = document.getElementById('seam-bolt');
 const scanlineFx = document.getElementById('scanline-fx');
@@ -71,7 +70,6 @@ fitFrame();
 // Preload sprite animation sequences once so rapid frame cycling never triggers aborted fetches
 const PRELOAD_FX = [
   ...Array.from({ length: 14 }, (_, i) => `/assets/sprites/ui/icon_${i}.webp`),
-  ...Array.from({ length: 4 }, (_, i) => `/assets/sprites/ui/warp_${i}.webp`),
   ...Array.from({ length: 4 }, (_, i) => `/assets/sprites/ui/bolt_${i}.webp`),
   ...Array.from({ length: 3 }, (_, i) => `/assets/sprites/ui/spark_${i}.webp`),
 ];
@@ -142,7 +140,6 @@ setInterval(() => {
   fxFrame++;
   const mood = tvFrame.dataset.mood;
   if (mood === 'battle' || mood === 'overtime') {
-    warpLayer.src = `/assets/sprites/ui/warp_${fxFrame % 4}.webp`;
     seamSpark.src = `/assets/sprites/ui/spark_${fxFrame % 3}.webp`;
     seamBolt.src = `/assets/sprites/ui/bolt_${fxFrame % 4}.webp`;
   }
@@ -334,6 +331,7 @@ function handleServerMsg(m) {
       pauseVeil.classList.toggle('hidden', !state.paused);
     } else if (m.t === 'TIMER_SYNC' && state) {
       state.phaseEndsAt = m.d.phaseEndsAt;
+      if (m.d.phaseDurationMs) state.phaseDurationMs = m.d.phaseDurationMs;
       if (typeof m.d.lockIn === 'boolean' && state.stage2) {
         state.stage2.lockIn = m.d.lockIn;
       }
@@ -343,17 +341,27 @@ function handleServerMsg(m) {
 // Countdown clock with <= 5s urgency pulse + tick SFX
 setInterval(() => {
   const elClock = document.getElementById('top-timer');
+  const elCapsule = document.getElementById('top-clock');
+  const elFuse = document.getElementById('top-fuse');
   const elLockIn = document.getElementById('m-lockin-pill');
   if (!state || !state.phaseEndsAt || state.phase === 'LOBBY' || state.phase === 'END_GAME' || state.paused) {
     elClock.classList.add('hidden');
-    elClock.classList.remove('urgent');
+    elFuse.classList.add('hidden');
+    elCapsule.classList.remove('urgent', 'timed');
     elLockIn?.classList.add('hidden');
     lastTickSecond = -1;
     return;
   }
   elClock.classList.remove('hidden');
-  const sec = Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000));
-  elClock.textContent = String(sec);
+  elFuse.classList.remove('hidden');
+  elCapsule.classList.add('timed');
+  const leftMs = Math.max(0, state.phaseEndsAt - Date.now());
+  const sec = Math.ceil(leftMs / 1000);
+  document.getElementById('top-timer-num').textContent = String(sec);
+  // Share of the phase still left: drives the dial arc and the full-width fuse
+  const frac = state.phaseDurationMs > 0 ? Math.min(1, leftMs / state.phaseDurationMs) : 1;
+  document.getElementById('dial-arc').style.strokeDashoffset = String(100 - frac * 100);
+  document.getElementById('top-fuse-bar').style.transform = `scaleX(${frac})`;
   if (elLockIn) {
     const showLock = state.phase === 'STAGE2_MATCHUP_VOTE' && state.stage2?.lockIn && sec > 0;
     elLockIn.classList.toggle('hidden', !showLock);
@@ -362,7 +370,8 @@ setInterval(() => {
     }
   }
   const urgent = sec > 0 && sec <= 5;
-  elClock.classList.toggle('urgent', urgent);
+  elCapsule.classList.toggle('urgent', urgent);
+  elFuse.classList.toggle('urgent', urgent);
   if (urgent && sec !== lastTickSecond) {
     lastTickSecond = sec;
     if (sec === 3) mixer.playSfx('sfx_countdown_321');

@@ -11,14 +11,11 @@
   <div class="viewport-outer">
     <div id="tv-frame" class="tv-frame" data-mood="lobby">
       <!-- Layered Phase-Reactive Backdrop -->
-      <img class="bg-layer bg-stars" src="/assets/sprites/ui/bg_main.webp" alt="" />
+      <!-- Arena backdrop: spotlights on a stage floor, drawn by backdrop.js -->
       <img class="bg-layer bg-nebula-blue" src="/assets/sprites/ui/nebula_blue.webp" alt="" />
       <img class="bg-layer bg-nebula-pink" src="/assets/sprites/ui/nebula_pink.webp" alt="" />
-      <img id="warp-layer" class="bg-layer bg-warp" src="/assets/sprites/ui/warp_0.webp" alt="" />
       <div class="bg-crimson-wash"></div>
       <canvas id="bg-canvas" width="1280" height="720"></canvas>
-      <img class="horizon-laser laser-a" src="/assets/sprites/ui/laser_1.webp" alt="" />
-      <img class="horizon-laser laser-b" src="/assets/sprites/ui/laser_2.webp" alt="" />
       <div class="bg-vignette"></div>
       <img id="scanline-fx" class="fx-scanlines hidden" src="/assets/sprites/ui/scanlines.webp" alt="" />
       <img id="starburst-fx" class="fx-starburst hidden" src="/assets/sprites/ui/starburst.webp" alt="" />
@@ -30,9 +27,18 @@
           <span class="room-tag">CAMERĂ <strong id="top-room">----</strong></span>
         </div>
         <div class="top-center">
-          <div id="top-phase" class="phase-pill">LOBBY</div>
-          <div id="top-timer" class="timer-clock hidden">45</div>
+          <div id="top-clock" class="clock-capsule">
+            <div id="top-timer" class="clock-dial hidden" role="timer" aria-live="off">
+              <svg viewBox="0 0 44 44" aria-hidden="true">
+                <circle class="dial-track" cx="22" cy="22" r="19" />
+                <circle id="dial-arc" class="dial-arc" cx="22" cy="22" r="19" pathLength="100" />
+              </svg>
+              <span id="top-timer-num">45</span>
+            </div>
+            <div id="top-phase" class="phase-pill">LOBBY</div>
+          </div>
         </div>
+        <div id="top-fuse" class="top-fuse hidden" aria-hidden="true"><i id="top-fuse-bar"></i></div>
         <div class="top-right">
           <span id="top-players" class="count-pill">0 JUCĂTORI</span>
           <button id="btn-tutorial" class="ctrl-btn tutorial-btn">TUTORIAL</button>
@@ -247,7 +253,7 @@
     </div>
   </div>
 
-  <script type="module" src="/screen/backdrop.js?v=20261211"></script>
+  <script type="module" src="/screen/backdrop.js?v=20261217"></script>
   <script type="module" src="/screen/audio.js?v=20261211"></script>
   <script type="module" src="/screen/bracket.js?v=20261211"></script>
   <script type="module" src="/screen/screen.js?v=20261211"></script>

@@ -74,7 +74,7 @@ html, body {
 ::selection { background: rgba(103, 232, 249, 0.28); color: #fff; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
-/* ==================== SMOOTH GALAXY VAPORWAVE BACKDROP ==================== */
+/* ==================== ARENA BACKDROP (canvas drawn by /screen/backdrop.js) ==================== */
 .stage-bg {
   position: fixed;
   inset: 0;
@@ -82,17 +82,9 @@ html, body {
   background: radial-gradient(ellipse at 50% 20%, #1A1238 0%, #0D091F 58%, #070512 100%);
   pointer-events: none;
 }
-.nebula {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  mix-blend-mode: screen;
-  filter: blur(20px) saturate(1.15);
-}
-.nebula-blue { opacity: 0.36; }
-.nebula-pink { opacity: 0.22; }
+.nebula { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: screen; filter: blur(18px); -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 64%); mask-image: linear-gradient(180deg, #000 30%, transparent 64%); }
+.nebula-blue { opacity: 0.3; }
+.nebula-pink { opacity: 0.18; }
 #tut-canvas {
   position: absolute;
   inset: 0;
@@ -786,9 +778,13 @@ html, body {
   border-radius: inherit;
   font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
 }
-.ic-top { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 10px; }
-.ic-chev svg { width: 16px; opacity: 0.8; }
-.ic-finder { position: relative; width: 100%; flex: 1; min-height: 0; overflow: hidden; }
+.ic-top { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 8px; color: #fff; }
+.ic-btn { display: grid; place-items: center; width: 28px; height: 28px; }
+.ic-btn svg { width: 24px; height: 24px; }
+.ic-chev { width: 30px; height: 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
+.ic-chev svg { width: 16px; height: 16px; }
+/* Front-camera photo is 3:4, with black bands above and below like the real Camera app */
+.ic-finder { position: relative; width: 100%; aspect-ratio: 3 / 4; flex: 0 1 auto; min-height: 0; overflow: hidden; margin-block: auto; }
 .ic-finder img {
   /* The demo selfie's face sits low and right of center: zoom and shift it into the middle */
   --face-frame: translate(-3%, -6%) scale(1.1);
@@ -807,18 +803,27 @@ html, body {
 @keyframes icFocus { from { transform: scale(1.35); opacity: 0; } to { transform: none; opacity: 1; } }
 .ic-zoom {
   position: absolute; left: 50%; bottom: 10px; translate: -50% 0;
-  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  background: rgba(0, 0, 0, 0.45); color: #ffd60a; font-size: 11px; font-weight: 700;
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.42); color: #fff;
 }
-.ic-modes { display: flex; gap: 14px; margin-top: 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255,255,255,0.85); }
+.ic-zoom svg { width: 13px; height: 13px; }
+/* Mode dial: PHOTO stays centred, the other modes run off both edges */
+.ic-modes {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; padding-top: 12px;
+  overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.9);
+}
+.ic-modes :is(.l, .r) { overflow: hidden; }
+.ic-modes .l { justify-self: end; direction: rtl; } /* clips the far-left modes, keeps VIDEO next to PHOTO */
+.ic-modes .r { justify-self: start; }
 .ic-modes .on { color: #ffd60a; }
-.ic-bar { width: 100%; padding: 12px 22px 18px; display: flex; justify-content: space-between; align-items: center; }
-.ic-thumb { width: 38px; height: 38px; border-radius: 7px; overflow: hidden; background: #2a2a2a; }
+.ic-bar { width: 100%; padding: 16px 34px 40px; display: flex; justify-content: space-between; align-items: center; }
+.ic-thumb { width: 44px; height: 44px; border-radius: 6px; overflow: hidden; background: #1c1c1e; }
 .ic-thumb img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(0.3); }
 .ios-cam.shot .ic-thumb img { animation: icThumbIn 0.45s 0.15s cubic-bezier(0.22, 1.3, 0.36, 1) both; }
 @keyframes icThumbIn { to { opacity: 1; transform: none; } }
-.ic-shutter { width: 58px; height: 58px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #000, 0 0 0 6px #fff; }
-.ic-flip { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.14); }
+.ic-shutter { width: 64px; height: 64px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #000, 0 0 0 8px #fff; }
+.ic-flip { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #1c1c1e; color: #fff; }
+.ic-flip svg { width: 22px; height: 22px; }
 .ic-blink { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 .ios-cam.shot .ic-blink { animation: icBlink 0.22s ease-out; }
 @keyframes icBlink { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
@@ -1048,7 +1053,7 @@ html, body {
   display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 52px 16px 26px;
   background: radial-gradient(circle at 50% 0%, #2a2150 0%, #0d0a1c 75%);
 }
-.phone .ios-cam { border-radius: 37px; padding-top: 30px; }
+.phone .ios-cam { border-radius: 30px; padding-top: 30px; }
 .ph-title { text-align: center; font: 800 1.7rem/1 var(--font-display); color: var(--gold); letter-spacing: 0.04em; margin: 8px 0 6px; }
 .ph-title.small { font-size: 1.15rem; color: var(--ink); }
 .ph-block { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(9, 7, 20, 0.7); border: 1px solid var(--well-border); }
@@ -1252,9 +1257,11 @@ html, body {
 .tv-hdr { padding: 8px 12px; font-size: 0.8rem; }
 .tv-display { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #05030b; box-shadow: inset 0 0 0 2px #000; }
 /* Phone sized from its screen: an iPhone 14 screen is 390 x 844 points */
-.phone { --scr-h: min(560px, 62vh); height: auto; aspect-ratio: auto; width: auto; padding: 0; border-width: 10px; border-radius: 52px; }
-.phone .phone-screen { position: relative; inset: auto; height: var(--scr-h); width: calc(var(--scr-h) * 390 / 844); border-radius: 42px; padding: 0; background: #0b0818; }
-.phone::before, .phone::after { display: none; }
+.phone { --scr-h: min(560px, 62vh); height: auto; aspect-ratio: auto; width: auto; padding: 0; border-width: 10px; border-radius: 40px; }
+.phone .phone-screen { position: relative; inset: auto; height: var(--scr-h); width: calc(var(--scr-h) * 390 / 844); border-radius: 30px; padding: 0; background: #0b0818; }
+.phone { border-color: #050506; box-shadow: 0 0 0 2px #4a4a52, 0 0 0 3.5px #18181c, 0 30px 60px rgba(0, 0, 0, 0.75); }
+.phone::before, .phone::after { display: none; } /* the real page frame draws its own island and home bar */
+
 
 .real-frame {
   position: fixed; z-index: 5; overflow: hidden; pointer-events: none;
@@ -1263,26 +1270,35 @@ html, body {
 .real-frame.on { opacity: 1; }
 .real-frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #0b0818; }
 .real-screen { border-radius: 8px; }
-.real-phone { border-radius: 42px; background: #0b0818; }
+.real-phone { border-radius: 30px; background: #0b0818; }
+/* iPhone status bar: time centred in the left ear, signal / Wi-Fi / battery in the right ear,
+   both on the Dynamic Island's centre line (iPhone 15 proportions, in points x --k) */
 .ios-status {
   position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: calc(47px * var(--k, 1));
-  display: flex; align-items: center; justify-content: space-between; padding: 0 calc(30px * var(--k, 1));
-  background: #0b0818; color: #fff; font: 600 calc(15px * var(--k, 1)) / 1 -apple-system, "SF Pro Text", system-ui, sans-serif;
+  display: grid; grid-template-columns: 1fr calc(126px * var(--k, 1)) 1fr; align-items: center;
+  padding-top: calc(10px * var(--k, 1));
+  background: #0b0818; color: #fff; font: 600 calc(17px * var(--k, 1)) / 1 -apple-system, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  letter-spacing: -0.01em;
 }
-.ios-island { position: absolute; left: 50%; top: calc(11px * var(--k, 1)); translate: -50% 0; width: calc(120px * var(--k, 1)); height: calc(34px * var(--k, 1)); border-radius: 999px; background: #000; }
-.ios-icons { display: flex; gap: calc(5px * var(--k, 1)); align-items: center; }
-.ios-icons i { display: block; height: calc(10px * var(--k, 1)); background: #fff; border-radius: 2px; }
-.ios-icons .sig { width: calc(16px * var(--k, 1)); clip-path: polygon(0 100%, 100% 0, 100% 100%); }
-.ios-icons .wifi { width: calc(14px * var(--k, 1)); border-radius: 50% 50% 0 0; clip-path: polygon(50% 100%, 0 20%, 100% 20%); }
-.ios-icons .bat { width: calc(24px * var(--k, 1)); border-radius: 3px; box-shadow: inset 0 0 0 1.5px #fff; background: linear-gradient(90deg, #fff 70%, transparent 70%); }
+.ios-time { grid-column: 1; justify-self: center; padding-left: calc(8px * var(--k, 1)); }
+.ios-island { position: absolute; left: 50%; top: calc(11px * var(--k, 1)); translate: -50% 0; width: calc(126px * var(--k, 1)); height: calc(36px * var(--k, 1)); border-radius: 999px; background: #000; }
+.ios-icons { grid-column: 3; justify-self: center; display: flex; gap: calc(6px * var(--k, 1)); align-items: center; padding-right: calc(8px * var(--k, 1)); }
+.ios-icons svg { display: block; height: calc(12px * var(--k, 1)); width: auto; fill: currentColor; }
+.ios-icons .bat { height: calc(13px * var(--k, 1)); }
 .real-phone::after { /* home indicator */
   content: ""; position: absolute; z-index: 3; left: 50%; bottom: calc(8px * var(--k, 1)); translate: -50% 0;
   width: calc(134px * var(--k, 1)); height: calc(5px * var(--k, 1)); border-radius: 5px; background: rgba(255, 255, 255, 0.8);
 }
-.real-phone .ios-cam { z-index: 4; opacity: 0; transform: scale(0.94); transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1.2, 0.36, 1); padding-top: calc(47px * var(--k, 1)); }
+/* Camera open: the status bar hides but the Dynamic Island and home indicator stay on top, as on a real iPhone */
+.real-phone .ios-status { z-index: 6; transition: background-color 0.2s ease; }
+.real-phone:has(.ios-cam.on) .ios-status { background: transparent; }
+.real-phone:has(.ios-cam.on) :is(.ios-time, .ios-icons) { opacity: 0; }
+.real-phone::after { z-index: 6; }
+.real-phone:has(.ios-cam.on)::after { background: #fff; }
+/* Laid out in iPhone points (390 wide) and zoomed to the phone, like the Tee K.O. tutorial, so it keeps real proportions */
+.real-phone .ios-cam { z-index: 4; zoom: var(--k, 1); opacity: 0; transform: scale(0.94); transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1.2, 0.36, 1); padding-top: 47px; }
 .real-phone .ios-cam.on { opacity: 1; transform: none; }
-.real-phone .ic-top span { font-size: 1.1rem; color: #fff; }
-.real-phone .ic-flip { color: #fff; font-size: 1.2rem; }
+
 .tap-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .tap-dot {
   position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
@@ -1297,3 +1313,35 @@ html, body {
 .callouts { flex-basis: 270px; }
 .callouts li { font-size: 0.92rem; padding: 10px 12px; }
 .beat-stage { gap: 22px; }
+
+/* =====================================================================
+   Transitions (tutorial/fx.js): wipe between steps, flash + shake on big moments
+   ===================================================================== */
+/* A slanted band in the game's colours sweeps across; the slide swaps while it covers the screen */
+.wipe-fx {
+  /* 2.2x the viewport wide, so it covers the whole screen around the middle of the sweep */
+  position: fixed; inset: 0 -60%; z-index: 60; pointer-events: none;
+  background: linear-gradient(90deg, var(--magenta) 0 10%, #0b0818 10% 90%, var(--cyan) 90% 100%);
+  transform: translateX(-110%) skewX(-14deg);
+}
+.wipe-fx.on { animation: wipeSweep 0.6s cubic-bezier(0.7, 0, 0.3, 1) both; }
+@keyframes wipeSweep {
+  from { transform: translateX(-110%) skewX(-14deg); }
+  to { transform: translateX(110%) skewX(-14deg); }
+}
+.flash-fx { position: fixed; inset: 0; z-index: 59; pointer-events: none; background: #fff; opacity: 0; }
+.flash-fx.on { animation: flashPop 0.38s ease-out; }
+@keyframes flashPop { 0% { opacity: 0.55; } 100% { opacity: 0; } }
+body.shake { animation: deckShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes deckShake {
+  20% { transform: translate(-7px, 3px) rotate(-0.4deg); }
+  40% { transform: translate(6px, -3px) rotate(0.3deg); }
+  60% { transform: translate(-4px, 2px); }
+  80% { transform: translate(2px, -1px); }
+}
+/* Callouts arrive with a pop instead of just lighting up */
+.callouts li.on { animation: calloutPop 0.34s cubic-bezier(0.22, 1.4, 0.36, 1); }
+@keyframes calloutPop { from { transform: translateX(-10px) scale(0.96); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .wipe-fx.on, .flash-fx.on, body.shake, .callouts li.on { animation: none; }
+}

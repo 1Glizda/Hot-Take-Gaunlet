@@ -14,7 +14,8 @@ const elHudRole = document.getElementById('hud-role');
 const elHudVip = document.getElementById('hud-vip');
 const elHudScore = document.getElementById('hud-score');
 const elHudConn = document.getElementById('hud-conn');
-const elTimerTrack = document.getElementById('timer-track');
+const elTimerRow = document.getElementById('timer-row');
+const elTimerSecs = document.getElementById('timer-secs');
 const elTimerFill = document.getElementById('timer-fill');
 const elStage = document.getElementById('stage');
 const elToast = document.getElementById('toast');
@@ -226,6 +227,10 @@ function handleServerMsg(msg) {
           render();
         }
       }
+    } else if (msg.t === 'HYPE_STATE') {
+      hypeLeft = msg.d.left;
+      hypeCooldownUntil = msg.d.cooldownMs > 0 ? Date.now() + msg.d.cooldownMs : 0;
+      syncHypeBar();
     } else if (msg.t === 'ANSWER_ACK') {
       inlineErrorMsg = '';
       if (viewState?.stage1) viewState.stage1.submitted = true;
@@ -242,6 +247,7 @@ function handleServerMsg(msg) {
           box.classList.remove('hidden');
         }
       }
+      if (['HINT_TOO_EXPENSIVE', 'NO_HINT', 'BAD_TIER'].includes(msg.d.code)) render(); // re-enable the clue buttons
       if (msg.d.code === 'WRONG_ROOM' || msg.d.code === 'KICKED') {
         localStorage.removeItem(STORE_KEY);
         session = null;
@@ -273,14 +279,17 @@ setInterval(() => {
 
 setInterval(() => {
   if (!viewState || !viewState.phaseEndsAt || viewState.phase === 'LOBBY' || viewState.phase === 'END_GAME' || viewState.paused) {
-    elTimerTrack.classList.add('hidden');
+    elTimerRow.classList.add('hidden');
     return;
   }
-  elTimerTrack.classList.remove('hidden');
+  elTimerRow.classList.remove('hidden');
   const rem = Math.max(0, viewState.phaseEndsAt - Date.now());
   const pct = Math.max(0, Math.min(100, (rem / Math.max(1000, phaseTotalMs)) * 100));
   elTimerFill.style.width = `${pct}%`;
   elTimerFill.classList.toggle('urgent', pct <= 22);
+  const secs = Math.ceil(rem / 1000);
+  elTimerSecs.textContent = `${secs}s`;
+  elTimerSecs.classList.toggle('urgent', secs <= 5);
 }, 180);
 
 function applyView(v) {
@@ -324,16 +333,52 @@ const HYPE_BUTTONS = [
   { kind: 'boo', ro: 'HUUU', en: 'NOPE', color: '#F43F5E', emoji: '👎' },
 ];
 
+// Mirror of the server's reaction budget (server/engine/reaction-limit.mjs); the server decides.
+let hypeCooldownUntil = 0;
+let hypeLeft = 10;
+
+function hypeStatusText() {
+  const ro = isRo();
+  const secs = Math.ceil((hypeCooldownUntil - Date.now()) / 1000);
+  if (secs > 0) {
+    const t = secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : `${secs}s`;
+    return ro ? `PAUZĂ LA REACȚII · ${t}` : `REACTIONS COOLING DOWN · ${t}`;
+  }
+  if (hypeLeft <= 3) return ro ? `ÎNCĂ ${hypeLeft} ${hypeLeft === 1 ? 'REACȚIE' : 'REACȚII'}` : `${hypeLeft} ${hypeLeft === 1 ? 'REACTION' : 'REACTIONS'} LEFT`;
+  return '';
+}
+
 function renderHypeBar() {
   const ro = isRo();
+  const cooling = hypeCooldownUntil > Date.now();
+  const status = hypeStatusText();
   return `
-    <div class="hype-row">
+    <div class="hype-status ${status ? '' : 'hidden'}" aria-live="polite">${status}</div>
+    <div class="hype-row ${cooling ? 'is-cooling' : ''}">
       ${HYPE_BUTTONS.map(
-        (b) => `<button type="button" class="hype-btn" data-hype="${b.kind}" style="--hc:${b.color}"><span class="hype-ico" aria-hidden="true">${b.emoji}</span><span>${ro ? b.ro : b.en}</span></button>`
+        (b) => `<button type="button" class="hype-btn" data-hype="${b.kind}" style="--hc:${b.color}" ${cooling ? 'disabled' : ''}><span class="hype-ico" aria-hidden="true">${b.emoji}</span><span>${ro ? b.ro : b.en}</span></button>`
       ).join('')}
     </div>
   `;
 }
+
+function syncHypeBar() {
+  const cooling = hypeCooldownUntil > Date.now();
+  if (!cooling && hypeCooldownUntil) {
+    hypeCooldownUntil = 0;
+    hypeLeft = 10;
+  }
+  const status = hypeStatusText();
+  for (const el of document.querySelectorAll('.hype-status')) {
+    el.textContent = status;
+    el.classList.toggle('hidden', !status);
+  }
+  for (const row of document.querySelectorAll('.hype-row')) {
+    row.classList.toggle('is-cooling', cooling);
+    for (const b of row.querySelectorAll('.hype-btn')) b.disabled = cooling;
+  }
+}
+setInterval(() => { if (hypeCooldownUntil) syncHypeBar(); }, 500);
 
 function bindHypeBar(root = elStage) {
   for (const hb of root.querySelectorAll('.hype-btn')) {
@@ -352,69 +397,49 @@ function bindHypeBar(root = elStage) {
   }
 }
 
-function buildSubtleHint(hint, ro) {
-  const clean = String(hint || '').trim();
-  if (!clean) return '';
-  const words = clean.split(/\s+/).filter(Boolean);
-  const masked = words
-    .map((w, idx) => {
-      const m = w.match(/^([^A-Za-zÀ-ž0-9]*)([A-Za-zÀ-ž0-9]+)([^A-Za-zÀ-ž0-9]*)$/);
-      if (!m) return w;
-      const [, pre, core, post] = m;
-      const chars = Array.from(core);
-      if (chars.length <= 2) return pre + '•'.repeat(chars.length) + post;
-      if (words.length === 1 && chars.length <= 4) return pre + '•'.repeat(chars.length) + post;
-      const keep = idx === 0 || chars.length >= 5 ? 1 : 0;
-      return pre + chars.slice(0, keep).join('') + '•'.repeat(Math.max(1, chars.length - keep)) + post;
-    })
-    .join(' ');
-  const letterCount = Array.from(clean.replace(/[^A-Za-zÀ-ž0-9]/g, '')).length;
-  const meta = words.length === 1
-    ? `${letterCount} ${ro ? 'litere' : 'letters'}`
-    : `${words.length} ${ro ? 'cuvinte' : 'words'}`;
-  return `${masked} (${meta})`;
-}
-
 function renderHintMarkup(stageObj) {
   if (!stageObj?.hasHint) return '';
   const ro = isRo();
-  if (stageObj.hintUnlocked && stageObj.hint) {
-    const clue = buildSubtleHint(stageObj.hint, ro);
-    return `
-      <div class="hint-wrap">
-        <button type="button" id="btn-hint-toggle" class="hint-toggle ${hintOpen ? 'open' : ''}" data-unlocked="1">
-          ${hintOpen ? `${ICONS.eyeOff}${ro ? 'ASCUNDE INDICIUL' : 'HIDE CLUE'}` : `${ICONS.bulb}${ro ? 'ARATĂ INDICIUL CUMPĂRAT' : 'SHOW UNLOCKED CLUE'}`}
-        </button>
-        <div id="hint-box" class="hint-box ${hintOpen ? '' : 'hidden'}">
-          <strong>${ro ? 'Direcție (mascat):' : 'Clue (masked):'}</strong> ${escapeHtml(clue)}
-        </div>
-      </div>
-    `;
-  }
-  const cost = stageObj.hintCost || 250;
-  return `
-    <div class="hint-wrap">
-      <button type="button" id="btn-hint-toggle" class="hint-toggle paid" data-unlocked="0">
-        ${ICONS.bulb}${ro ? `CUMPĂRĂ INDICIU (-$${cost})` : `BUY CLUE (-$${cost})`}
+  const owned = stageObj.hintTier || 0;
+  const offers = stageObj.hintOffers || [];
+  // The server sends the clue already masked for the tier bought (server/engine/hints.mjs)
+  const clue = owned && stageObj.hint
+    ? `
+      <button type="button" id="btn-hint-toggle" class="hint-toggle ${hintOpen ? 'open' : ''}">
+        ${hintOpen ? `${ICONS.eyeOff}${ro ? 'ASCUNDE INDICIUL' : 'HIDE CLUE'}` : `${ICONS.bulb}${ro ? 'ARATĂ INDICIUL CUMPĂRAT' : 'SHOW UNLOCKED CLUE'}`}
       </button>
-    </div>
-  `;
+      <div id="hint-box" class="hint-box ${hintOpen ? '' : 'hidden'}">${escapeHtml(stageObj.hint)}</div>`
+    : '';
+  const anyBlocked = offers.some((o) => !o.affordable);
+  const shop = offers.length
+    ? `
+      <div class="hint-shop-label">${owned ? (ro ? 'VREI MAI MULT?' : 'WANT MORE?') : (ro ? 'CUMPĂRĂ UN INDICIU' : 'BUY A CLUE')}</div>
+      <div class="hint-tiers">
+        ${offers.map((o) => `
+          <button type="button" class="hint-tier" data-tier="${o.tier}" ${o.affordable ? '' : 'disabled'}>
+            <span class="hint-tier-name">${escapeHtml(o.label)}</span>
+            <span class="hint-tier-cost">-$${o.cost}</span>
+          </button>`).join('')}
+      </div>
+      ${anyBlocked ? `<div class="hint-shop-note">${ro ? 'Poți coborî cel mult până la -$250.' : 'You can go down to -$250 at most.'}</div>` : ''}`
+    : '';
+  return `<div class="hint-wrap">${clue}${shop}</div>`;
 }
 
 function bindHintToggle() {
-  const btn = document.getElementById('btn-hint-toggle');
-  if (!btn) return;
-  btn.addEventListener('click', () => {
-    const ro = isRo();
-    if (btn.dataset.unlocked !== '1') {
+  for (const b of document.querySelectorAll('.hint-tier')) {
+    b.addEventListener('click', () => {
       navigator.vibrate?.(12);
       hintOpen = true;
-      btn.disabled = true;
-      sendMsg('BUY_HINT', {});
-      return;
-    }
-    const box = document.getElementById('hint-box');
-    if (!box) return;
+      for (const x of document.querySelectorAll('.hint-tier')) x.disabled = true; // one purchase in flight
+      sendMsg('BUY_HINT', { tier: Number(b.dataset.tier) });
+    });
+  }
+  const btn = document.getElementById('btn-hint-toggle');
+  const box = document.getElementById('hint-box');
+  if (!btn || !box) return;
+  btn.addEventListener('click', () => {
+    const ro = isRo();
     hintOpen = !hintOpen;
     navigator.vibrate?.(8);
     btn.classList.toggle('open', hintOpen);
@@ -616,7 +641,7 @@ function render() {
       return;
     }
     const prevDraft = document.getElementById('s1-ans')?.value || '';
-    if (s1.hintUnlocked) hintOpen = true;
+    if (s1.hintTier) hintOpen = true;
     elStage.innerHTML = `
       <form id="s1-write-form" class="card">
         <div class="eyebrow">${ro ? `RUNDA ${s1.waveNumber || 1} · GRUPA ${escapeHtml(s1.groupId)}` : `WAVE ${s1.waveNumber || 1} · POD ${escapeHtml(s1.groupId)}`}</div>
@@ -763,7 +788,7 @@ function render() {
       return;
     }
     const prevDraft2 = document.getElementById('s2-ans')?.value || '';
-    if (s2.hintUnlocked) hintOpen = true;
+    if (s2.hintTier) hintOpen = true;
     elStage.innerHTML = `
       <form id="s2-write-form" class="card">
         <div class="eyebrow gold">${escapeHtml(s2.bracketName)} · FINALIST</div>

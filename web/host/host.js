@@ -264,18 +264,25 @@ function renderDash() {
           else if (p.afk) badges.push(`<span class="status-pill warn">AFK · ${p.missedActions}x</span>`);
           else badges.push('<span class="status-pill ok">ONLINE</span>');
           if (p.isBot) badges.push('<span class="status-pill muted">BOT</span>');
+          if (p.isVip) badges.push('<span class="status-pill ok">VIP</span>');
           return `
           <div class="list-item ${!p.connected ? 'is-offline' : p.afk ? 'is-afk' : ''}">
             <div class="roster-row-info">
               <span>#${p.rank} <strong>${esc(p.name)}</strong> · ${p.role} · <span class="score-val">$${p.score}</span></span>
               <span class="roster-badges">${badges.join('')}</span>
             </div>
-            <button class="btn danger sm" data-kick="${esc(p.id)}">KICK</button>
+            <div style="display:flex;gap:6px;">
+              ${p.isVip ? '' : `<button class="btn sm" data-vip="${esc(p.id)}">MAKE VIP</button>`}
+              <button class="btn danger sm" data-kick="${esc(p.id)}">KICK</button>
+            </div>
           </div>`;
         })
         .join('')
     : '<div class="hint">Waiting for players to join…</div>';
 
+  for (const btn of rosterEl.querySelectorAll('[data-vip]')) {
+    btn.addEventListener('click', () => send('HOST_COMMAND', { cmd: 'SET_VIP', playerId: btn.dataset.vip }));
+  }
   for (const btn of rosterEl.querySelectorAll('[data-kick]')) {
     btn.addEventListener('click', () => send('HOST_COMMAND', { cmd: 'KICK', playerId: btn.dataset.kick }));
   }

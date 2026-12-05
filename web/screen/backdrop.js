@@ -1,8 +1,9 @@
 /**
- * 60fps Full-Viewport Grain-Free Galaxy Starfield, Synthwave Horizon Grid,
- * Collision Seam Sparks, Shockwave Rings & Celebration Confetti
+ * 60fps tournament-arena backdrop: a lighting truss whose spotlights sweep a glossy stage floor,
+ * tinted per game phase; plus collision sparks, shockwave rings and celebration confetti.
+ * Used by /screen (#bg-canvas) and the tutorial (#tut-canvas).
  */
-const canvas = document.getElementById('bg-canvas');
+const canvas = document.getElementById('bg-canvas') || document.getElementById('tut-canvas');
 const ctx = canvas.getContext('2d');
 
 const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false;
@@ -23,16 +24,24 @@ const MOOD_PALETTES = {
   winner:   { beamA: 'rgba(252, 211, 77, 0.22)', beamB: 'rgba(52, 211, 153, 0.16)', gridA: 'rgba(252, 211, 77, 0.3)', gridB: [52, 211, 153] },
 };
 
-const stars = Array.from({ length: 120 }, () => ({
+// Spotlights hung on the truss: x position (share of width), resting tilt, sweep phase
+const LAMPS = [
+  { u: 0.1, tilt: 0.42, ph: 0 },
+  { u: 0.34, tilt: 0.16, ph: 1.7 },
+  { u: 0.66, tilt: -0.16, ph: 3.1 },
+  { u: 0.9, tilt: -0.42, ph: 4.4 },
+];
+
+// The arena sits under the night sky: stars over the back wall, an occasional shooting star
+const stars = Array.from({ length: 110 }, () => ({
   u: Math.random(),
-  v: Math.random() * 0.56,
-  r: 0.7 + Math.random() * 1.9,
+  v: 0.08 + Math.random() * 0.54,
+  r: 0.6 + Math.random() * 1.6,
   sp: 0.25 + Math.random() * 0.65,
   hue: Math.random() < 0.2 ? '#67E8F9' : Math.random() < 0.35 ? '#F472B6' : '#FFFFFF',
 }));
-
 const comets = [];
-let nextCometAt = 2.4;
+let nextCometAt = 3;
 
 function resizeCanvas() {
   const vw = window.visualViewport?.width || window.innerWidth;
@@ -125,128 +134,154 @@ function frame(now) {
 
   ctx.clearRect(0, 0, W, H);
 
-  // Crisp vector galaxy starfield
+  const pal = MOOD_PALETTES[currentMood] || MOOD_PALETTES.lobby;
+  const cx = W / 2;
+  const floorY = Math.round(H * 0.64); // where the back wall meets the stage floor
+  const trussY = H * 0.055;
+
   for (const s of stars) {
-    const alpha = reducedMotion
-      ? 0.45
-      : 0.22 + 0.58 * (0.5 + 0.5 * Math.sin(t * 2.0 * s.sp + s.u * 40));
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = reducedMotion ? 0.4 : 0.18 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2 * s.sp + s.u * 40));
     ctx.fillStyle = s.hue;
     ctx.beginPath();
     ctx.arc(s.u * W, s.v * H, s.r, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-
-  // Occasional subtle diagonal shooting star in upper galaxy
   if (!reducedMotion && t >= nextCometAt) {
-    nextCometAt = t + 4.5 + Math.random() * 5.5;
-    comets.push({
-      x: W * (0.15 + Math.random() * 0.7),
-      y: H * (0.04 + Math.random() * 0.22),
-      vx: (Math.random() < 0.5 ? 1 : -1) * (280 + Math.random() * 180),
-      vy: 90 + Math.random() * 75,
-      life: 1.0,
-    });
+    nextCometAt = t + 5 + Math.random() * 6;
+    comets.push({ x: W * (0.15 + Math.random() * 0.7), y: H * (0.1 + Math.random() * 0.2), vx: (Math.random() < 0.5 ? 1 : -1) * (280 + Math.random() * 180), vy: 90 + Math.random() * 75, life: 1 });
   }
   for (let i = comets.length - 1; i >= 0; i--) {
     const c = comets[i];
     c.x += c.vx * dt;
     c.y += c.vy * dt;
     c.life -= dt * 1.65;
-    if (c.life <= 0) {
-      comets.splice(i, 1);
-      continue;
-    }
-    ctx.save();
-    ctx.globalAlpha = c.life * 0.7;
-    const grad = ctx.createLinearGradient(c.x, c.y, c.x - c.vx * 0.14, c.y - c.vy * 0.14);
-    grad.addColorStop(0, '#FFFFFF');
-    grad.addColorStop(1, 'rgba(103, 232, 249, 0)');
-    ctx.strokeStyle = grad;
+    if (c.life <= 0) { comets.splice(i, 1); continue; }
+    const tail = ctx.createLinearGradient(c.x, c.y, c.x - c.vx * 0.14, c.y - c.vy * 0.14);
+    tail.addColorStop(0, `rgba(255, 255, 255, ${(c.life * 0.7).toFixed(2)})`);
+    tail.addColorStop(1, 'rgba(103, 232, 249, 0)');
+    ctx.strokeStyle = tail;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(c.x, c.y);
     ctx.lineTo(c.x - c.vx * 0.14, c.y - c.vy * 0.14);
     ctx.stroke();
-    ctx.restore();
   }
 
-  // Sweeping televised arena spotlights (mood-reactive)
-  const pal = MOOD_PALETTES[currentMood] || MOOD_PALETTES.lobby;
-  const hy = Math.round(H * 0.575);
-  const cx = W / 2;
+  // Glossy stage floor, darker towards the camera
+  const floor = ctx.createLinearGradient(0, floorY, 0, H);
+  floor.addColorStop(0, '#171130');
+  floor.addColorStop(1, '#07050F');
+  ctx.fillStyle = floor;
+  ctx.fillRect(0, floorY, W, H - floorY);
+  const [gr, gg, gb] = pal.gridB;
+  const edge = ctx.createLinearGradient(0, 0, W, 0);
+  edge.addColorStop(0, `rgba(${gr}, ${gg}, ${gb}, 0)`);
+  edge.addColorStop(0.5, `rgba(${gr}, ${gg}, ${gb}, 0.32)`);
+  edge.addColorStop(1, `rgba(${gr}, ${gg}, ${gb}, 0)`);
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, floorY - 1, W, 2);
+
+  // Raised round stage in the middle of the floor, its rim in the phase colour
+  const stageY = H * 0.86;
+  const rx = W * 0.4;
+  const ry = H * 0.1;
+  const top = ctx.createRadialGradient(cx, stageY, 0, cx, stageY, rx);
+  top.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+  top.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.save();
-  const swayA = reducedMotion ? 0.34 : 0.32 + Math.sin(t * 0.42) * 0.14;
-  const swayB = reducedMotion ? 0.66 : 0.68 - Math.cos(t * 0.38) * 0.14;
-  const drawSpot = (ox, tx, color) => {
-    const g = ctx.createLinearGradient(ox, 0, tx, H * 0.85);
-    g.addColorStop(0, color);
-    g.addColorStop(1, 'rgba(11, 8, 24, 0)');
-    ctx.fillStyle = g;
+  ctx.translate(cx, stageY);
+  ctx.scale(1, ry / rx);
+  ctx.fillStyle = top;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  const rimPulse = reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(t * 1.6);
+  ctx.save();
+  ctx.globalAlpha = rimPulse;
+  ctx.strokeStyle = pal.gridA;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, stageY, rx, ry, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = rimPulse * 0.45;
+  ctx.beginPath();
+  ctx.ellipse(cx, stageY, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Spotlight beams from the truss down to the floor, sweeping slowly; light adds up where they cross
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const sweep = t * 0.32 * gridSpeedMult;
+  LAMPS.forEach((lamp, i) => {
+    const lx = lamp.u * W;
+    const ang = lamp.tilt + (reducedMotion ? 0 : Math.sin(sweep + lamp.ph) * 0.22);
+    const hitY = H * (0.74 + 0.08 * ((i + 1) % 2));
+    const hitX = lx + Math.tan(ang) * (hitY - trussY);
+    const color = i % 2 ? pal.beamB : pal.beamA;
+    const beam = ctx.createLinearGradient(lx, trussY, hitX, hitY);
+    beam.addColorStop(0, color);
+    beam.addColorStop(1, 'rgba(11, 8, 24, 0)');
+    ctx.fillStyle = beam;
+    const spread = W * 0.075;
     ctx.beginPath();
-    ctx.moveTo(ox, -20);
-    ctx.lineTo(tx - W * 0.13, H * 0.88);
-    ctx.lineTo(tx + W * 0.13, H * 0.88);
+    ctx.moveTo(lx - 5, trussY);
+    ctx.lineTo(lx + 5, trussY);
+    ctx.lineTo(hitX + spread, hitY);
+    ctx.lineTo(hitX - spread, hitY);
     ctx.closePath();
     ctx.fill();
-  };
-  drawSpot(W * 0.08, W * swayA, pal.beamA);
-  drawSpot(W * 0.92, W * swayB, pal.beamB);
-
-  // Vaporwave horizon sunset glow + crisp retro-sliced solar disc
-  const sunR = Math.min(W, H) * 0.15;
-  const sunGrad = ctx.createRadialGradient(cx, hy, 10, cx, hy, Math.max(W * 0.28, 280));
-  sunGrad.addColorStop(0, 'rgba(252, 211, 77, 0.24)');
-  sunGrad.addColorStop(0.42, 'rgba(184, 30, 116, 0.2)');
-  sunGrad.addColorStop(1, 'rgba(11, 8, 24, 0)');
-  ctx.fillStyle = sunGrad;
-  ctx.fillRect(0, hy - 280, W, 300);
-
+    // Pool of light where the beam lands
+    ctx.save();
+    ctx.translate(hitX, hitY);
+    ctx.scale(1, 0.22);
+    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, spread * 1.5);
+    pool.addColorStop(0, color);
+    pool.addColorStop(1, 'rgba(11, 8, 24, 0)');
+    ctx.fillStyle = pool;
+    ctx.beginPath();
+    ctx.arc(0, 0, spread * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+  // Low haze hanging over the floor catches the light
+  // (an ellipse squashed flat, so it fades out on every side with no hard edge)
   ctx.save();
+  ctx.translate(cx, floorY);
+  ctx.scale(1, 0.32);
+  const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.55);
+  haze.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+  haze.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = haze;
   ctx.beginPath();
-  ctx.rect(0, 0, W, hy);
-  ctx.clip();
-  const discGrad = ctx.createLinearGradient(cx, hy - sunR, cx, hy);
-  discGrad.addColorStop(0, 'rgba(252, 211, 77, 0.36)');
-  discGrad.addColorStop(0.55, 'rgba(217, 62, 157, 0.28)');
-  discGrad.addColorStop(1, 'rgba(184, 30, 116, 0.18)');
-  ctx.fillStyle = discGrad;
-  ctx.beginPath();
-  ctx.arc(cx, hy + sunR * 0.08, sunR, Math.PI, 0);
-  ctx.closePath();
+  ctx.arc(0, 0, W * 0.55, 0, Math.PI * 2);
   ctx.fill();
-  // Clean horizontal horizon slices through lower half of solar disc
-  ctx.fillStyle = '#0D091F';
-  for (let s = 0; s < 5; s++) {
-    const sy = hy - (s + 1) * (sunR * 0.115);
-    const sh = 1.6 + (4 - s) * 0.95;
-    ctx.fillRect(cx - sunR, sy, sunR * 2, sh);
-  }
+  ctx.restore();
   ctx.restore();
 
-  ctx.strokeStyle = pal.gridA;
-  ctx.lineWidth = 1.3;
-  const cols = 16;
-  for (let i = -cols; i <= cols; i++) {
+  // The truss itself and the lamp heads
+  ctx.fillStyle = '#05040B';
+  ctx.fillRect(0, trussY - 5, W, 10);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 22) {
     ctx.beginPath();
-    ctx.moveTo(cx + i * (W * 0.02), hy);
-    ctx.lineTo(cx + i * (W * 0.145), H);
+    ctx.moveTo(x, trussY - 5);
+    ctx.lineTo(x + 11, trussY + 5);
+    ctx.lineTo(x + 22, trussY - 5);
     ctx.stroke();
   }
-
-  const [gr, gg, gb] = pal.gridB;
-  const scroll = (t * 0.32 * gridSpeedMult) % 1;
-  for (let i = 0; i < 12; i++) {
-    const p = (i + scroll) / 12;
-    const y = hy + p * p * (H - hy);
-    ctx.strokeStyle = `rgba(${gr}, ${gg}, ${gb}, ${(0.06 + p * 0.25).toFixed(2)})`;
+  for (const lamp of LAMPS) {
+    const lx = lamp.u * W;
+    ctx.fillStyle = '#0B0A14';
+    ctx.fillRect(lx - 11, trussY, 22, 14);
+    ctx.fillStyle = 'rgba(255, 248, 225, 0.85)';
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
+    ctx.ellipse(lx, trussY + 14, 8, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.restore();
 
   // Expanding shockwave rings
   for (let i = rings.length - 1; i >= 0; i--) {

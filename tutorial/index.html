@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0D091F" />
   <title>Bracketeering | Ghid Complet</title>
-  <link rel="stylesheet" href="/tutorial/tutorial.css?v=20261214" />
+  <link rel="stylesheet" href="/tutorial/tutorial.css?v=20261217" />
 </head>
 <body>
   <div class="stage-bg" aria-hidden="true">
@@ -203,6 +203,10 @@
       </section>
     </main>
 
+    <!-- Transition layers (tutorial/fx.js): diagonal wipe between steps, white flash on big moments -->
+    <div id="wipe-fx" class="wipe-fx" aria-hidden="true"></div>
+    <div id="flash-fx" class="flash-fx" aria-hidden="true"></div>
+
     <!-- Start menu (same role as the Tee K.O. start card): pick auto or manual before anything plays -->
     <div id="start-overlay" class="start-overlay">
       <div class="start-card">
@@ -233,12 +237,13 @@
         </div>
       </div>
       <div class="bar-right">
+        <button id="btn-sound" type="button" class="ctrl-pill" title="Sunet pornit / oprit">SUNET</button>
         <button id="btn-hide" type="button" class="ctrl-pill" title="Ascunde bara pentru înregistrare (H)">HIDE</button>
         <button id="btn-fs" type="button" class="ctrl-btn" title="Ecran complet (F)">FS</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/tutorial/tutorial.js?v=20261215"></script>
+  <script type="module" src="/tutorial/tutorial.js?v=20261216"></script>
 </body>
 </html>

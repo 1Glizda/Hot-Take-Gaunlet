@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a crisp macOS .iconset from extracted Bracketeering sprites."""
+"""Generate the macOS .iconset for Bracketeering LAN: the chrome wordmark over the game's arena backdrop."""
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
@@ -11,37 +11,41 @@ OUT_ICONSET.mkdir(parents=True, exist_ok=True)
 SIZE = 1024
 canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
 
-# Synthwave dark purple -> deep indigo vertical gradient
+# Arena under the night sky, as on the big screen (web/screen/backdrop.js): dark sky, stars,
+# two spotlights (magenta, cyan) onto a stage floor with a ring in the game's gold
+import random
+random.seed(7)  # same stars on every build
 grad = Image.new("RGBA", (SIZE, SIZE))
 gd = ImageDraw.Draw(grad)
 for y in range(SIZE):
     t = y / (SIZE - 1)
-    r = int(28 * (1 - t) + 10 * t)
-    g = int(8 * (1 - t) + 3 * t)
-    b = int(68 * (1 - t) + 32 * t)
-    gd.line([(0, y), (SIZE, y)], fill=(r, g, b, 255))
+    gd.line([(0, y), (SIZE, y)], fill=(int(22 - 15 * t), int(16 - 11 * t), int(44 - 29 * t), 255))  # #16102C -> #07050F
+# Translucent shapes go on their own layer: ImageDraw writes alpha into the pixel instead of blending
+sky = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+sd = ImageDraw.Draw(sky)
+for _ in range(28):  # few and large: tiny stars turn to noise at Dock size
+    x, y, r = random.uniform(120, 904), random.uniform(120, 360), random.choice([3, 4, 5])
+    col = random.choice([(255, 255, 255), (255, 255, 255), (103, 232, 249), (244, 114, 182)])
+    sd.ellipse([x - r, y - r, x + r, y + r], fill=col + (random.randint(110, 230),))
+grad = Image.alpha_composite(grad, sky)
 
-# Magenta & cyan radial glow accents
-glow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-gdraw = ImageDraw.Draw(glow)
-gdraw.ellipse([140, -140, 884, 520], fill=(255, 42, 133, 130))
-gdraw.ellipse([180, 560, 844, 1140], fill=(0, 240, 255, 110))
-glow = glow.filter(ImageFilter.GaussianBlur(radius=110))
-grad = Image.alpha_composite(grad, glow)
+beams = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+bdraw = ImageDraw.Draw(beams)
+for top, foot, col in [(200, 600, (217, 62, 157)), (824, 424, (56, 189, 248))]:
+    for i in range(24):  # stacked translucent wedges: bright at the lamp, fading to the floor
+        f = i / 24
+        bdraw.polygon([(top - 10, 90), (top + 10, 90), (foot + 150 * (1 - f * 0.4), 800), (foot - 150 * (1 - f * 0.4), 800)], fill=col + (44,))
+beams = beams.filter(ImageFilter.GaussianBlur(radius=6))
+fade = Image.linear_gradient("L").resize((SIZE, SIZE)).point(lambda v: 255 - int(v * 0.45))
+beams.putalpha(Image.composite(beams.split()[3], Image.new("L", (SIZE, SIZE), 0), fade))
+grad = Image.alpha_composite(grad, beams)
 
-# Draw stylized bracket tree lines behind logo
-bdraw = ImageDraw.Draw(grad)
-line_col = (0, 240, 255, 115)
-bdraw.line([(160, 260), (310, 260), (310, 440), (160, 440)], fill=line_col, width=16)
-bdraw.line([(310, 350), (450, 350)], fill=line_col, width=16)
-bdraw.line([(160, 584), (310, 584), (310, 764), (160, 764)], fill=line_col, width=16)
-bdraw.line([(310, 674), (450, 674)], fill=line_col, width=16)
-bdraw.line([(450, 350), (450, 674)], fill=(255, 230, 0, 150), width=18)
-bdraw.line([(864, 260), (714, 260), (714, 440), (864, 440)], fill=(255, 42, 133, 125), width=16)
-bdraw.line([(714, 350), (574, 350)], fill=(255, 42, 133, 125), width=16)
-bdraw.line([(864, 584), (714, 584), (714, 764), (864, 764)], fill=(255, 42, 133, 125), width=16)
-bdraw.line([(714, 674), (574, 674)], fill=(255, 42, 133, 125), width=16)
-bdraw.line([(574, 350), (574, 674)], fill=(255, 230, 0, 150), width=18)
+stage = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+st = ImageDraw.Draw(stage)
+st.rectangle([0, 720, SIZE, SIZE], fill=(11, 8, 24, 200))  # stage floor; the beams' feet show through a little
+st.line([(0, 720), (SIZE, 720)], fill=(103, 232, 249, 110), width=4)
+st.ellipse([250, 770, 774, 870], outline=(252, 211, 77, 150), width=7)
+grad = Image.alpha_composite(grad, stage)
 
 # Composite official Bracketeering chrome wordmark (vip_banner.webp) over bracket lines
 logo_path = ROOT / "assets" / "sprites" / "ui" / "vip_banner.webp"
@@ -49,11 +53,11 @@ if not logo_path.exists():
     logo_path = ROOT / "assets" / "sprites" / "ui" / "logo_main.webp"
 if logo_path.exists():
     logo = Image.open(logo_path).convert("RGBA")
-    target_w = 820
+    target_w = 680  # leaves ~80px of air to the squircle edge (840 wide inside the mask)
     target_h = int(logo.height * (target_w / logo.width))
     logo = logo.resize((target_w, target_h), Image.Resampling.LANCZOS)
     lx = (SIZE - target_w) // 2
-    ly = (SIZE - target_h) // 2
+    ly = 500 - target_h // 2  # where the two spotlights cross
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     shadow.paste((0, 0, 0, 210), (lx, ly + 16), logo.split()[3])
     shadow = shadow.filter(ImageFilter.GaussianBlur(radius=18))
@@ -67,10 +71,9 @@ md = ImageDraw.Draw(mask)
 md.rounded_rectangle([pad, pad, SIZE - pad, SIZE - pad], radius=190, fill=255)
 canvas.paste(grad, (0, 0), mask)
 
-# Neon border stroke
+# Thin neutral rim so the dark icon reads on a dark Dock
 border = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-bd = ImageDraw.Draw(border)
-bd.rounded_rectangle([pad + 4, pad + 4, SIZE - pad - 4, SIZE - pad - 4], radius=186, outline=(0, 240, 255, 210), width=14)
+ImageDraw.Draw(border).rounded_rectangle([pad + 2, pad + 2, SIZE - pad - 2, SIZE - pad - 2], radius=188, outline=(255, 255, 255, 40), width=4)
 canvas = Image.alpha_composite(canvas, border)
 
 sizes = [

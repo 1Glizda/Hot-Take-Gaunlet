@@ -93,8 +93,8 @@ html {
 html, body {
   margin: 0;
   padding: 0;
-  min-height: 100svh;
-  min-height: 100dvh;
+  height: 100%;
+  overflow: hidden;
   background-color: #0B0818;
   background: var(--bg);
   color: var(--ink);
@@ -134,23 +134,55 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 0;
+  /* The big screen's arena, still: a pool of stage light on the floor and two spotlights from above */
   background-color: #0B0818;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(184, 30, 116, 0.26) 0%, transparent 54%),
-    radial-gradient(ellipse at 85% 95%, rgba(10, 116, 148, 0.24) 0%, transparent 54%),
+    radial-gradient(1.5px 1.5px at 12% 8%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 27% 22%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1.5px 1.5px at 44% 5%, rgba(244, 114, 182, 0.7), transparent),
+    radial-gradient(1px 1px at 58% 17%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 73% 9%, rgba(103, 232, 249, 0.7), transparent),
+    radial-gradient(1px 1px at 88% 26%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 6% 34%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1.5px 1.5px at 94% 40%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1px 1px at 35% 38%, rgba(103, 232, 249, 0.5), transparent),
+    radial-gradient(ellipse 70% 14% at 50% 92%, rgba(103, 232, 249, 0.12) 0%, transparent 100%),
     linear-gradient(180deg, #100B24 0%, #090614 100%);
   pointer-events: none;
+  overflow: hidden;
+}
+.bg-grid::before,
+.bg-grid::after {
+  content: "";
+  position: absolute;
+  top: -2%;
+  width: 70%;
+  height: 100%;
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+}
+.bg-grid::before {
+  left: -14%;
+  transform: rotate(-16deg);
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(217, 62, 157, 0.2) 0%, transparent 85%);
+}
+.bg-grid::after {
+  right: -14%;
+  transform: rotate(16deg);
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.18) 0%, transparent 85%);
 }
 
 .app {
   position: relative;
   z-index: 1;
-  min-height: 100dvh;
+  /* Full-screen shell like Tee K.O.: the page never scrolls, only .stage does */
+  height: 100svh;
+  height: 100dvh;
   max-width: 480px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
 
 .hidden { display: none !important; }
@@ -162,11 +194,11 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 12px 10px;
+  flex-shrink: 0;
+  /* Flush with the top edge; the status bar / Dynamic Island area is part of the HUD */
+  padding: calc(env(safe-area-inset-top) + 10px) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
   background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bot) 100%);
-  border: 1px solid var(--seam);
-  border-radius: 14px;
-  margin-bottom: 10px;
+  border-bottom: 1px solid var(--seam);
   box-shadow:
     inset 0 1px 0 var(--rim-light),
     inset 0 -1px 0 rgba(0, 0, 0, 0.45),
@@ -255,13 +287,32 @@ html, body {
 }
 
 /* ==================== RECESSED COUNTDOWN BAR ==================== */
+/* Draining bar plus the seconds left, under the HUD */
+.timer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin: 10px max(14px, env(safe-area-inset-right)) 4px max(14px, env(safe-area-inset-left));
+}
+.timer-secs {
+  min-width: 3ch;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 1.25rem;
+  line-height: 1;
+  text-align: right;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.timer-secs.urgent { color: #FB7185; }
 .timer-track {
+  flex: 1;
   height: 10px;
   background: var(--well);
   border: 1px solid var(--well-border);
   border-radius: 999px;
   overflow: hidden;
-  margin: 0 2px 12px;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85), 0 1px 0 var(--rim-soft);
 }
 .timer-fill {
@@ -277,11 +328,16 @@ html, body {
 /* ==================== MAIN CONTROLLER FACEPLATE ==================== */
 .stage {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 4px 0 8px;
+  justify-content: safe center;
+  padding: 8px max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
+/* Join screen has no HUD: keep the logo clear of the Dynamic Island */
+.hud.hidden ~ .stage { padding-top: max(12px, env(safe-area-inset-top)); }
 
 .logo-lockup {
   position: relative;
@@ -435,6 +491,43 @@ input.text-input:focus {
   animation: cardIn 0.18s ease-out;
 }
 .hint-box strong { color: var(--gold); }
+.hint-shop-label {
+  margin: 10px 0 6px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.hint-wrap > .hint-shop-label:first-child { margin-top: 0; }
+.hint-tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+}
+.hint-tier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid #0E1015;
+  border-bottom: 2px solid var(--gold);
+  background: linear-gradient(180deg, #323642 0%, #262A34 100%);
+  color: #fff;
+  font-family: var(--font-body);
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--rim-light), 0 2px 0 #12141A;
+  transition: transform 60ms ease;
+}
+.hint-tier:active { transform: translateY(2px); }
+.hint-tier:disabled { opacity: 0.4; cursor: not-allowed; transform: none; border-bottom-color: #4A5164; }
+.hint-tier-name { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; }
+.hint-tier-cost { font-size: 0.9rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+.hint-shop-note { margin-top: 6px; font-size: 0.78rem; color: var(--muted); text-align: center; }
 
 /* ==================== TACTILE HARDWARE KEYCAP BUTTONS ==================== */
 .btn {
@@ -661,6 +754,22 @@ input.text-input:focus {
 .hype-btn.hype-pop {
   border-color: var(--hc, var(--gold));
   animation: selectPop 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.hype-row.is-cooling .hype-btn {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+.hype-status {
+  margin-top: 14px;
+  margin-bottom: -6px;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
 }
 .hype-sent {
   position: absolute;

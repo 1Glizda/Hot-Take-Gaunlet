@@ -720,7 +720,8 @@ export function createServer(cliOpts = {}) {
             recordRateViolation(ws);
             return;
           }
-          if (msg.t === 'HYPE_PULSE' && !consumeRateLimit(ws, 'hype', 6, 3000)) {
+          // Flood guard only; the real 10-per-burst budget lives in the engine (reaction-limit.mjs)
+          if (msg.t === 'HYPE_PULSE' && !consumeRateLimit(ws, 'hype', 14, 3000)) {
             return;
           }
         }
@@ -815,6 +816,8 @@ export function createServer(cliOpts = {}) {
             }
           }
           if (removedIds.length > 0) broadcastState();
+        } else if (cmd === 'SET_VIP') {
+          if (engine.setVip(msg.d.playerId)) broadcastState();
         } else if (cmd === 'KICK') {
           const targetWs = playerSockets.get(msg.d.playerId);
           if (engine.kickPlayer(msg.d.playerId)) {
@@ -983,7 +986,7 @@ export function createServer(cliOpts = {}) {
           markScreenDirty();
         }
       } else if (msg.t === 'BUY_HINT') {
-        const res = engine.handleBuyHint(pid);
+        const res = engine.handleBuyHint(pid, msg.d?.tier);
         if (!res.ok) {
           ws.send(encodeEnvelope('ERROR', { code: res.code, message: res.message }, nextSeq()));
         } else {
@@ -992,6 +995,9 @@ export function createServer(cliOpts = {}) {
         }
       } else if (msg.t === 'HYPE_PULSE') {
         const res = engine.handleHypePulse(pid, msg.d.kind);
+        if (res.budget && !res.budget.dropped) {
+          ws.send(encodeEnvelope('HYPE_STATE', { left: res.budget.left, cooldownMs: res.budget.cooldownMs }, nextSeq()));
+        }
         if (res.ok) {
           const buf = encodeEnvelope('HYPE_EVENT', res.event, nextSeq());
           for (const sws of screenClients) {

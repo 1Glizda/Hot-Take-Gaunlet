@@ -1,9 +1,9 @@
 /**
- * Interactive Tactile Galaxy-Vaporwave Tutorial Controller
- * Supports auto-advance, keyboard navigation, touch swipe, and crisp vector starfield.
+ * Tutorial controller: slide engine with auto-advance, keyboard navigation and touch swipe.
  */
 
 import { runReal } from './real-demo.js';
+import { sfx, tapSfx, unlockSound, toggleSound, wipe } from './fx.js';
 
 const slides = Array.from(document.querySelectorAll('.slide'));
 const elReadout = document.getElementById('chapter-readout');
@@ -46,13 +46,27 @@ function startRun(asManual) {
 document.getElementById('btn-start-auto').addEventListener('click', () => startRun(false));
 document.getElementById('btn-start-manual').addEventListener('click', () => startRun(true));
 
+// The game's own cue for each kind of slide, played as it comes in
+const SLIDE_SFX = { intro: 'sfx_starburst', chapter: 'sfx_matchup_start', beat: 'sfx_blind_wipe', final: 'sfx_win_final' };
+let shown = false;
+
 function goTo(nextIdx) {
+  unlockSound(); // every caller is a click, key or swipe, except auto-advance, which runs after one
   if (!startOverlay.hidden) {
     startOverlay.hidden = true;
     paused = false;
   }
   idx = (nextIdx + slides.length) % slides.length;
   elapsed = 0;
+  if (shown) wipe(showSlide);
+  else showSlide();
+  shown = true;
+}
+
+function showSlide() {
+  const sec = slides[idx];
+  const kind = Object.keys(SLIDE_SFX).find((k) => sec.classList.contains(k));
+  if (kind) sfx(SLIDE_SFX[kind]);
   slides.forEach((s, i) => s.classList.toggle('active', i === idx));
   dotBtns.forEach((d, i) => {
     d.classList.toggle('active', i === idx);
@@ -93,6 +107,13 @@ btnMode.addEventListener('click', () => {
 });
 document.getElementById('btn-hide').addEventListener('click', () => presenterBar.classList.toggle('hidden-hud'));
 document.getElementById('btn-fs').addEventListener('click', toggleFullscreen);
+const btnSound = document.getElementById('btn-sound');
+btnSound.addEventListener('click', () => {
+  unlockSound();
+  const on = toggleSound();
+  btnSound.textContent = on ? 'SUNET' : 'MUT';
+  btnSound.classList.toggle('manual', !on);
+});
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' || e.key === 'PageDown') goTo(idx + 1);
@@ -145,7 +166,9 @@ function countTo(el, to, ms, suffix, token) {
 
 function applyStep(sec, n, token) {
   const at = (attr, fn) => sec.querySelectorAll(`[${attr}]`).forEach(fn);
-  at('data-show', (el) => +el.dataset.show === n && el.classList.add('on'));
+  let shows = false;
+  at('data-show', (el) => +el.dataset.show === n && (el.classList.add('on'), (shows = true)));
+  if (shows || sec.querySelector(`[data-step="${n}"]`)) sfx('sfx_player_join'); // light ding; the Betting Zone sting was too ominous here
   // Numbered callouts: the current one lights up, earlier ones get a check
   if (sec.querySelector(`[data-step="${n}"]`)) at('data-step', (el) => {
     if (+el.dataset.step === n) el.classList.add('on');
@@ -157,6 +180,7 @@ function applyStep(sec, n, token) {
     el.classList.remove('tap-now');
     void el.offsetWidth;
     el.classList.add('tap-now');
+    tapSfx();
   });
   at('data-at', (el) => +el.dataset.at === n && typeText(el, el.dataset.type, token));
   at('data-swap', (el) => pairs(el.dataset.swap).forEach(([k, txt]) => +k === n && (el.textContent = txt)));
@@ -168,7 +192,10 @@ function applyStep(sec, n, token) {
   at('data-src', (el) => pairs(el.dataset.src).forEach(([k, url]) => +k === n && (el.src = url)));
   at('data-count', (el) => {
     const [k, to, ms, suffix = ''] = el.dataset.count.split('|');
-    if (+k === n) countTo(el, +to, +ms, suffix, token);
+    if (+k === n) {
+      sfx('sfx_score_inc');
+      countTo(el, +to, +ms, suffix, token);
+    }
   });
 }
 
@@ -194,73 +221,18 @@ document.getElementById('deck').addEventListener('touchend', (e) => {
   if (Math.abs(dx) > 48) goTo(dx < 0 ? idx + 1 : idx - 1);
 }, { passive: true });
 
-// Crisp grain-free vector starfield & synthwave horizon canvas
-const canvas = document.getElementById('tut-canvas');
-const ctx = canvas.getContext('2d');
-let W = window.innerWidth;
-let H = window.innerHeight;
+// Background: the game's own arena backdrop (spotlights over a stage floor), drawn on #tut-canvas
+import('/screen/backdrop.js');
 
-const stars = Array.from({ length: 90 }, () => ({
-  u: Math.random(),
-  v: Math.random() * 0.6,
-  r: 0.8 + Math.random() * 1.6,
-  sp: 0.25 + Math.random() * 0.6,
-  hue: Math.random() < 0.22 ? '#67E8F9' : Math.random() < 0.36 ? '#F472B6' : '#FFFFFF',
-}));
-
-function resize() {
-  W = window.innerWidth;
-  H = window.innerHeight;
-  canvas.width = W;
-  canvas.height = H;
-}
-window.addEventListener('resize', resize);
-resize();
-
-let t = 0;
 function tick(now) {
   const dt = Math.min(100, now - lastTs);
   lastTs = now;
-  t += dt / 1000;
 
   if (!paused) {
     elapsed += dt;
     if (elapsed >= beatMs && !manual) goTo(idx + 1);
     else elProgFill.style.width = `${Math.min(100, (elapsed / beatMs) * 100)}%`;
   }
-
-  ctx.clearRect(0, 0, W, H);
-  for (const s of stars) {
-    ctx.globalAlpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.0 * s.sp + s.u * 40));
-    ctx.fillStyle = s.hue;
-    ctx.beginPath();
-    ctx.arc(s.u * W, s.v * H, s.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  const hy = Math.round(H * 0.64);
-  const cx = W / 2;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(217, 62, 157, 0.2)';
-  ctx.lineWidth = 1.2;
-  for (let i = -14; i <= 14; i++) {
-    ctx.beginPath();
-    ctx.moveTo(cx + i * (W * 0.022), hy);
-    ctx.lineTo(cx + i * (W * 0.14), H);
-    ctx.stroke();
-  }
-  const scroll = (t * 0.26) % 1;
-  for (let i = 0; i < 10; i++) {
-    const p = (i + scroll) / 10;
-    const y = hy + p * p * (H - hy);
-    ctx.strokeStyle = `rgba(103, 232, 249, ${(0.05 + p * 0.2).toFixed(2)})`;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
-  ctx.restore();
 
   requestAnimationFrame(tick);
 }

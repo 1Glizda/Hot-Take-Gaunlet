@@ -11,6 +11,8 @@ import crypto from 'node:crypto';
 import { Stage1Wave, shuffleInPlace } from './stage1.mjs';
 import { Stage2Bracket } from './stage2.mjs';
 import { sanitizeText } from './similarity.mjs';
+import { newReactionBudget, takeReaction } from './reaction-limit.mjs';
+import { HINT_TIERS, HINT_DEBT_FLOOR, hintUpgradeCost, canAffordHint, maskHint } from './hints.mjs';
 
 const MAX_PLAYERS = 150;
 
@@ -156,6 +158,7 @@ export class TournamentEngine {
     this.stage2AudienceGuesses = new Map();
     this.stage2Hype = { fire: 0, zap: 0, laugh: 0, clap: 0, wow: 0, boo: 0, total: 0 };
     this.unlockedHints = new Map();
+    this.reactionBudgets = new Map(); // playerId -> reaction budget (kept across games on purpose)
     this.endStats = null;
 
     this._timer = null;
@@ -231,7 +234,7 @@ export class TournamentEngine {
       avatarVersion: 0,
       score: 0,
       role,
-      isVip: !this.vipPlayerId && !lateJoin,
+      isVip: false, // the host picks the VIP from /host
       connected: true,
       joinedAt: Date.now(),
       lastActiveAt: Date.now(),
@@ -241,7 +244,6 @@ export class TournamentEngine {
       wins: 0,
     };
 
-    if (player.isVip) this.vipPlayerId = pid;
     this.players.set(pid, player);
     this.tokenToPlayerId.set(newToken, pid);
     this._leaderboardDirty = true;
@@ -298,7 +300,7 @@ export class TournamentEngine {
     const remainingMs = Math.max(0, this.phaseEndsAt - Date.now());
     const lockDelayMs = Math.min(remainingMs, 3000, this.settings.timers.s2MatchVoteMs);
     this._scheduleNext(lockDelayMs, () => this._finishMatchupVote());
-    this.onEmit('TIMER_SYNC', { phaseEndsAt: this.phaseEndsAt, paused: this.paused, lockIn: true });
+    this.onEmit('TIMER_SYNC', { phaseEndsAt: this.phaseEndsAt, phaseDurationMs: this.phaseDurationMs, paused: this.paused, lockIn: true });
   }
 
   updatePlayerAvatar(playerId, { avatarIndex, selfieDataUrl, clearSelfie } = {}) {
@@ -416,9 +418,11 @@ export class TournamentEngine {
 
     if (ms <= 0) {
       this.phaseEndsAt = 0;
+      this.phaseDurationMs = 0;
       return;
     }
     this.phaseEndsAt = Date.now() + ms;
+    this.phaseDurationMs = ms; // lets screens draw how much of the phase is left
     this._nextAction = fn;
     if (!this.paused) {
       this._timer = setTimeout(() => {
@@ -468,7 +472,7 @@ export class TournamentEngine {
       const rem = Math.max(500, this.phaseEndsAt - Date.now()) + addMs;
       this._scheduleNext(rem, this._nextAction);
     }
-    this.onEmit('TIMER_SYNC', { phase: this.phase, phaseEndsAt: this.phaseEndsAt });
+    this.onEmit('TIMER_SYNC', { phase: this.phase, phaseEndsAt: this.phaseEndsAt, phaseDurationMs: this.phaseDurationMs });
     return true;
   }
 
@@ -820,8 +824,22 @@ export class TournamentEngine {
     return res;
   }
 
-  getNextHintCost(player) {
-    return 250 * ((player?.hintsUsed || 0) + 1);
+  /** Hint fields for a player view: masked text for the tier owned + what they can still buy. */
+  _hintView(playerId, hintCtx, p) {
+    if (!hintCtx) return { hasHint: false, hintTier: 0, hint: null, hintOffers: [] };
+    const owned = this.unlockedHints.get(`${playerId}:${hintCtx.key}`) || 0;
+    const ro = this.settings.language !== 'en';
+    return {
+      hasHint: true,
+      hintTier: owned,
+      hint: owned ? maskHint(hintCtx.hint, owned, ro) : null,
+      hintOffers: HINT_TIERS.filter((t) => t.tier > owned).map((t) => ({
+        tier: t.tier,
+        label: ro ? t.ro : t.en,
+        cost: hintUpgradeCost(owned, t.tier),
+        affordable: canAffordHint(p.score, owned, t.tier),
+      })),
+    };
   }
 
   _getCurrentWritingHintContext(playerId) {
@@ -838,27 +856,42 @@ export class TournamentEngine {
     return null;
   }
 
-  handleBuyHint(playerId) {
+  handleBuyHint(playerId, tier) {
     const p = this.players.get(playerId);
     if (!p) return { ok: false, code: 'UNKNOWN_PLAYER', message: 'Player not found.' };
     const ctx = this._getCurrentWritingHintContext(playerId);
     if (!ctx) return { ok: false, code: 'NO_HINT', message: 'No hint available right now.' };
-    const unlockKey = `${playerId}:${ctx.key}`;
-    if (this.unlockedHints.has(unlockKey)) {
-      return { ok: true, alreadyUnlocked: true, cost: 0, nextCost: this.getNextHintCost(p), hint: ctx.hint, score: p.score };
+    const t = Number(tier);
+    if (!Number.isInteger(t) || t < 1 || t > HINT_TIERS.length) {
+      return { ok: false, code: 'BAD_TIER', message: 'Unknown clue level.' };
     }
-    const cost = this.getNextHintCost(p);
+    const unlockKey = `${playerId}:${ctx.key}`;
+    const owned = this.unlockedHints.get(unlockKey) || 0;
+    if (t <= owned) return { ok: true, alreadyUnlocked: true, cost: 0, score: p.score };
+    if (!canAffordHint(p.score, owned, t)) {
+      const ro = this.settings.language !== 'en';
+      return {
+        ok: false,
+        code: 'HINT_TOO_EXPENSIVE',
+        message: ro
+          ? `Nu-ți permiți: poți coborî cel mult până la $${HINT_DEBT_FLOOR}.`
+          : `Too expensive: you can go down to $${HINT_DEBT_FLOOR} at most.`,
+      };
+    }
+    const cost = hintUpgradeCost(owned, t);
     p.score -= cost;
-    p.hintsUsed = (p.hintsUsed || 0) + 1;
-    this.unlockedHints.set(unlockKey, true);
+    this.unlockedHints.set(unlockKey, t);
     this._leaderboardDirty = true;
     this.markPlayerActive(playerId);
-    return { ok: true, alreadyUnlocked: false, cost, nextCost: this.getNextHintCost(p), hint: ctx.hint, score: p.score };
+    return { ok: true, alreadyUnlocked: false, cost, score: p.score };
   }
 
   handleHypePulse(playerId, kind = 'fire') {
     const p = this.players.get(playerId);
     if (!p) return { ok: false };
+    if (!this.reactionBudgets.has(playerId)) this.reactionBudgets.set(playerId, newReactionBudget());
+    const budget = takeReaction(this.reactionBudgets.get(playerId), Date.now());
+    if (!budget.ok) return { ok: false, budget };
     const allowed = new Set(['fire', 'zap', 'laugh', 'clap', 'wow', 'boo']);
     const k = allowed.has(kind) ? kind : 'fire';
     this.stage2Hype[k] = (this.stage2Hype[k] || 0) + 1;
@@ -867,6 +900,7 @@ export class TournamentEngine {
       ok: true,
       event: { kind: k, name: p.name, ts: Date.now() },
       hype: { ...this.stage2Hype },
+      budget,
     };
   }
 
@@ -900,7 +934,6 @@ export class TournamentEngine {
     for (const p of this.players.values()) {
       p.score = 0;
       p.wins = 0;
-      p.hintsUsed = 0;
       p.role = 'PLAYER';
     }
     this._leaderboardDirty = true;
@@ -929,6 +962,17 @@ export class TournamentEngine {
     return false;
   }
 
+  /** Host-only: make one player the VIP (the phone that can start / replay the game). */
+  setVip(playerId) {
+    const p = this.players.get(playerId);
+    if (!p) return false;
+    for (const pl of this.players.values()) pl.isVip = false;
+    p.isVip = true;
+    this.vipPlayerId = playerId;
+    this._leaderboardDirty = true;
+    return true;
+  }
+
   kickPlayer(playerId) {
     const p = this.players.get(playerId);
     if (!p) return false;
@@ -937,15 +981,7 @@ export class TournamentEngine {
     this.activePoolIds = this.activePoolIds.filter((id) => id !== playerId);
     this.players.delete(playerId);
     this.tokenToPlayerId.delete(p.token);
-    if (this.vipPlayerId === playerId) {
-      this.vipPlayerId = null;
-      const nextVip = Array.from(this.players.values()).find((pl) => pl.connected && !pl.isBot)
-        || Array.from(this.players.values()).find((pl) => pl.connected);
-      if (nextVip) {
-        nextVip.isVip = true;
-        this.vipPlayerId = nextVip.id;
-      }
-    }
+    if (this.vipPlayerId === playerId) this.vipPlayerId = null; // host picks a new one
     this._leaderboardDirty = true;
     return true;
   }
@@ -1010,17 +1046,13 @@ export class TournamentEngine {
       const g = this.stage1Wave.getGroupForPlayer(playerId);
       const already = g?.entries.some((e) => e.authorId === playerId);
       const hintCtx = this._getCurrentWritingHintContext(playerId);
-      const hintUnlocked = Boolean(hintCtx && this.unlockedHints.has(`${playerId}:${hintCtx.key}`));
       base.stage1 = {
         waveNumber: this.stage1WaveNum,
         groupId: g?.id || null,
         groupSize: g?.memberIds.length || 0,
         submittedCount: g ? g.entries.filter((e) => !e.isDecoy).length : 0,
         prompt: g ? g.prompt.prompt : null,
-        hasHint: Boolean(hintCtx),
-        hintUnlocked,
-        hintCost: this.getNextHintCost(p),
-        hint: hintUnlocked ? hintCtx.hint : null,
+        ...this._hintView(playerId, hintCtx, p),
         submitted: Boolean(already),
         isBonusJudge: !g,
         audienceChallenge: !g ? this.stage1Wave.getAudienceChallengeFor(playerId) : null,
@@ -1046,14 +1078,10 @@ export class TournamentEngine {
         const pending = slots.filter((s) => this.stage2Bracket.slots[s].text === null).length;
         const audPrev = this.stage2AudienceGuesses.get(playerId) || null;
         const hintCtx = this._getCurrentWritingHintContext(playerId);
-        const hintUnlocked = Boolean(hintCtx && this.unlockedHints.has(`${playerId}:${hintCtx.key}`));
         base.stage2 = {
           bracketName: this.stage2Bracket.bracketName,
           prompt: this.stage2Bracket.basePrompt.prompt,
-          hasHint: Boolean(hintCtx),
-          hintUnlocked,
-          hintCost: this.getNextHintCost(p),
-          hint: hintUnlocked ? hintCtx.hint : null,
+          ...this._hintView(playerId, hintCtx, p),
           isContestant: slots.length > 0,
           pendingSlots: pending,
           hypeCount: this.stage2Hype.total,
@@ -1135,6 +1163,7 @@ export class TournamentEngine {
       phase: this.phase,
       lobbyLocked: this.lobbyLocked,
       phaseEndsAt: this.phaseEndsAt,
+      phaseDurationMs: this.phaseDurationMs || 0,
       paused: this.paused,
       playerCount: this.players.size,
       connectedCount: this.getConnectedSet().size,

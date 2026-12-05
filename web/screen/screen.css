@@ -112,7 +112,7 @@ html, body {
   flex-shrink: 0;
 }
 
-.roster-counter, .sb-score, .pod-pts, .beam-pct, .top-timer {
+.roster-counter, .sb-score, .pod-pts, .beam-pct, #top-timer-num {
   font-variant-numeric: tabular-nums;
 }
 
@@ -144,7 +144,7 @@ html, body {
   background: radial-gradient(ellipse at 50% 24%, #1A1238 0%, #0D091F 58%, #070512 100%);
 }
 
-/* ==================== SMOOTH GRAIN-FREE GALAXY VAPORWAVE STAGE ==================== */
+/* ==================== TOURNAMENT ARENA STAGE (canvas in backdrop.js) ==================== */
 .bg-layer, #bg-canvas, .bg-vignette, .bg-crimson-wash {
   position: absolute;
   inset: 0;
@@ -152,10 +152,6 @@ html, body {
   height: 100%;
   pointer-events: none;
 }
-.bg-stars { display: none; }
-.bg-nebula-blue { object-fit: cover; opacity: 0.42; mix-blend-mode: screen; filter: blur(18px) saturate(1.15); z-index: 1; transition: opacity 0.6s ease; }
-.bg-nebula-pink { object-fit: cover; opacity: 0.22; mix-blend-mode: screen; filter: blur(18px) saturate(1.15); z-index: 1; transition: opacity 0.6s ease; }
-.bg-warp { object-fit: cover; opacity: 0.0; filter: blur(4px); z-index: 2; transition: opacity 0.35s ease; }
 .bg-crimson-wash {
   background: radial-gradient(circle at 50% 60%, rgba(185, 28, 28, 0.3), transparent 72%);
   opacity: 0;
@@ -163,33 +159,13 @@ html, body {
   transition: opacity 0.45s ease;
 }
 
-.tv-frame[data-mood="stage1"] .bg-nebula-blue { opacity: 0.5; }
-.tv-frame[data-mood="stage1"] .bg-nebula-pink { opacity: 0.28; }
-.tv-frame[data-mood="writing"] .bg-nebula-pink { opacity: 0.36; }
+/* Faint nebulas over the back wall, faded out before the stage floor */
+:is(.bg-nebula-blue, .bg-nebula-pink) { object-fit: cover; mix-blend-mode: screen; filter: blur(18px); z-index: 1; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 64%); mask-image: linear-gradient(180deg, #000 30%, transparent 64%); }
+.bg-nebula-blue { opacity: 0.3; }
+.bg-nebula-pink { opacity: 0.18; }
 .tv-frame[data-mood="predict"] .bg-crimson-wash { opacity: 1; }
-.tv-frame[data-mood="predict"] .bg-nebula-blue { opacity: 0.16; }
-.tv-frame[data-mood="battle"] .bg-nebula-blue { opacity: 0.14; }
-.tv-frame[data-mood="battle"] .bg-warp { opacity: 0.35; }
-.tv-frame[data-mood="overtime"] .bg-warp { opacity: 0.45; }
-.tv-frame[data-mood="overtime"] .bg-nebula-pink { opacity: 0.44; }
-.tv-frame[data-mood="twist"] .bg-nebula-pink { opacity: 0.4; }
-.tv-frame[data-mood="winner"] .bg-nebula-blue { opacity: 0.34; }
-.tv-frame[data-mood="winner"] .bg-nebula-pink { opacity: 0.36; }
 
 #bg-canvas { z-index: 3; }
-
-.horizon-laser {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  pointer-events: none;
-  z-index: 4;
-  mix-blend-mode: screen;
-}
-.laser-a { top: 57%; height: 12px; opacity: 0.46; animation: laserPulse 3.6s ease-in-out infinite; }
-.laser-b { top: calc(57% + 4px); height: 18px; opacity: 0.24; animation: laserPulse 3.6s ease-in-out 1.8s infinite; }
-.tv-frame[data-mood="battle"] .horizon-laser,
-.tv-frame[data-mood="overtime"] .horizon-laser { opacity: 0.14; }
 
 .bg-vignette {
   z-index: 5;
@@ -273,6 +249,13 @@ html, body {
   background: linear-gradient(90deg, #B81E74 0%, #0A7494 55%, #EAB308 100%);
 }
 .top-left, .top-center, .top-right { display: flex; align-items: center; gap: 10px; }
+/* Clock sits on the true centre line, whatever the widths of the side groups */
+.top-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
 .live-dot {
   width: 10px;
   height: 10px;
@@ -307,25 +290,97 @@ html, body {
   letter-spacing: 0.06em;
   color: var(--ink);
 }
-.timer-clock {
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 30px;
-  line-height: 1;
-  color: var(--gold);
-  min-width: 58px;
-  padding: 5px 10px;
-  border-radius: 9px;
+/* Shot clock: one capsule = draining dial + phase label; the fuse spans the whole top bar */
+.clock-capsule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border-radius: 999px;
+  transition: background-color 0.25s ease;
+}
+.clock-capsule.timed {
+  padding: 3px 16px 3px 3px;
   background: var(--well);
   border: 1px solid var(--well-border);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 1px 0 var(--rim-soft);
-  text-align: center;
+}
+.clock-capsule.timed .phase-pill {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-size: 17px;
+}
+.clock-dial {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.clock-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.dial-track {
+  fill: #0B0818;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 4;
+}
+.dial-arc {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.15s linear, stroke 0.25s ease;
+}
+#top-timer-num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
-.timer-clock.urgent {
-  color: #fff;
+.clock-capsule.urgent {
   background: var(--danger);
   border-color: #54081B;
+  animation: clockPulse 1s ease-in-out infinite;
+}
+.clock-capsule.urgent .dial-arc { stroke: #fff; }
+.clock-capsule.urgent #top-timer-num,
+.clock-capsule.urgent .phase-pill { color: #fff; }
+@keyframes clockPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.top-fuse {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+.top-fuse i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left center;
+  transition: transform 0.15s linear, background-color 0.25s ease;
+}
+.top-fuse.urgent i { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) {
+  .clock-capsule.urgent { animation: none; }
 }
 .count-pill {
   background: var(--well);
@@ -1705,7 +1760,6 @@ html, body {
 @keyframes slamRight { from { transform: translateX(110px) scale(0.94); opacity: 0; } to { transform: translateX(0) scale(1); opacity: 1; } }
 @keyframes urgentPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
 @keyframes pulseSoft { 0%,100%{opacity:1} 50%{opacity:0.5} }
-@keyframes laserPulse { 0%,100%{opacity:0.45} 50%{opacity:0.88} }
 @keyframes floatSlow { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
 @keyframes starburstWipe {
   0% { transform: scale(0.15) rotate(0deg); opacity: 0.95; }
